@@ -1,0 +1,2028 @@
+/* ==========================================================================
+   WTC UBERLÂNDIA — estilos da página
+   Complementa css/tokens.css (fundação: fontes, reset, cores base) com os
+   componentes da landing: tipografia de seção, cards, botões, layouts de
+   seção e o "chão" decorativo. O modo apresentação vive à parte, em
+   css/presentation-mode.css + js/presentation-mode.js.
+   ========================================================================== */
+
+:root{
+  /* extensões de cor (tokens.css define --bg, --gold, --blue, --ink, --ink-dim, --line) */
+  --gold-deep:   #C97D3A;                  /* fim do degradê do botão, e o laranja dos fios no papel */
+  --gold-light:  #FFD9A8;                  /* só sobrevive dentro do escopo de mídia */
+  --blue-deep:   #3D6288;
+
+  /* Os alfas abaixo NÃO foram chutados: cada um reproduz o mesmo peso de
+     contraste que a versão escura tinha sobre #0A0B0F. Ex.: --line era
+     #F0E1C8@.12 sobre preto = 1,28:1; #333333@.137 sobre papel dá 1,28:1.
+     Se for mexer, mexa pelo peso, não pelo número. */
+  --surface-raised: linear-gradient(180deg,#FFFFFF 0%,#F5F5F5 100%);
+  --surface-glass:  rgba(255,255,255,.72);
+
+  --line-glass:  rgba(51,51,51,.14);       /* 1,30:1 — era #FFF@.11 */
+  --line-brand:  rgba(201,125,58,.32);     /* 1,40:1 — era #EF9F54@.20 */
+  --line-brand-focus: rgba(201,125,58,.94);/* 3,01:1 — era #EF9F54@.50 */
+
+  /* .67 e NÃO os .52 da equivalência estrita. A conta de peso devolveu .52
+     (os mesmos 3,03:1 que o token tinha no escuro), mas 3,03 nunca passou de
+     AA para texto pequeno — no tema escuro isso passou batido porque quem
+     consome --ink-faint são rótulos de anel e o kicker do rodapé, e ninguém
+     mediu. Sobre papel a dívida ficou visível, então virou 4,52:1. No escopo
+     de mídia o valor antigo continua, para não mexer no que já está calibrado. */
+  --ink-faint:   rgba(51,51,51,.67);       /* 4,52:1 */
+  --ink-on-brand: #1C1206;                 /* texto sobre bloco laranja — 5,4:1 */
+
+  /* forma */
+  --r-xs: 8px; --r-sm: 11px; --r-md: 14px; --r-lg: 16px; --r-xl: 20px;
+  --r-2xl: 22px; --r-3xl: 26px; --r-pill: 999px;
+
+  /* espaçamento */
+  /* 48px, não 28: o rail de dots é `position:fixed` a 26px da borda e ocupa
+     8px, ou seja, a faixa [100vw-34, 100vw-26]. Com 28 de gutter o conteúdo
+     ia até 100vw-28 e os dots ficavam DESENHADOS EM CIMA da borda direita
+     dos cards/frames — 6px de sobreposição em toda a faixa desktop (1025px
+     a ~1400px, onde o container ainda não centraliza sozinho). Com 48 sobra
+     14px de folga no pior caso. Se mexer aqui ou no `right` do .dotnav,
+     confira os dois juntos. */
+  --gutter-desktop: 48px;
+
+  /* ONDE A COLUNA DE CONTEÚDO COMEÇA — um número, três consumidores.
+     `.wrap` chega nessa borda por `max-width` + `margin:auto` + padding; quem
+     NÃO tem max-width (a navbar, que é fixed, e a galeria, que é full-bleed)
+     precisa da conta explícita para pousar na mesma linha. Sem isto o logo, o
+     título da seção e o cabeçalho da galeria ficam em três margens diferentes
+     em telas acima de ~1416px, onde o container passa a centralizar sozinho. */
+  --pad-conteudo: max(var(--gutter-desktop), calc((100vw - var(--container)) / 2 + var(--gutter-desktop)));
+  --container: 1320px;
+  --container-wide: 1376px;
+  --sec-y: clamp(88px,12vh,140px);
+
+  /* profundidade / movimento */
+  --blur-md: 9px;
+  --ease-standard: cubic-bezier(.16,1.1,.3,1);
+  --dur-reveal-o: .6s;
+  --dur-reveal-t: .65s;
+}
+
+*,*::before,*::after{ box-sizing:border-box; }
+body{ font-size:16px; }
+img{ max-width:100%; display:block; }
+ul{ margin:0; padding:0; list-style:none; }
+h1,h2,h3,h4,p{ margin:0; }
+button{ font-family:inherit; cursor:pointer; }
+::selection{ background:rgba(239,159,84,.83); color:var(--ink); }
+
+/* --- fundo ambiente: marmore + hairline dourado -----------------------*/
+/* ==========================================================================
+   O FUNDO DA PÁGINA — papel (24/08/2026)
+
+   Esta é a quarta versão. As três anteriores eram escuras: auroras douradas,
+   depois um preto liso, depois a lavagem grafite-marinho da anatomia. Todas
+   saíram de uma vez quando o dono apontou o folder impresso do WTC e o site
+   no ar — os dois são de papel branco.
+
+   A paleta não foi inventada, foi medida (ver o cabeçalho de tokens.css):
+   #FFFFFF e #F5F5F5 de superfície, #333333 de texto, #EF9F54 de marca.
+
+   O GRÃO DO ::after SOBREVIVEU, e por um motivo melhor do que antes. No tema
+   escuro ele era dithering — servia para dissolver o banding dos 15 níveis do
+   gradiente. Aqui o gradiente é quase liso e não tem banding para esconder; o
+   grão fica porque é textura de papel, que é o que ele sempre pareceu ser. A
+   trama inverteu de clara para escura (rgba(0,0,0,.014)) e o blend saiu de
+   `overlay` para `multiply`: sobre branco, overlay não faz nada.
+
+   O radial de topo virou o cinza #F5F5F5 do próprio site, entrando pelo mesmo
+   canto de antes. Lê como folha com luz de estúdio, não como fundo pintado.
+
+   CONTRASTE, no ponto MAIS ESCURO do fundo (#F5F5F5, luminância .9046):
+     ink #333333 ......... 11,6:1
+     ink-dim (78%) ........  9,1:1
+     gold #EF9F54 .........  1,98:1  <- POR ISSO O LARANJA NÃO É LETRA AQUI
+   Os dois primeiros com folga. O terceiro é a regra da casa, não um bug:
+   o laranja é bloco e é gráfico. Ver tokens.css.
+   ========================================================================== */
+.bg-fixed{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(120% 90% at 10% -6%, #F5F5F5 0%, rgba(245,245,245,0) 62%),
+    linear-gradient(170deg, #FAFAFA 0%, #FDFDFD 44%, var(--bg) 100%);
+}
+.bg-fixed::after{
+  content:"";
+  position:absolute; inset:0;
+  opacity:.5;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(0,0,0,.014) 0 1px, transparent 1px 3px);
+  mix-blend-mode:multiply;
+}
+
+/* ==========================================================================
+   OS TRÊS TONS
+
+   O folder do WTC tem três superfícies e a apresentação passa a ter as
+   mesmas. Cada seção declara a sua com `data-tom`; sem atributo, é papel.
+
+     papel    (padrão)  #FFFFFF / #F5F5F5, texto #333333
+                        as seções tipográficas e de diagrama
+
+     grafite  data-tom="grafite"   #333333, texto #F5F5F5
+                        onde o LARANJA É O PROTAGONISTA e precisa dos
+                        5,87:1 que só existem sobre fundo escuro — a trilha
+                        da trajetória e o diagrama do Triple A. O tom era o
+                        do WTC_Uberlândia_Investor.pdf (#22252A); virou o
+                        #333333 da identidade em 25/08/2026, ver tokens.css.
+
+     midia    data-tom="midia"     vídeo/foto full-bleed, marfim sobre escuro
+                        as 10 seções de mídia. Aqui NADA muda em relação ao
+                        tema escuro: os quatro tokens voltam exatamente aos
+                        valores antigos, e por isso todo véu de vídeo já
+                        calibrado continua valendo.
+
+   Só se redefinem os tokens. Nenhum componente sabe em que tom está — quem
+   consome `var(--ink)` continua consumindo `var(--ink)`.
+   ========================================================================== */
+/* `color` PRECISA ESTAR AQUI, e não só os tokens. Redefinir `--ink` num
+   escopo NÃO muda a cor do texto que já vinha herdada: `color` foi computado
+   lá no `body` com o valor de papel e desce por herança até aqui. Sem esta
+   linha, todo elemento que não pede `color:var(--ink)` explicitamente entra
+   na faixa escura ainda pintado de #333333 — grafite sobre grafite. */
+[data-tom="midia"]{
+  color:      var(--ink);
+  /* O CINZA DA CASA, E NÃO UM PRETO PRÓPRIO (25/08/2026).
+     Este era o último `#0A0B0F` cravado à mão no sistema: o campo escuro
+     atrás do "Bem-vindos." e o fundo de toda seção de mídia onde o vídeo não
+     cobre. Ele sobrevivia à virada de --grafite para #333333 por estar fora
+     do token, e era por isso que a abertura continuava preta enquanto o resto
+     do deck já era cinza. */
+  --bg:       var(--grafite);
+  --ink:      var(--marfim);
+  --ink-dim:  rgba(246,241,231,.64);
+  --line:     rgba(240,225,200,.12);
+  --ink-faint:rgba(246,241,231,.36);
+  --gold-txt: var(--gold);              /* sobre escuro o laranja volta a ser letra: 9,1:1 */
+  --surface-glass: rgba(14,16,21,.55);
+  --line-glass:    rgba(255,255,255,.11);
+  --line-brand:    rgba(240,159,84,.20);
+  --line-brand-focus: rgba(240,159,84,.5);
+  --surface-raised: linear-gradient(180deg,#181B22 0%,#0E0F14 100%);
+}
+[data-tom="grafite"]{
+  color:      var(--ink);
+  --bg:       var(--grafite);
+  --ink:      #F5F5F5;
+  --ink-dim:  rgba(245,245,245,.72);
+  --line:     rgba(245,245,245,.14);
+  --ink-faint:rgba(245,245,245,.38);
+  --gold-txt: var(--gold);              /* 5,87:1 sobre #333333 */
+  --surface-glass: rgba(18,20,24,.55);
+  --line-glass:    rgba(255,255,255,.10);
+  --line-brand:    rgba(239,159,84,.22);
+  --line-brand-focus: rgba(239,159,84,.52);
+  --surface-raised: linear-gradient(180deg,#2A2E34 0%,#1B1E22 100%);
+}
+
+/* ==========================================================================
+   O QUARTO TOM: LARANJA  (25/08/2026, pedido do dono para a matriz)
+
+   "Ao invés de cinza coloque o fundo laranja e ajuste as cores dos textos."
+   O bloco laranja chapado é do folder impresso — é lá que ele existe, e é
+   nele que a cor da marca deixa de ser um detalhe para virar a página
+   inteira.
+
+   O LARANJA É UM TOM CLARO, e é por isso que ele inverte tudo. `#EF9F54` tem
+   L=0,436, mais perto do papel (1,0) do que do grafite (0,033). Medido:
+
+     #333333 sobre #EF9F54 ......... 5,87:1   ✅
+     #F5F5F5 sobre #EF9F54 ......... 1,97:1   ❌
+     #FFFFFF sobre #EF9F54 ......... 2,15:1   ❌  (é o que o folder faz no papel,
+                                                   e não sobrevive a projetor)
+
+   Então a tinta é grafite, como no papel. O que muda em relação ao tom papel
+   é o TETO: no branco há 12,63:1 de sobra para distribuir entre título, texto
+   e apoio; aqui há 5,87. Todo o sistema de hierarquia tem de caber em menos
+   de metade da escala.
+
+   NÃO HÁ CAMADA "FAINT" PARA TEXTO NESTE TOM, e isso é uma consequência, não
+   uma escolha:
+
+     grafite  1,00 ....... 5,87   ✅ texto normal
+     grafite   ,88 ....... 4,70   ✅ texto normal (é o --ink-dim daqui)
+     grafite   ,80 ....... 4,03   ⚠️ só texto grande
+     grafite   ,72 ....... 3,44   ⚠️ só texto grande e gráfico
+
+   `--ink-faint` fica em ,80 e vale para FIO, ícone e moldura. Rótulo pequeno
+   que fosse usá-lo tem de subir para `--ink-dim` — está anotado onde acontece
+   (ver css/matriz.css).
+
+   E O LARANJA NÃO PODE SER LETRA AQUI, pelo motivo evidente: ele é o fundo.
+   `--gold-txt` passa a ser o grafite SÓLIDO, e o destaque do título deixa de
+   ser mudança de cor para ser mudança de peso de tinta — a base cai para ,72
+   e a palavra destacada fica em 1,00. Em corpo de 44px isso lê como destaque
+   com folga, e é a única hierarquia que cabe nos 5,87 disponíveis.
+   ========================================================================== */
+[data-tom="laranja"]{
+  color:      var(--ink);
+  --bg:       var(--gold);
+  --ink:      #333333;
+  --ink-dim:  rgba(51,51,51,.88);       /* 4,70:1 */
+  --line:     rgba(51,51,51,.22);
+  --ink-faint:rgba(51,51,51,.80);       /* 4,03:1 — fio e ícone, não texto miúdo */
+  --gold-txt: var(--grafite);           /* o laranja é o fundo; a tinta é o grafite */
+  --surface-glass: rgba(51,51,51,.10);
+  --line-glass:    rgba(51,51,51,.18);
+  --line-brand:    rgba(51,51,51,.26);
+  --line-brand-focus: rgba(51,51,51,.54);
+  --surface-raised: linear-gradient(180deg,#F7C899 0%,#EF9F54 100%);
+}
+
+/* ==========================================================================
+   AS BORDAS SÃO CORTES, E NÃO DISSOLUÇÕES  (25/08/2026)
+
+   O QUE HAVIA AQUI. Toda seção escura ganhava uma lâmina de 90–180px que ia
+   do branco do papel até transparente, nas duas pontas — a "emenda de seção".
+   A ideia era que as páginas se ligassem em vez de se cortarem.
+
+   POR QUE SAIU. Sobre VÍDEO a lâmina não lê como dissolução: lê como um véu
+   leitoso pousado em cima da imagem, e é pior justamente onde mais aparece,
+   no pé do hero, com a cena em movimento por baixo. O dono viu e foi direto:
+   "tire esses gradientes abaixo, tá horrível em todos". Ele já tinha dito o
+   mesmo do topo dois dias antes, e a medição de contraste do cabeçalho havia
+   dado a mesma resposta pelo outro caminho — a lâmina do topo derrubava a
+   marca de 4,74:1 para 1,87:1.
+
+   E O CORTE SECO ESTÁ CERTO. A referência da peça é o folder impresso, e o
+   folder é feito de BLOCOS: a foto full-bleed termina onde termina, o bloco
+   laranja tem quatro lados retos. Dissolução é vocabulário de tela escura,
+   onde tudo emerge do preto. No papel, borda é borda.
+
+   O QUE SOBROU. `--emenda` (32–64px), que costura a mídia com o fundo DENTRO
+   de uma seção (`.emenda-y`, mais abaixo) — é outra medida e outro trabalho:
+   acabamento de um elemento, não junta entre páginas.
+   ========================================================================== */
+.section[data-tom="grafite"]{ background:var(--grafite); }
+/* E O LARANJA PRECISA DA MESMA LINHA. `--bg` é um token: ele diz qual é o tom
+   da seção para quem consulta, mas não pinta nada sozinho — quem pinta a
+   página é o `.bg-fixed`, e quem pinta uma seção que foge do padrão é esta
+   regra. Sem ela a seção do tom laranja ficava com a tinta invertida (grafite
+   sobre branco) e o fundo do papel, que foi exatamente o que apareceu. */
+.section[data-tom="laranja"]{ background:var(--gold); }
+
+/* ==========================================================================
+   SEÇÃO DE MÍDIA NUNCA CAI NO BRANCO  (25/08/2026)
+
+   O DEFEITO, e ele explica todas as faixas brancas que o dono mandou de uma
+   vez. `--bg` do tom mídia já era `--grafite`, mas ninguém pintava com ele:
+   a regra de fundo existia só para o tom grafite. A seção de mídia contava
+   com o vídeo para cobrir tudo — e o vídeo não cobre tudo o tempo todo:
+
+     · enquanto ele carrega (`preload="none"` em todas), quem aparece é o
+       fundo da seção;
+     · onde a cena é mais baixa ou mais estreita que a seção, sobra borda;
+     · e há seção de tom mídia SEM vídeo nenhum — a `#nomes-de-peso` é três
+       cartões escuros sobre o que estiver atrás.
+
+   Sem esta regra, "o que estiver atrás" é o `--bg` da página, que é branco.
+   Daí as faixas brancas no alto das seções de vídeo e as telas em branco
+   entre elas.
+
+   DUAS COISAS FALTAVAM, e as duas estão consertadas juntas: a `#plantas` e a
+   `#nomes-de-peso` nem declaravam `data-tom`, então além do fundo branco elas
+   herdavam a tinta do papel e faziam a navbar pintar o véu BRANCO por cima de
+   vídeo escuro (o cromo lê `data-tom`; ver js/tom-cromo.js).
+
+   `.slide` junto de `.section` porque as seções de mídia se dividem entre as
+   duas classes — `#hero`, `#assinaturas`, `#legado` e `#obrigada` são
+   `.slide hero`, sem `.section`. Foi essa diferença que já tinha escondido o
+   padding do modo apresentação no `#filme-wtc`. */
+.section[data-tom="midia"],
+.slide[data-tom="midia"]{ background:var(--grafite); }
+
+/* --- container --------------------------------------------------------*/
+/* ATENÇÃO ao padding: NÃO repita aqui a fórmula de centralização
+   `max(gutter, (100vw - container)/2)` que o `.site-nav` usa. Lá ela está certa,
+   porque a navbar é `fixed; left:0; right:0` e não tem `max-width` — o padding é
+   o que centraliza o conteúdo dela. Aqui o `max-width` + `margin:0 auto` já
+   centralizam, e com `box-sizing:border-box` (vale para tudo, ver o reset em
+   tokens.css) esse padding é descontado DE DENTRO dos 1320px em vez de somado
+   por fora. As duas coisas se anulavam: em 1920px o conteúdo caía para 720px, e
+   em 2560px para 80px — um título renderizado numa coluna de 80 pixels. Quanto
+   maior a tela, menor ficava o conteúdo. */
+.wrap{
+  max-width:var(--container);
+  margin:0 auto;
+  padding:0 var(--gutter-desktop);
+  position:relative;
+  z-index:1;
+}
+.wrap--wide{ max-width:var(--container-wide); }
+
+/* --- tipografia ---------------------------------------------------------*/
+.kicker{
+  font-size:var(--fs-small); font-weight:500; letter-spacing:.34em; text-transform:uppercase;
+  /* A LETRA É GRAFITE, O TRAÇO É QUE É LARANJA. Caixa alta de 13px em
+     #EF9F54 sobre papel dá 2,15:1 — some. Quem carrega a marca aqui é o
+     traço de 26px do ::before, que é elemento gráfico e não precisa de 4,5.
+     No escopo de mídia o kicker volta a ser dourado (ver os três tons). */
+  color:var(--ink-dim); margin:0 0 16px; display:flex; align-items:center; gap:12px;
+}
+.kicker::before{
+  content:""; width:26px; height:1px; background:linear-gradient(90deg,var(--gold),transparent);
+  flex:0 0 auto;
+}
+.kicker.center{ justify-content:center; }
+.kicker.center::before{ display:none; }
+
+/* 300 (Light), não 400: a Urbane não tem Regular, e nesses tamanhos o Light é
+   justamente o peso que deixa o tracking negativo respirar. Ver tokens.css. */
+/* `text-wrap:balance` é o que resolve a palavra órfã: o navegador reparte o
+   título em linhas de largura parecida em vez de encher a primeira e sobrar
+   uma palavra sozinha na última. Sem ele, "O ecossistema de valorização /
+   contínua." deixava a última linha com 30% da primeira. Com ele, as duas
+   ficam iguais. Só vale para poucas linhas (o navegador desiste acima de ~6),
+   que é exatamente o caso de um título. Onde não houver suporte, a
+   propriedade é ignorada e o texto quebra como antes — nada quebra. */
+.title-display,
+.title-hero,
+.title-section,
+.title-statement{ text-wrap:balance; }
+
+.title-display{
+  font-size:var(--fs-display); font-weight:300; line-height:.98; letter-spacing:-.03em;
+  color:var(--ink); margin:0 0 22px;
+}
+.title-hero{
+  font-size:var(--fs-h1); font-weight:300; line-height:1.0; letter-spacing:-.03em;
+  color:var(--ink); margin:0 0 22px;
+}
+.title-section{
+  font-size:var(--fs-h2); font-weight:300; line-height:1.1; letter-spacing:-.02em;
+  color:var(--ink); margin:0 0 16px;
+}
+.title-statement{
+  font-size:var(--fs-h3); font-weight:300; line-height:1.18; letter-spacing:-.02em;
+  color:var(--ink); max-width:var(--measure-tight);
+}
+.measure-tight{ max-width:var(--measure-tight); }
+/* --gold-txt, não --gold: no papel o laranja da marca é 2,15:1 e a palavra
+   destacada sumiria. O âmbar #A9590F faz 5,09:1 e continua lendo como a
+   mesma família. O text-shadow saiu junto: brilho é recurso de tema escuro,
+   sobre branco vira borrão. */
+.hl{ color:var(--gold-txt); font-style:normal; }
+.hl-blue{ color:var(--blue-deep); font-style:normal; }
+
+/* `pretty` cuida do fim do parágrafo: evita a última linha com uma palavra
+   só. É mais conservador que `balance` (não reequilibra o bloco inteiro), que
+   é o comportamento certo para texto corrido — reequilibrar corpo de texto
+   deixa a leitura estranha. */
+.lead, .lead-hero, .body-sm, .card p{ text-wrap:pretty; }
+
+.lead{
+  font-size:var(--fs-lead); line-height:1.6; color:var(--ink-dim); max-width:var(--measure); margin:0;
+}
+.lead-hero{ font-size:var(--fs-lead-hero); line-height:1.62; color:var(--ink-dim); max-width:var(--measure-hero); }
+.body-sm{ font-size:var(--fs-body); line-height:1.55; color:var(--ink-dim); }
+/* título de card: era 19px/500 cravado no HTML em seis lugares */
+.card-title{ font-size:var(--fs-card-title); font-weight:500; line-height:1.3; margin:16px 0 6px; }
+
+.eyebrow-num{
+  font-size:calc(var(--fs-small) * .88); font-weight:500; letter-spacing:.22em; text-transform:uppercase; color:var(--gold-txt);
+}
+
+/* --- reveal on scroll ---------------------------------------------------*/
+.inview{
+  opacity:0; transform:translateY(22px);
+  transition:opacity var(--dur-reveal-o) var(--ease-standard), transform var(--dur-reveal-t) var(--ease-standard);
+}
+.inview.is-visible{ opacity:1; transform:translateY(0); }
+@media (prefers-reduced-motion:reduce){
+  .inview{ transition:none; opacity:1; transform:none; }
+}
+
+/* --- botões ---------------------------------------------------------------*/
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:10px;
+  padding:15px 30px; border-radius:var(--r-pill); border:none;
+  font-size:15.5px; font-weight:500; letter-spacing:.01em;
+  transition:transform .25s var(--ease-standard), box-shadow .25s var(--ease-standard), background .25s;
+}
+.btn-primary{
+  background:linear-gradient(135deg,var(--gold),var(--gold-deep));
+  color:var(--ink-on-brand); font-weight:600;
+  box-shadow:0 8px 24px rgba(201,125,58,.30), inset 0 1px 0 rgba(255,255,255,.35);
+}
+@media (hover:hover){
+  .btn-primary:hover{ transform:translateY(-2px); box-shadow:0 12px 34px rgba(201,125,58,.42), inset 0 1px 0 rgba(255,255,255,.4); }
+}
+.btn-primary:active{ transform:scale(.97); }
+.btn-ghost{
+  background:rgba(51,51,51,.048); color:var(--ink); border:1px solid var(--line);
+}
+@media (hover:hover){
+  .btn-ghost:hover{ background:rgba(51,51,51,.11); transform:translateY(-2px); }
+}
+
+/* --- badges / chips ---------------------------------------------------------*/
+.badge{
+  display:inline-flex; align-items:center; gap:9px; padding:8px 16px; border-radius:var(--r-pill);
+  border:1px solid var(--line-brand); background:rgba(239,159,84,.08);
+  font-size:12.5px; font-weight:500; letter-spacing:.05em; color:var(--ink-dim);
+}
+.badge .dot{ width:6px; height:6px; border-radius:50%; background:var(--gold-deep); box-shadow:0 0 0 3px rgba(201,125,58,.20); }
+.badge-glass{
+  padding:11px 20px; border-radius:var(--r-pill); background:var(--surface-glass);
+  border:1px solid var(--line-glass); backdrop-filter:blur(var(--blur-md)); -webkit-backdrop-filter:blur(var(--blur-md));
+  font-size:14px; color:var(--ink-dim);
+}
+.badge-glass b{ color:var(--gold-txt); font-weight:600; }
+.tag-strong{
+  position:absolute; top:16px; right:16px; padding:5px 11px; border-radius:var(--r-pill);
+  background:var(--gold); color:var(--ink-on-brand); font-size:10.5px; font-weight:700;
+  letter-spacing:.16em; text-transform:uppercase; box-shadow:0 4px 14px rgba(201,125,58,.34);
+}
+
+/* --- cards ---------------------------------------------------------------*/
+.card{
+  border-radius:var(--r-xl); border:1px solid var(--line); background:var(--surface-raised);
+  padding:24px; position:relative;
+}
+.card-glass{
+  border-radius:var(--r-xl); border:1px solid var(--line-glass); background:var(--surface-glass);
+  backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); padding:28px; position:relative;
+}
+.card-feature{
+  border-radius:var(--r-xl); border:1px solid var(--line-brand);
+  background:linear-gradient(180deg,rgba(239,159,84,.10),rgba(255,255,255,.96));
+  padding:26px 24px 28px; transition:transform .3s var(--ease-standard), border-color .3s, box-shadow .3s;
+}
+@media (hover:hover){
+  .card-feature:hover{ transform:translateY(-6px); border-color:var(--line-brand-focus); box-shadow:0 14px 40px rgba(0,0,0,.12); }
+}
+
+.frame{
+  border-radius:var(--r-2xl); border:1px solid var(--line); overflow:hidden;
+  box-shadow:0 24px 64px rgba(0,0,0,.16);
+}
+.frame img{ width:100%; height:auto; display:block; }
+
+/* --- kpi / stat grid -------------------------------------------------------*/
+.stat{
+  font-size:var(--fs-stat-lg); font-weight:600; letter-spacing:-.02em; line-height:1.05;
+  /* --gold-txt e não --gold: o número é a informação da seção, e o laranja da
+     marca faz 2,15:1 sobre papel — falha até para texto grande. O brilho saiu
+     junto; sobre branco ele só borra a contraforma do algarismo. */
+  color:var(--gold-txt);
+}
+/* quatro degraus de número, no lugar dos seis tamanhos avulsos que existiam
+   cravados no HTML (52, 44, 34, 32, 26, 24 px — todos fixos, nenhum escalava) */
+.stat--xl{ font-size:var(--fs-stat-xl); }
+.stat--md{ font-size:var(--fs-stat-md); }
+.stat--sm{ font-size:var(--fs-stat-sm); }
+.stat-label{ font-size:var(--fs-small); color:var(--ink-dim); margin-top:8px; }
+
+/* --- nav ---------------------------------------------------------------*/
+.site-nav{
+  position:fixed; top:0; left:0; right:0; z-index:40;
+  display:flex; align-items:center; justify-content:space-between;
+  /* a navbar é `fixed` e sem `max-width`: quem a alinha com o conteúdo das
+     seções é --pad-conteudo. Ver o comentário do token. */
+  padding:20px var(--pad-conteudo);
+
+  /* O FUNDO NÃO MORA MAIS AQUI — mora nas duas lâminas abaixo.
+     Ver o bloco "DESFOQUE PROGRESSIVO NO TOPO". */
+  --nav-desce: 52px;                  /* quanto a lâmina avança ABAIXO da barra */
+  --nav-blur:  16px;
+  --nav-veu:   rgba(255,255,255,.90); /* tom de papel; o cromo troca por escuro */
+}
+
+/* ==========================================================================
+   DESFOQUE PROGRESSIVO NO TOPO — o gradiente 0/100
+
+   O que havia aqui era um véu chapado de branco descendo até transparente, e
+   sobre vídeo ele lavava os primeiros 110px da cena. Véu resolve LUMINÂNCIA
+   (a marca precisa de um fundo previsível) mas não resolve RUÍDO: uma nuvem,
+   um cabo do helicóptero ou uma janela acesa passando atrás da logomarca
+   continuam competindo com ela, e para calar esse ruído o véu tinha de subir
+   de opacidade até apagar a imagem.
+
+   Desfoque separa as duas coisas. O blur mata o detalhe sem tocar no brilho
+   médio, então o véu pode ficar mais leve e a cena continua legível por baixo
+   — é o que a barra do iOS faz, e é o que o folder faz quando põe a marca
+   sobre foto: fundo calmo, imagem viva.
+
+   DUAS LÂMINAS, E NÃO UMA. `mask-image` cria Backdrop Root e mataria o
+   `backdrop-filter` de qualquer DESCENDENTE — armadilha já documentada neste
+   projeto. Por isso a máscara e o desfoque moram no MESMO pseudo-elemento
+   (::before), e o véu tonal vem separado no ::after, que pinta por cima.
+   Mascarar a própria .site-nav levaria as duas lâminas junto.
+
+   A RAMPA NÃO É RETA de propósito. Um `#000 0%, transparent 100%` puro deixa
+   uma emenda visível na metade do percurso: a 50% de alfa o desfocado e o
+   nítido aparecem sobrepostos, e lê como fantasma em vez de dissolução. Os
+   quatro pontos abaixo mantêm o mesmo trajeto 0→100 com o joelho adiantado,
+   que é o que faz o fim da rampa chegar em transparente sem degrau.
+
+   z-index:-1: as lâminas pintam ATRÁS da logomarca e do botão, mas ainda
+   dentro do contexto de empilhamento da própria navbar (position:fixed +
+   z-index:40), então não escapam para baixo do conteúdo da página.
+   ========================================================================== */
+.site-nav::before,
+.site-nav::after{
+  content:""; position:absolute; z-index:-1; pointer-events:none;
+  left:0; right:0; top:0; bottom:calc(-1 * var(--nav-desce));
+}
+.site-nav::before{
+  -webkit-backdrop-filter:blur(var(--nav-blur));
+  backdrop-filter:blur(var(--nav-blur));
+  -webkit-mask-image:linear-gradient(180deg,
+    #000 0%, rgba(0,0,0,.94) 38%, rgba(0,0,0,.62) 64%, rgba(0,0,0,.22) 85%, rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(180deg,
+    #000 0%, rgba(0,0,0,.94) 38%, rgba(0,0,0,.62) 64%, rgba(0,0,0,.22) 85%, rgba(0,0,0,0) 100%);
+}
+.site-nav::after{
+  background:linear-gradient(180deg, var(--nav-veu) 0, rgba(255,255,255,0) 100%);
+  transition:background .3s;
+}
+.site-nav .logo{ height:26px; width:auto; }
+
+/* ==========================================================================
+   TOM DO CROMO — a navbar e o rail de pontos são `fixed`
+
+   Eles ficam FORA das seções, então não herdam `data-tom` de ninguém. Com o
+   deck alternando papel, grafite e mídia, um cromo de cor única está errado
+   em metade da apresentação. js/tom-cromo.js observa uma faixa de 1px logo
+   abaixo da navbar e publica em <html data-tom-cromo> o tom do que está
+   passando ali; daqui para baixo é só consequência.
+
+   Padrão (papel): véu branco, logomarca positiva, pontos de grafite.
+   Escuro (grafite/mídia): véu preto, logomarca negativa, pontos claros.
+
+   `data-tom-cromo` ausente = papel, que é o que vale antes do JS rodar e se
+   o script não carregar. A abertura é o hero, que é mídia — por isso o estado
+   sem JS erra o primeiro quadro e acerta os outros 23; o inverso erraria 23.
+   ========================================================================== */
+/* ==========================================================================
+   MODO BOOST — o que só existe na versão desta reunião
+
+   `[data-boost]` marca o elemento; `html[data-boost]` (escrito pelo script
+   inline do <head>) o revela. O padrão é ESCONDIDO, e isso não é detalhe: se
+   a regra fosse ao contrário, um erro de digitação no parâmetro entregaria a
+   marca de um parceiro numa apresentação genérica.
+
+   ========================================================================== */
+/* UMA REGRA SÓ, E ELA É NEGATIVA — O GATE ESCONDE, NUNCA REVELA.
+
+   `:not(html)` NÃO É ZELO EXCESSIVO, É O CONSERTO DE UM BUG REAL. O
+   interruptor escreve `data-boost` no <html>. Um seletor de atributo solto
+   (`[data-boost]`) casa com o próprio <html> — e `display:none !important` na
+   raiz apaga o documento inteiro. Aconteceu: com `?boost=1` a página vinha em
+   branco, com 869px de altura total, e nenhuma regra de filho consegue
+   desfazer um `display:none` do ancestral.
+
+   E O `html:not([data-boost])` NA FRENTE CONSERTA O SEGUNDO BUG, que era mais
+   sutil. Antes havia um par de regras: uma escondia tudo e outra devolvia com
+   `display:revert !important`. Só que `revert` volta ao valor do AGENTE, não
+   ao que a folha do componente pediu — e `!important` fazia esse `block`
+   ganhar do `display:grid` do autor. O palco do filme, que é `grid` para
+   centralizar o quadro, chegava ao modo Boost como `block` e alinhava pelo
+   topo. Havia remendos por tipo de elemento (`img`, `section`), e cada
+   componente novo pedia mais um.
+
+   Com o gate escrito só do lado negativo, o modo Boost não sobrescreve NADA:
+   o autor manda, como manda em qualquer outro elemento da página. A rede de
+   segurança continua a mesma — sem o atributo, escondido.
+
+   `display:none` e não `opacity:0`: o que está fora da versão precisa sair da
+   árvore de acessibilidade e do fluxo, não só da vista. Vídeo dentro de seção
+   escondida também não carrega byte nenhum. */
+html:not([data-boost]) :not(html)[data-boost]{ display:none !important; }
+
+/* RETIRADO A PEDIDO DO CLIENTE (12/11/2026 — revisão do Victor na TV).
+   Mesmo mecanismo do gate Boost: a seção fica no HTML, sai da tela, do fluxo
+   e do modo apresentação (o passador só indexa seção renderizada e esconde o
+   ponto dela no trilho). Devolver é apagar o atributo `data-retirado`. */
+:not(html)[data-retirado]{ display:none !important; }
+
+/* ==========================================================================
+   ABERTURA — a saudação e as duas marcas
+   ========================================================================== */
+.hero__saudacao{
+  font-size:var(--fs-display); font-weight:300; line-height:1;
+  letter-spacing:-.03em;
+  /* LARANJA, e aqui ele PODE ser letra.
+
+     A regra do projeto é que sobre papel o laranja é bloco e é gráfico, nunca
+     texto — 2,15:1 sobre branco. Esta linha não vive sobre papel: vive sobre o
+     lado esquerdo do hero, que a máscara do vídeo deixa no --bg do escopo de
+     mídia (#333333). Ali #EF9F54 dá 5,87:1, e como display passa folgado nos
+     3,0 de texto grande. É a mesma exceção que já vale no escopo grafite, onde
+     --gold-txt volta a ser o --gold puro. */
+  color:var(--gold);
+  margin:0;
+}
+.hero__marcas{
+  display:flex; align-items:center; gap:clamp(16px,2.4vw,34px);
+  margin-top:clamp(28px,4vh,54px);
+}
+.hero__marca{ height:clamp(22px,2.4vw,34px); width:auto; opacity:.92; }
+.hero__marca-fio{
+  width:1px; height:clamp(20px,2.2vw,30px); flex:0 0 auto;
+  background:var(--line);
+}
+
+.logo-par{ position:relative; display:inline-flex; line-height:0; }
+.logo-par .logo--negativa{
+  position:absolute; inset:0; opacity:0;
+  transition:opacity .35s var(--ease-standard);
+}
+.logo-par .logo--positiva{ transition:opacity .35s var(--ease-standard); }
+
+html[data-tom-cromo="midia"]   .logo-par .logo--negativa,
+html[data-tom-cromo="grafite"] .logo-par .logo--negativa{ opacity:1; }
+html[data-tom-cromo="midia"]   .logo-par .logo--positiva,
+html[data-tom-cromo="grafite"] .logo-par .logo--positiva{ opacity:0; }
+
+html[data-tom-cromo="midia"]   .site-nav,
+html[data-tom-cromo="grafite"] .site-nav{
+  /* .78 e não os .86 de antes: metade do trabalho agora é do desfoque. */
+  --nav-veu: rgba(10,11,15,.78);
+}
+html[data-tom-cromo="midia"]   .site-nav::after,
+html[data-tom-cromo="grafite"] .site-nav::after{
+  background:linear-gradient(180deg, var(--nav-veu) 0, rgba(10,11,15,0) 100%);
+}
+html[data-tom-cromo="midia"]   .dotnav a,
+html[data-tom-cromo="grafite"] .dotnav a{
+  background:rgba(255,255,255,.18); border-color:rgba(255,255,255,.14);
+}
+html[data-tom-cromo="midia"]   .dotnav a.active,
+html[data-tom-cromo="grafite"] .dotnav a.active{
+  background:var(--gold); box-shadow:0 0 10px rgba(240,159,84,.6);
+}
+html[data-tom-cromo="midia"]   .pmode-rail,
+html[data-tom-cromo="grafite"] .pmode-rail{
+  background:rgba(9,10,14,.72); color:var(--marfim);
+}
+/* O BOTÃO SUMIA, E NÃO ERA DO DOM — ERA DE CONTRASTE.
+   Preenchimento a 4% e aro a 12% de marfim são valores de um tema em que o
+   fundo é preto chapado. Sobre céu de vídeo esse aro desaparece: é a mesma
+   luminância do que está atrás. .12 → .34 no aro é o que faz o círculo ter
+   borda; o preenchimento sobe junto para o botão ler como botão, e não como
+   ícone solto. */
+html[data-tom-cromo="midia"]   .pmode-toggle,
+html[data-tom-cromo="grafite"] .pmode-toggle{
+  background:rgba(255,255,255,.10); color:var(--marfim); border-color:rgba(246,241,231,.34);
+}
+@media (hover:hover){
+  html[data-tom-cromo="midia"]   .pmode-toggle:hover,
+  html[data-tom-cromo="grafite"] .pmode-toggle:hover{
+    background:rgba(239,159,84,.22); border-color:rgba(239,159,84,.72);
+  }
+}
+html[data-tom-cromo="midia"]   .pmode-ctrl,
+html[data-tom-cromo="grafite"] .pmode-ctrl{
+  background:rgba(255,255,255,.03); color:rgba(246,241,231,.64); border-color:rgba(240,225,200,.12);
+}
+/* ==========================================================================
+   O CROMO SOBRE O LARANJA
+
+   Ele NÃO entra na lista do `midia`/`grafite` acima, e a razão é a mesma que
+   define o tom: `#EF9F54` é claro. A logomarca que lê nele é a POSITIVA, que
+   já é o padrão — por isso não há regra de logo aqui, e a ausência é
+   deliberada.
+
+   O que precisa de regra é o véu. O padrão é `rgba(255,255,255,.90)`, e uma
+   tarja branca por cima de uma seção laranja não lê como desfoque: lê como um
+   retângulo que alguém esqueceu. O véu passa a ser a PRÓPRIA cor da seção,
+   que é o que a barra deveria estar fazendo desde sempre — sumir dentro do
+   que está passando por baixo dela.
+   ========================================================================== */
+html[data-tom-cromo="laranja"] .site-nav{
+  --nav-veu: rgba(239,159,84,.92);
+}
+html[data-tom-cromo="laranja"] .site-nav::after{
+  background:linear-gradient(180deg, var(--nav-veu) 0, rgba(239,159,84,0) 100%);
+}
+html[data-tom-cromo="laranja"] .dotnav a{
+  background:rgba(51,51,51,.26); border-color:rgba(51,51,51,.20);
+}
+html[data-tom-cromo="laranja"] .dotnav a.active{
+  background:var(--grafite); box-shadow:0 0 10px rgba(51,51,51,.42);
+}
+html[data-tom-cromo="laranja"] .pmode-rail{
+  background:rgba(239,159,84,.86); color:var(--grafite);
+}
+html[data-tom-cromo="laranja"] .pmode-toggle{
+  background:rgba(51,51,51,.08); color:var(--grafite); border-color:rgba(51,51,51,.34);
+}
+@media (hover:hover){
+  html[data-tom-cromo="laranja"] .pmode-toggle:hover{
+    background:rgba(51,51,51,.16); border-color:rgba(51,51,51,.62);
+  }
+}
+html[data-tom-cromo="laranja"] .pmode-ctrl{
+  background:rgba(51,51,51,.05); color:rgba(51,51,51,.78); border-color:rgba(51,51,51,.18);
+}
+
+.site-nav .nav-actions{ display:flex; align-items:center; gap:14px; }
+.nav-cta{
+  padding:10px 22px; border-radius:var(--r-pill); background:rgba(51,51,51,.042);
+  border:1px solid var(--line); font-size:14.5px; font-weight:500; color:var(--ink);
+  display:flex; align-items:center; gap:8px;
+}
+@media (hover:hover){
+  .nav-cta:hover{ background:rgba(51,51,51,.11); }
+}
+
+/* --- section head pattern (kicker -> title -> subtitle) --------------------*/
+.shead{ max-width:820px; margin:0 0 56px; }
+.shead.center{ margin-left:auto; margin-right:auto; text-align:center; }
+
+/* O CABEÇALHO QUE LEVAVA A ASSINATURA À DIREITA.
+
+   Nasceu na correção 3 do roteiro — o kicker "Quem constrói" saiu e a marca
+   da Inconew ocupou o lugar dele. Em 25/08/2026 o dono moveu a marca para
+   dentro da trilha (ver o bloco .shead__marca adiante) e a segunda coluna
+   ficou vazia.
+
+   A CLASSE FICA, e não por inércia: o que sobrou dela é o que ainda decide o
+   texto — `max-width:none` no bloco (para o título usar a coluna inteira em
+   vez dos 820px do `.shead` padrão) e a medida de leitura no parágrafo. Tirar
+   a classe reflui o cabeçalho que o dono acabou de aprovar. */
+.shead--assinado{
+  display:grid; grid-template-columns:1fr;
+  gap:clamp(20px,4vw,64px);
+  /* 852px E NÃO `none`. Enquanto a marca dividia a linha, a coluna de texto
+     media 1224 − 315 (marca) − 58 (gap) = 851px, e é nessa largura que o
+     título quebra em duas linhas — o cabeçalho que o dono vinha aprovando.
+     Com a marca fora, `none` devolveria a coluna inteira e a frase viraria
+     uma linha só de 936px: 20 palavras num percurso horizontal que o olho
+     não faz de uma vez. A medida ficou; o motivo dela é que mudou de nome. */
+  max-width:min(100%, 852px);
+}
+.shead--assinado .lead{ max-width:var(--measure); }
+/* ==========================================================================
+   A ASSINATURA DA INCONEW
+
+   ONDE ELA FICA, E POR QUE ALI. O dono posicionou com a ferramenta `?marca`
+   (js/marca-tune.js) e mandou os números medidos em 1440: altura 84px,
+   deslocamento -186 / +213 a partir do canto do cabeçalho. Medindo onde isso
+   cai, o lugar tem nome: é a COLUNA DIREITA DO PRIMEIRO MARCO da trilha. O
+   primeiro item é `.jl`, o lado direito ali está vazio, e a marca ocupa
+   exatamente esse vão — 35px para dentro da coluna, 43px abaixo do topo do
+   marco.
+
+   POR QUE NÃO FICOU COMO `translate`. Um deslocamento de 213px é a foto de
+   UMA largura de janela. A trilha se move quando a página muda de tamanho; o
+   deslocamento, não. Em 1024 a marca cairia sobre o texto do primeiro marco e
+   em 2560 ficaria pendurada no vazio. Ancorada na coluna da trilha, ela
+   acompanha — e é por isso que o elemento saiu do grid do `.shead` e foi para
+   dentro do `.jwrap` (ver index.html).
+
+   O TAMANHO, MEDIDO E NÃO CHUTADO. Os 84px são 25,74% da largura do conteúdo
+   em 1440 (1224px). Entre 1025 e 1416 o conteúdo é `100vw - 96`, então a
+   altura que mantém essa proporção é `6.86vw - 6.6px` — confere em 1280
+   (81,2px para um conteúdo de 1184) e em 1024 (63,6 para 928). Acima de
+   1416px o container trava em 1320 e a marca trava junto, nos 84px que o dono
+   escolheu. É o que o `clamp` diz, nessa ordem.
+
+   OS QUATRO TOKENS CONTINUAM DE PÉ para a ferramenta: `--marca-dx/dy` agora
+   são AJUSTE FINO sobre a âncora, e não a posição inteira. Reabrir `?marca` e
+   arrastar continua funcionando.
+   ========================================================================== */
+.shead__marca{
+  --marca-alt:  clamp(46px, calc(6.86vw - 6.6px), 84px);
+  --marca-esq:  calc(50% + 76px + 2.86%);
+  --marca-topo: 67px;
+  --marca-dx: 0px;
+  --marca-dy: 0px;
+  --marca-op: 1;
+
+  height:var(--marca-alt); width:auto;
+
+  /* `translate` e NÃO `transform`: a marca é `.inview`, e a revelação já usa
+     `transform: translateY(22px) → 0`. São propriedades separadas desde a
+     especificação de transformas individuais, então o ajuste de autoria
+     convive com a animação em vez de sobrescrevê-la. */
+  translate:var(--marca-dx) var(--marca-dy);
+}
+/* A OPACIDADE PRECISA DESTA ESPECIFICIDADE. `.inview.is-visible` (0,2,0)
+   crava `opacity:1` e ganharia de um `opacity` escrito em `.shead__marca`
+   (0,1,0) — o `.9` que morava ali nunca chegou a valer depois da revelação.
+
+   E NÃO PODE VALER ANTES DELA. A primeira versão desta regra listava também
+   o `.shead__marca` solto; como ela vem DEPOIS de `.inview` na folha e as
+   duas têm a mesma especificidade, o `opacity:0` da revelação perdia — a
+   marca nascia opaca e a entrada nunca acontecia. Quem não é `.inview`
+   continua atendido pelo segundo seletor. */
+.shead__marca.inview.is-visible,
+.shead__marca:not(.inview){ opacity:var(--marca-op); }
+
+/* ANCORADA NA TRILHA — só onde a trilha TEM duas colunas.
+   O corte é 1024px porque é o mesmo de css/trajetoria.css: abaixo dele a
+   linha do tempo vira uma coluna só, com recuo de 40px à esquerda, e uma
+   marca posicionada na "coluna da direita" cairia em cima dos marcos. */
+@media (min-width:1025px){
+  .jwrap > .shead__marca{
+    position:absolute; z-index:2;
+    left:var(--marca-esq); top:var(--marca-topo);
+  }
+}
+/* Abaixo de 1024 ela volta ao fluxo, entre a introdução e a trilha: mesma
+   ordem de leitura do folder — o texto apresenta, a marca assina, a trilha
+   comprova. */
+@media (max-width:1024px){
+  .jwrap > .shead__marca{
+    display:block; margin:0 0 clamp(28px,5vh,52px);
+    height:clamp(38px,7.4vw,64px);
+  }
+}
+
+.shead.center .lead{ margin-left:auto; margin-right:auto; }
+
+.section{
+  /* clip, NAO hidden: os dois recortam igual, mas `hidden` cria contexto de
+     rolagem e mata `position:sticky` de qualquer descendente — sem erro, sem
+     aviso, a peca so passa reto. O mapa de #presenca-global depende de sticky.
+     Mesma troca que o body ja faz em tokens.css. */
+  position:relative; padding:var(--sec-y) 0; overflow:clip;
+}
+/* ==========================================================================
+   UM PRETO SÓ (23/08/2026)
+
+   Aqui havia um `.section::before` com um halo dourado de 760×420 no TOPO de
+   cada seção (`--glow-y` padrão 0%). Com 27 seções empilhadas, cada emenda
+   entre duas ganhava uma mancha laranja — e como a emenda é justamente onde
+   uma seção termina e a outra começa, o efeito lido não era "ambiente", era
+   "faixa acesa na divisão".
+
+   Junto com ele saíram os fundos próprios dos componentes. Quase todos
+   pintavam o mesmo preto da página por baixo de si (`var(--bg)`, ou um
+   #030405 ainda mais escuro), o que não acrescentava nada e criava degraus de
+   tom onde duas peças se encostavam.
+
+   A REGRA, daqui em diante: o preto é da PÁGINA. Componente não pinta fundo.
+   O que um componente pode pintar é o que É dele — a nebulosa atrás da torre
+   do Triple A, o azul de planta da anatomia, a superfície de um card. Fundo
+   de palco, não.
+   ========================================================================== */
+
+/* --- slide primitive: seção com imagem de fundo em tela cheia -------------
+
+   AS DUAS CORTINAS QUE CAEM SOBRE VÍDEO (.scrim-heavy e .scrim-bottom) são
+   escritas em variáveis, e as outras duas não. A razão é prática, não de
+   gosto: só essas duas precisam ser reajustadas, porque o que está atrás
+   delas se move e passa por picos de brilho que uma foto parada não tem.
+   Sendo variáveis, js/gradiente-tune.js consegue ajustá-las ao vivo e medir
+   o contraste resultante — e o que sai de lá é colável de volta aqui.
+
+   `--sc-a0..a3` são os alfas das quatro paradas; `--sc-p0..p3`, as posições
+   em %; `--sc-ang`, o ângulo em graus. Números puros, com a unidade vestida
+   no ponto de uso — calc() não multiplica porcentagem por porcentagem.
+   -------------------------------------------------------------------------- */
+.slide{ position:relative; }
+.slide-media{ position:absolute; inset:0; z-index:0; }
+.slide-media img{ width:100%; height:100%; object-fit:cover; }
+.slide-media::after{ content:""; position:absolute; inset:0; }
+/* O VÍDEO usa o mesmo primitivo da imagem, e isso é a escolha: `.slide-media`
+   já resolve o posicionamento absoluto, o `object-fit:cover` e — o que mais
+   importa — as cortinas `.scrim-*`, que vivem no `::after` do mesmo bloco.
+   Um primitivo próprio para vídeo duplicaria as cinco cortinas e criaria dois
+   sistemas onde há um. */
+.slide-media video{ width:100%; height:100%; object-fit:cover; display:block; }
+/* .scrim-bottom SUBIU quando o rooftop virou vídeo, e o número é medido.
+   Os valores antigos (.55 aos 38%, .15 aos 65%) foram calibrados contra a
+   foto inv-09-rooftop.jpg. O vídeo é a mesma cena, mas o céu de pôr do sol
+   passa por um pico bem mais claro: medindo os 97 quadros, o pior fundo sob
+   o kicker era rgb(140,141,142) e o contraste caía a 1,55 — contra 4,5 do
+   mínimo AA. Com .80 e .52 o pior caso sobe para 4,83, e o topo continua
+   limpo (.10 no fim) para a cena aparecer. */
+.scrim-bottom{
+  --sc-ang: 0;                       /* graus: 0 = sobe da base */
+  --sc-a0: 1;    --sc-p0: 2;
+  --sc-a1: .80;  --sc-p1: 42;
+  --sc-a2: .52;  --sc-p2: 68;
+  --sc-a3: .10;  --sc-p3: 100;
+}
+.scrim-bottom::after{ background:linear-gradient(calc(var(--sc-ang) * 1deg),
+  rgba(10,11,15,var(--sc-a0)) calc(var(--sc-p0) * 1%),
+  rgba(10,11,15,var(--sc-a1)) calc(var(--sc-p1) * 1%),
+  rgba(10,11,15,var(--sc-a2)) calc(var(--sc-p2) * 1%),
+  rgba(10,11,15,var(--sc-a3)) calc(var(--sc-p3) * 1%)); }
+/* .scrim-full VOLTOU A SER CÓDIGO MORTO em 23/08/2026, quando o #legado —
+   seu único consumidor — trocou a foto de blueprint por vídeo e ganhou
+   cortina própria (css/legado.css). Fica aqui, e não some, pelo mesmo motivo
+   que a fez existir: é a diagonal calibrada para FOTO, e a próxima seção que
+   puser uma foto atrás de texto vai querer exatamente isto. As duas cortinas
+   sobre vídeo (.scrim-heavy e .scrim-bottom) são as que estão em uso. */
+.scrim-full::after{ background:linear-gradient(100deg, rgba(8,9,12,.92) 0%, rgba(8,9,12,.72) 42%, rgba(8,9,12,.28) 75%); }
+/* .scrim-heavy era CÓDIGO MORTO — declarada e usada por ninguém — até as três
+   seções de assinatura virarem vídeo. Elas usavam .scrim-full, calibrada para
+   as fotos do deck; sobre o vídeo o parágrafo caía a 1,57 / 2,36 / 1,89.
+   .scrim-full continua como está, porque #legado ainda a usa, com foto.
+
+   VALORES DE 23/08/2026, vindos do js/gradiente-tune.js — rampa única, do
+   preto cheio na esquerda ao transparente na direita, para a cena aparecer.
+
+   MEDIÇÃO, e ela não fecha em AA. Compondo os 84 quadros das três cenas sob
+   a faixa que o texto ocupa (3,8% a 57,5% da largura, 53% a 81% da altura,
+   pior pixel em P99):
+
+     |            | kicker | título | lead |
+     | Rivaben    |  4,84  |  5,74  | 3,42 |
+     | Burle Marx |  3,26  |  3,86  | 2,55 |
+     | Shehtman   |  3,66  |  4,34  | 2,77 |
+
+   O mínimo AA é 4,5. Quem puxa para baixo é o `.lead-hero`, que é
+   `rgba(246,241,231,.64)` — meio transparente por desenho — na PONTA DIREITA
+   do bloco de texto, onde esta rampa já desceu a ~0,42 de alfa.
+
+   A rampa anterior (100°, .97/.94/.60/.40) dava 6,5 a 6,8 no lead porque
+   segurava .94 até os 48%. Uma rampa que segura ~0,74 até os 60% e só então
+   cai a zero devolve o lead a 5,27 e ainda deixa os 40% da direita
+   completamente limpos — está aqui embaixo, comentada, se for para trocar. */
+.scrim-heavy{
+  --sc-ang:  91;  /* ° */
+  --sc-a0:   1.00;
+  --sc-p0:   0;  /* % */
+  --sc-a1:   0.00;
+  --sc-p1:   100;  /* % */
+  --sc-a2:   0.00;
+  --sc-p2:   0;  /* % */
+  --sc-a3:   0.00;
+  --sc-p3:   0;  /* % */
+}
+/* alternativa medida em 4,5+ (lead 5,27 / título 10,28 / kicker 8,67):
+   --sc-ang:91; --sc-a0:1.00 --sc-p0:0; --sc-a1:.74 --sc-p1:60;
+   --sc-a2:0 --sc-p2:100; --sc-a3:0 --sc-p3:100; */
+.scrim-heavy::after{ background:linear-gradient(calc(var(--sc-ang) * 1deg),
+  rgba(8,9,12,var(--sc-a0)) calc(var(--sc-p0) * 1%),
+  rgba(8,9,12,var(--sc-a1)) calc(var(--sc-p1) * 1%),
+  rgba(8,9,12,var(--sc-a2)) calc(var(--sc-p2) * 1%),
+  rgba(8,9,12,var(--sc-a3)) calc(var(--sc-p3) * 1%)); }
+.scrim-blackout img{ opacity:.4; }
+.scrim-blackout::after{ background:linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.9) 30%, rgba(0,0,0,.97) 55%, rgba(0,0,0,.98) 100%); }
+
+
+/* ==========================================================================
+   A EMENDA — nenhuma seção termina num corte (23/08/2026)
+
+   Com os fundos de palco removidos e a página tonalizada, sobrou o último
+   degrau: toda camada de fundo (foto, vídeo, vinheta, lavagem) terminava na
+   borda da própria caixa com alfa CHEIO. Duas seções vizinhas encostavam e a
+   emenda aparecia como uma linha de cor — não porque as cores fossem
+   diferentes, mas porque uma delas parava de repente.
+
+   A regra agora: **toda camada de fundo entra e sai por um gradiente de 0 a
+   100** no topo e na base. O que se vê na primeira e na última fatia de
+   qualquer seção é o fundo da página — e é por isso que uma emenda com a
+   seguinte não tem o que mostrar.
+
+   É MÁSCARA E NÃO GRADIENTE POR CIMA. Uma cortina escura sobreposta pintaria
+   uma faixa MAIS ESCURA que a página nas pontas, que é o mesmo defeito com o
+   sinal trocado. A máscara não pinta: ela retira, e o que fica embaixo é
+   exatamente a página.
+
+   O TAMANHO É MEDIDO, e quem manda é o texto. A folga entre o fim do texto e
+   a base da camada, nas seções que têm fundo:
+
+     plantas 161px · legado 88 · heliponto/rooftop 76 · assinaturas 73 ·
+     obrigada 53
+
+   `clamp(32px, 5vh, 64px)` dá 45px numa tela de 900 — abaixo de todas, com
+   folga até na mais apertada. Ou seja: a rampa vive inteira na margem, e
+   nenhuma linha de texto perde a cortina que a protege. Se algum dia uma peça
+   nova encostar texto na borda, o token se ajusta ALI, não aqui.
+
+   O `.hero-video` fica de fora: ele já tem máscara própria, de duas camadas,
+   e não há seção acima dele para emendar.
+   ========================================================================== */
+:root{ --emenda: clamp(32px, 5vh, 64px); }
+
+.emenda-y,
+.slide-media,
+.gal__luz, .wtc__luzfundo, .hub__veu, .hub__fundo{
+  -webkit-mask-image:linear-gradient(180deg, transparent 0,
+    #000 var(--emenda), #000 calc(100% - var(--emenda)), transparent 100%);
+          mask-image:linear-gradient(180deg, transparent 0,
+    #000 var(--emenda), #000 calc(100% - var(--emenda)), transparent 100%);
+}
+
+/* --- HERO ---------------------------------------------------------------*/
+.hero{
+  min-height:100svh; display:flex; align-items:flex-end;
+  padding-bottom:clamp(56px,9vh,108px);
+}
+.hero .wrap{ width:100%; }
+.hero .kicker{ color:var(--gold-light); }
+
+/* --- split (imagem + texto) ---------------------------------------------
+   CÓDIGO MORTO DESDE 23/08/2026, e fica de propósito. Era o arranjo padrão
+   "coluna de texto + mídia" de metade do deck; os componentes que entraram ao
+   longo do dia trouxeram composição própria um a um, e o #obrigada — último
+   usuário — abriu o conteúdo em três faixas para não cobrir o logotipo do
+   filme de encerramento.
+
+   Fica porque é primitivo, não peça: a próxima seção que precisar de texto de
+   um lado e imagem do outro vai querer exatamente isto, inclusive a nota do
+   `.split.reverse` na media query, que custou um bug para ser entendida. */
+.split{
+  display:grid; grid-template-columns:1.02fr .98fr; gap:clamp(40px,5vw,84px); align-items:center;
+}
+.split.reverse{ grid-template-columns:.98fr 1.02fr; }
+.split.reverse .split-media{ order:2; }
+.split.reverse .split-copy{ order:1; }
+
+/* --- grids ---------------------------------------------------------------*/
+.grid-2{ display:grid; grid-template-columns:repeat(2,1fr); gap:22px; }
+.grid-3{ display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
+.grid-4{ display:grid; grid-template-columns:repeat(4,1fr); gap:20px; }
+
+/* --- rodape ---------------------------------------------------------------*/
+.site-footer{
+  padding:64px 0 32px; position:relative; z-index:1; border-top:1px solid var(--line);
+}
+.site-footer .foot-row{ display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:18px; }
+.site-footer .foot-kicker{ font-size:12px; font-weight:600; letter-spacing:.3em; color:var(--ink-faint); text-transform:uppercase; }
+
+/* A MARCA DA INCONEW NO RODAPÉ, no lugar do endereço digitado.
+
+   A ALTURA É QUE MANDA, e não a largura: o arquivo é 1200×320 (3,75:1) e o
+   logotipo do WTC ao lado dele está travado em 22px de altura. Duas marcas
+   lado a lado que não compartilham a linha de base ótica leem como duas peças
+   coladas, e não como uma assinatura. 26px e não 22 porque a Inconew tem um
+   símbolo alto à esquerda: na mesma altura de caixa, a palavra dela sai menor
+   que a do WTC.
+
+   `opacity` e não `filter`: a marca de outra empresa não se recolore. O que se
+   pode fazer é deixá-la um pouco mais discreta que a do empreendimento, que é
+   o dono da página — e devolvê-la inteira no hover. */
+.site-footer .foot-marca{ display:inline-flex; align-items:center; }
+.site-footer .foot-marca img{
+  height:26px; width:auto; display:block;
+  opacity:.82; transition:opacity .25s var(--ease-standard);
+}
+@media (hover:hover){
+  .site-footer .foot-marca:hover img{ opacity:1; }
+}
+
+/* --- dots nav (scroll normal, fora do modo apresentação) -------------------*/
+.dotnav{
+  position:fixed; right:26px; top:50%; transform:translateY(-50%); z-index:35;
+  display:flex; flex-direction:column; gap:10px;
+}
+.dotnav a{
+  position:relative;
+  width:8px; height:8px; border-radius:50%; background:rgba(51,51,51,.22);
+  border:1px solid rgba(51,51,51,.16); transition:all .25s var(--ease-standard);
+}
+/* O ALVO É MAIOR QUE O PONTO  (25/08/2026)
+
+   8px de ponto com 10 de vão dá um alvo de 8×8 numa coluna de dezenove — metade
+   do que qualquer diretriz de toque pede, e menos ainda do que a mão acerta em
+   movimento. Errar por 3px cai no `nav`, que não faz nada.
+
+   `::before` transparente e não `padding`: padding mudaria a caixa, e é a caixa
+   que o `border-radius:50%` desenha. O alvo cresce, o desenho não. `-5px` na
+   vertical deixa os alvos encostando (5 + 5 contra os 10 de vão) e `-16px` na
+   horizontal dá o corredor por onde o ponteiro sobe e desce a trilha sem
+   perder o hover entre um ponto e outro. */
+.dotnav a::before{
+  content:''; position:absolute; inset:-5px -16px;
+  border-radius:999px;
+}
+
+/* ==========================================================================
+   A DICA DA TRILHA — qual seção é esta, antes de clicar
+
+   Um elemento só, reposicionado no hover (ver js/site.js). Ela abre para a
+   ESQUERDA porque a trilha mora na borda direita: um balão para a direita
+   nasceria fora da janela.
+
+   `pointer-events:none` impede a dica de roubar o `mouseleave` do ponto quando
+   ela nasce a 14px dele — sem isso, o ponteiro entrando na dica a fecharia, ela
+   reabriria, num piscar sem fim.
+   ========================================================================== */
+/* O DESENHO É O DO CARTÃO DE FILME (25/08/2026, pedido do dono: "quero nesse
+   estilo"). Quadro em cima, rótulo embaixo, vidro escuro em volta — o mesmo
+   objeto do hero, na escala de uma dica. Reaproveitar a forma não é economia:
+   é o que faz a página ter UM vocabulário em vez de dois parecidos. */
+.dot-dica{
+  position:fixed; z-index:36;
+  translate:0 -50%;
+  width:214px;
+  margin:0; padding:10px 10px 4px;
+  border-radius:18px;
+  border:1px solid rgba(240,225,200,.16);
+  background:rgba(10,11,15,.72);
+  -webkit-backdrop-filter:blur(16px) saturate(1.05);
+          backdrop-filter:blur(16px) saturate(1.05);
+  box-shadow:0 16px 44px rgba(0,0,0,.44);
+  pointer-events:none;
+  opacity:0; visibility:hidden;
+  transform:translateX(8px);
+  transition:opacity .22s ease, visibility .22s, transform .3s var(--ease-standard);
+}
+.dot-dica.is-on{ opacity:1; visibility:visible; transform:translateX(0); }
+
+.dot-dica__quadro{
+  position:relative; display:block; overflow:hidden;
+  border-radius:11px; aspect-ratio:16/9; background:var(--grafite);
+}
+.dot-dica__quadro[hidden]{ display:none; }
+.dot-dica__quadro img{
+  width:100%; height:100%; object-fit:cover; display:block; max-width:none;
+}
+.dot-dica__linha{
+  display:flex; align-items:baseline; gap:8px;
+  margin:9px 3px 8px;
+}
+.dot-dica b{
+  font-size:10px; font-weight:700; letter-spacing:.1em;
+  color:var(--gold); font-variant-numeric:tabular-nums; flex:none;
+}
+.dot-dica__linha > span{
+  font-size:13px; font-weight:500; line-height:1.2; letter-spacing:-.01em;
+  color:var(--marfim);
+  /* o rótulo mais longo do deck é "Plantas e ficha técnica"; em 214px de
+     cartão ele quebra em duas linhas, e é melhor quebrar do que reticenciar —
+     nome de seção cortado no meio não identifica seção nenhuma. */
+}
+/* SEM VARIANTE POR TOM, e agora é decisão e não esquecimento. Quando a dica era
+   uma pílula de texto, ela precisava acompanhar o tom da lâmina — texto escuro
+   sobre vídeo noturno some. Como CARTÃO ela tem fundo próprio e opaco o
+   bastante para carregar a própria leitura: o marfim sobre o vidro escuro dá
+   12,4:1 em qualquer lâmina, e um cartão que muda de cor conforme a seção
+   passaria a competir com a miniatura que ele emoldura.
+
+   É a mesma razão pela qual o cartão de filme do hero também não tem variante:
+   ele flutua sobre vídeo o tempo todo e resolve o contraste dentro de si. */
+@media (max-width:1024px){ .dot-dica{ display:none; } }
+/* NO MODO APRESENTAÇÃO A TRILHA DA DIREITA SOME, e com ela este cartão — mas
+   NÃO o cartão que o próprio modo apresentação monta no rail da esquerda
+   (25/08/2026). Os dois são o mesmo objeto, mesma classe e mesma marcação; o
+   `:not()` distingue a instância, não o desenho. Ver `.pmode-dica` em
+   css/presentation-mode.css. */
+html.pmode-active .dot-dica:not(.pmode-dica){ display:none; }
+.dotnav a.active{ background:var(--gold-deep); box-shadow:0 0 0 3px rgba(201,125,58,.26); transform:scale(1.35); }
+@media (max-width:1024px){ .dotnav{ display:none; } }
+html.pmode-active .dotnav{ display:none; }
+
+/* --- órbita das marcas (#esferas) -----------------------------------------
+   Substitui a página do deck exportada como imagem. O palco tem proporção
+   fixa (aspect-ratio) e os selos são posicionados por JS em coordenadas do
+   viewBox do SVG (1000×620), então anéis e selos nunca saem de registro,
+   em qualquer largura. Só `transform` anima — ver DESIGN.md. */
+.orbita{ margin-top:4px; }
+/* A SEÇÃO INTEIRA precisa caber numa tela: um diagrama de órbita partido ao
+   meio pela paginação do modo apresentação não comunica nada.
+   A largura sai da ALTURA disponível (× a proporção), nunca o contrário —
+   com `width:100%` + `max-height`, o box achata mas a largura fica, o SVG
+   encaixa a elipse menor e os selos, calculados sobre a largura, saem de
+   registro com os anéis. Já aconteceu aqui; é por isso que está assim. */
+.orb-stage{
+  /* 52vh / teto 640, e não 42vh / 560. Medido em 1920×1080: o palco parava em
+     872×454 dentro de uma seção de 890px numa tela de 1.080 — órbita pequena,
+     selos amontoados perto do núcleo e os rótulos dos anéis encobertos por
+     eles. Não era falta de espaço: era teto baixo demais. Agora dá 1.080×562 na
+     mesma tela, e como o palco é `container-type:inline-size` com tudo em cqw,
+     crescer AFASTA os selos entre si e do centro na mesma proporção — que é o
+     que desamontoa a cena.
+
+     Os pisos não mudaram: em telas baixas quem manda continua sendo a altura, e
+     o `min()` abaixo escolhe o menor termo. */
+  /* 52vh -> 60vh e o teto de 640 -> 720 (23/08/2026): o dono pediu o diagrama
+     maior. Quem limitava era este termo — numa tela de 1080, 52vh dava 562 de
+     altura e, pela proporção 1000/520, 1.080 de largura. Com 60vh são 648 de
+     altura, e a largura passa a bater no OUTRO teto, o do `min()` abaixo, que
+     subiu junto. Os pisos não mudaram: em telas baixas quem manda continua
+     sendo a altura. */
+  --orb-h: clamp(300px, 60vh, 720px);
+  position:relative; margin:0 auto;
+  /* 94%, não 100%: o selo é centrado no ponto da órbita, e o ponto mais à
+     direita da elipse externa fica em rx/VB_W = 47% do centro, ou seja a 97%
+     da largura do palco. Somando meio selo (5,3%) o canto chega a 102,3% —
+     ele SEMPRE passa 2,75% para fora do palco de cada lado, em qualquer
+     largura. Isso é inofensivo enquanto a altura é quem limita o palco (o
+     caso do desktop comum), mas quando quem limita é a largura do wrap —
+     janelas de ~770 a 1024px que sejam altas — o selo sai da TELA e é
+     cortado. Reservar 3% de cada lado cobre os 2,75%. O `min()` só usa este
+     termo quando ele é o menor, então no desktop nada muda. */
+  width:min(94%, 1300px, calc(var(--orb-h) * 1000 / 520));
+  aspect-ratio:1000/520;
+  container-type:inline-size;      /* deixa o texto do selo escalar com o palco */
+}
+/* padding vertical mais curto que o padrão das seções, pelo mesmo motivo */
+#esferas{ padding-block:clamp(56px,7vh,92px); }
+/* O CONTÊINER DESTA SEÇÃO É MAIS LARGO QUE O DA PÁGINA (23/08/2026).
+
+   O palco tem `width:min(94%, ...)`, e esse `94%` é do `.wrap` — que para em
+   1320. Numa tela de 1920 isso travava o diagrama em 1.151px enquanto sobravam
+   385px de página VAZIA de cada lado: quem limitava não era a tela, era o
+   contêiner de texto.
+
+   Com o wrap mais largo aqui, o termo que volta a mandar é a ALTURA
+   (`--orb-h * 1000/520`), que é o certo — um diagrama elíptico numa tela de
+   1080 é limitado pelo teto, não pela lateral.
+
+   O cabeçalho não sofre: `.shead.center` centraliza, e o `.lead` tem
+   `max-width:var(--measure)` próprio, então a linha de texto não estica junto. */
+#esferas .wrap{ max-width:min(1560px, 94vw); }
+#esferas .shead{ margin-bottom:28px; }
+.orb-glow{
+  position:absolute; inset:0; pointer-events:none;
+  background:
+    radial-gradient(38% 42% at 50% 50%, rgba(201,125,58,.16), transparent 70%),
+    radial-gradient(62% 66% at 50% 50%, rgba(201,125,58,.07), transparent 72%);
+}
+.orb-rings{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+
+.orb-ringlabel{
+  position:absolute; left:50%; transform:translateX(-50%);
+  /* em cqw e não em px: o rótulo é do ANEL, então ele tem de crescer junto com
+     o anel. Fixo em 10,5px, num palco que agora vai a 1.080, ele encolhia em
+     relação a tudo o mais e virava um risco. */
+  font-size:clamp(9px, 1.02cqw, 13px);
+  font-weight:500; letter-spacing:.34em; text-transform:uppercase;
+  color:var(--ink-faint); white-space:nowrap; pointer-events:none;
+}
+/* O `top` já põe o TOPO do rótulo exatamente sobre o vértice de baixo da
+   elipse. O `margin-top:-7px` de antes o subia meia altura para centrá-lo NA
+   linha — e o traço do anel cortava as letras no meio, justamente onde o
+   espaçamento de .34em já deixa o texto ralo. Agora o deslocamento é para
+   baixo: o rótulo assenta ABAIXO da linha, com o traço servindo de régua em
+   cima dele em vez de riscá-lo.
+
+   Os três descem o mesmo tanto, então o vão entre um rótulo e o seguinte
+   (57px num palco de 1080) não muda. */
+.orb-ringlabel.is-out{ top:calc(50% + 210 / 520 * 100%); margin-top:6px; }
+.orb-ringlabel.is-mid{ top:calc(50% + 158 / 520 * 100%); margin-top:6px; }
+.orb-ringlabel.is-in { top:calc(50% + 105 / 520 * 100%); margin-top:6px; }
+
+/* núcleo: a logo com o halo quente do material de origem.
+
+   ELIPSE, e não círculo (23/08/2026). O achatamento é o mesmo dos anéis
+   (ry/rx = 0,448), e por dois motivos que se somam:
+
+   - LEITURA. Num sistema de órbitas achatadas — que é como se desenha um
+     plano visto de viés — um círculo perfeito no centro não pertence ao mesmo
+     plano. Ele lê como um disco de frente no meio de anéis inclinados.
+   - ESPAÇO. Com três anéis, o de dentro passa a 105 unidades do centro. Um
+     círculo de raio 130 (os 26% de antes) seria atravessado pelos selos locais
+     toda vez que um deles passasse pelo topo ou pela base. Achatado, o núcleo
+     ocupa 47 unidades na vertical e o selo passa 11 acima dele.
+
+   A logo não encolheu junto: 76% de um núcleo de 21% dá praticamente a mesma
+   largura que os 64% do núcleo de 26% davam. */
+.orb-core{
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:21%; aspect-ratio:1000/448; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  /* O NÚCLEO CONTINUA ESCURO, DE PROPÓSITO. A logomarca do WTC é negativa —
+     18 dos seus fills são brancos — e sobre um disco claro ela desapareceria.
+     Em vez de repintar a marca, o núcleo virou uma medalha de grafite no meio
+     da página de papel, que é a mesma figura dos blocos escuros do folder
+     impresso. O halo dourado por dentro sobrevive porque ali o fundo é escuro
+     de novo. */
+  background:
+    radial-gradient(ellipse 62% 74% at 50% 42%, rgba(240,159,84,.16), rgba(240,159,84,0) 70%),
+    var(--grafite);
+  box-shadow:0 0 0 1px rgba(201,125,58,.42), 0 10px 30px rgba(0,0,0,.14);
+}
+.orb-core img{ width:76%; height:auto; }
+
+/* selos hexagonais. O gradiente e o recorte vêm do desenho original; o texto
+   é escuro sobre o dourado, como em .tag-strong. */
+/* `isolation` para conter os z-index que o js/orbita.js escreve nos selos: o
+   valor sai do y na tela (50 a 470) e, sem contexto próprio, esses números
+   competiriam com o cabeçalho e a dotnav da página. */
+.orb-sats{ position:absolute; inset:0; isolation:isolate; }
+/* Tudo em % da LARGURA do palco (inclusive as margens negativas — margem em %
+   resolve contra a largura do bloco pai, nunca a altura, e aqui isso joga a
+   favor: os dois eixos escalam pelo mesmo número). É o que faz a composição
+   inteira acompanhar quando o max-height do palco entra em ação. */
+.orb-sat{
+  position:absolute; left:0; top:0;
+  /* 10,6% e não 11,5% (23/08/2026): com três anéis o espaçamento radial caiu
+     de 148 para 117 unidades, e o selo precisa ser menor que o vão para dois
+     anéis vizinhos nunca se sobreporem no mesmo ângulo. 10,6% dá 106 unidades
+     contra 117 de vão — 11 de folga. */
+  /* QUADRADO, E NÃO MAIS O HEXÁGONO  (25/08/2026, pedido do dono)
+
+     A tentativa anterior de trocar a forma foi desfeita porque `clip-path:none`
+     deixava um hexágono preto DENTRO de um quadrado — o hexágono é o desenho
+     da peça em três lugares (o recorte aqui, o fundo no ::after e o cometa que
+     eles revelam), e mexer num só quebra os outros dois. Desta vez os três
+     mudaram juntos.
+
+     9,2% E NÃO OS 10,6% DE ANTES, e o número saiu de varredura. Um quadrado da
+     mesma largura ocupa MUITO mais área que um hexágono — os biséis cortavam
+     quatro cantos —, e com a órbita voltando a girar isso vira colisão. Varri
+     360 posições de rotação contra os 66 pares de selos: em 9,2% a folga
+     mínima é de 6 unidades do viewBox; em 10,6% os selos se sobrepõem.
+
+     E O SELO NÃO ENCOLHEU DE VERDADE: o hexágono de 104×92 tinha ~7.176
+     unidades² de área útil; o quadrado de 92×92 tem 8.464 — 18% A MAIS de
+     espaço para a logo, mesmo sendo mais estreito, porque nada é cortado nos
+     cantos.
+
+     `aspect-ratio:1` e as duas margens iguais: o centro do quadrado é metade
+     da largura nos dois eixos, e é ele que tem de cair no ponto da órbita. */
+  width:9.2%; aspect-ratio:1;
+  margin:-4.6% 0 0 -4.6%;                                /* centra no ponto da órbita */
+  display:flex; align-items:center; justify-content:center;
+  padding:2% 1.4%; text-align:center;
+  /* `inset()` e não `polygon()`: o raio pequeno é o que separa "quadrado" de
+     "div sem estilo", e num `inset` ele é um parâmetro em vez de oito vértices
+     recalculados à mão. */
+  clip-path:inset(0 round 6px);
+  color:var(--ink);
+  will-change:transform;
+  /* O js/orbita.js escreve z-index inline em cada selo (profundidade da
+     elipse), e isso já abriria contexto de empilhamento. Mas ele NÃO roda no
+     layout compacto nem sob reduced-motion — e sem contexto próprio o ::after
+     de um selo (z-index:1) pinta por cima do selo SEGUINTE, que tem z-index
+     auto. `isolation` fecha cada selo em si mesmo nos três casos. */
+  isolation:isolate;
+}
+
+/* --- o selo de vidro (23/08/2026) ----------------------------------------
+   Era um hexágono chapado de dourado com o nome da marca em texto escuro.
+   Virou uma placa escura com a logo real e uma luz que corre pela borda.
+
+   POR QUE NÃO TEM `backdrop-filter` — e o pedido era "fundo blur":
+   `clip-path` abre um Backdrop Root (Filter Effects 2). Ou seja: um
+   backdrop-filter aqui dentro NÃO enxergaria a página atrás do selo, só o que
+   já está dentro do próprio selo. E como o hexágono só existe por causa do
+   clip-path, os dois são incompatíveis por construção. O que se perderia
+   também é pouco: atrás do selo há preto, o halo morno e um traço de anel de
+   1,4px. O "vidro" aqui é pintado — gradientes em camada — e sai de graça, em
+   vez de custar 12 desfoques recalculados a cada quadro num elemento que se
+   move sem parar.
+
+   A BORDA são DUAS camadas empilhadas, e não um `border`: borda não acompanha
+   `clip-path` (o traço iria no retângulo, não no hexágono). Então o ::before
+   pinta o hexágono INTEIRO com o cometa e o ::after cobre tudo menos 2px —
+   o que sobra à vista é exatamente o anel. É a única forma de ter contorno
+   numa forma recortada.
+   ------------------------------------------------------------------------ */
+
+/* 1. O COMETA. Um cônico girando; o giro é `rotate`, que vai para o
+      compositor — animar o `from` do gradiente exigiria @property e repinta.
+      O quadrado precisa cobrir a DIAGONAL do hexágono ao girar: 106×94 dá
+      diagonal 142, e 200% da largura (212) cobre com folga. */
+.orb-sat::before{
+  content:''; position:absolute; z-index:0;
+  left:50%; top:50%; width:200%; aspect-ratio:1;
+  translate:-50% -50%;
+  background:conic-gradient(from 0deg,
+      rgba(240,159,84,.22)   0deg,
+      rgba(240,159,84,.22) 186deg,
+      rgba(240,159,84,.58) 252deg,
+      rgba(255,217,168,.95) 294deg,
+      #FFF3E2             308deg,
+      rgba(255,217,168,.92) 322deg,
+      rgba(240,159,84,.46) 346deg,
+      rgba(240,159,84,.22) 360deg);
+  animation:orb-cometa 5.4s linear infinite;
+}
+@keyframes orb-cometa{ to{ rotate:360deg; } }
+/* fora da tela o cometa dorme — a classe vem do IntersectionObserver do
+   js/orbita.js, o mesmo que já para as órbitas. */
+.orb-stage.orb-dorme .orb-sat::before{ animation-play-state:paused; }
+
+/* o ritmo da luz espelha o dos anéis (js/orbita.js): fora devagar, meio ao
+   contrário, dentro rápido. Não é enfeite — é o que impede os doze selos de
+   piscarem em bloco, que leria como um efeito só, aplicado por cima.
+
+   OS TRÊS FORAM ALONGADOS EM 1,615×  (25/08/2026), que é exatamente o fator
+   pelo qual a órbita desacelerou (0,0042 → 0,0026°/ms). Há DUAS rotações nesta
+   cena — a dos selos em volta do núcleo e a do cometa em volta de cada selo —,
+   e desacelerar só a primeira deixaria a segunda como o movimento rápido da
+   composição: o oposto do pedido. Mantendo a razão entre elas, o que muda é o
+   andamento comum, e a relação entre os três anéis continua de pé. */
+.orb-sat[data-ring="out"]::before{ animation-duration:10.7s; }
+.orb-sat[data-ring="mid"]::before{ animation-duration:8.4s; animation-direction:reverse; }
+.orb-sat[data-ring="in"]::before{ animation-duration:6.9s; }
+/* e dentro do mesmo anel, três fases (atraso negativo = já começa adiantado).
+   Os atrasos escalam junto com as durações — eles são terços de uma volta, e
+   um terço de 5,4s deixou de ser um terço quando a volta virou 8,7s. */
+.orb-sat:nth-child(3n+2)::before{ animation-delay:-2.9s; }
+.orb-sat:nth-child(3n+3)::before{ animation-delay:-5.8s; }
+
+/* 2. A PLACA. Os 2px de recuo são o que sobra do cometa à vista.
+      O recuo é em px de propósito: um contorno é um contorno, não escala
+      junto — em % ele engrossaria na tela grande e sumiria na pequena. */
+.orb-sat::after{
+  content:''; position:absolute; z-index:1; inset:2px;
+  /* raio 4 e não 6: a placa está 2px para dentro, e um raio interno tem de ser
+     o externo MENOS a espessura, senão o contorno afina nos cantos. */
+  clip-path:inset(0 round 4px);
+  background:
+    radial-gradient(86% 64% at 50% 2%,   rgba(240,159,84,.34), transparent 72%),
+    radial-gradient(130% 96% at 50% 110%, rgba(240,159,84,.15), transparent 68%),
+    linear-gradient(168deg, #15161C 0%, #0C0D12 54%, #08090C 100%);
+}
+
+/* 3. O conteúdo por cima das duas camadas. */
+.orb-sat > *{ position:relative; z-index:2; }
+
+/* PADDING ZERO no selo com logo, e a razão é uma armadilha do CSS que já
+   estava aqui: o `padding:2% 1.4%` do selo NÃO é 2% do selo. Padding em
+   porcentagem resolve contra a largura do BLOCO CONTINENTE, e o selo é
+   absoluto dentro de `.orb-sats`, que tem a largura inteira do palco — 1080px
+   num monitor de 1920. Os "2%" viram 21,6px num hexágono de 114px: 43% da
+   altura só de respiro. Para texto isso passa (o rótulo é curto e o excesso
+   vira folga dos biséis); para uma logo, comia um terço do desenho.
+   Zerando aqui, `--lw` volta a medir o que promete: a largura do selo. */
+.orb-sat[data-marca]{ padding:0; }
+
+/* A CALIBRAGEM ÓPTICA — a parte que dá trabalho.
+
+   As dez logos vão de 6,3:1 (TV Integração) a 1,6:1 (Zurich). Pôr todas na
+   mesma largura não funciona, e pôr todas na mesma ALTURA também não. Foram
+   duas réguas, e nenhuma sozinha resolve:
+
+   A) ÁREA CONSTANTE — w = √(2241 · proporção). Trata a logo como mancha: a de
+      6:1 fica larga, a de 1,6:1 fica estreita. Boa para as caixas.
+   B) ALTURA DE TINTA CONSTANTE — w = 17 · proporção / f, onde f é a fração da
+      altura da imagem que carrega 84% da tinta. f é MEDIDO pixel a pixel, não
+      chutado: astrazeneca .688, ibgc .731, newsun .509, zurich .867, tv .500.
+      Trata a logo como texto, que é como o olho lê um wordmark.
+
+   Sozinha, (A) deixava o TQI pesado — letra grossa e cheia numa logo quase
+   quadrada. Sozinha, (B) pedia 215% de largura para a TV Integração e 31%
+   para a Zurich. A largura final é a MÉDIA GEOMÉTRICA das duas, limitada a
+   [54%, 84%]. Só as três que a média puxa para dentro do teto aparecem
+   abaixo; as outras sete saturam nos 84%.
+
+   O TETO DE ALTURA PODIA SER UM SÓ porque o hexágono tinha largura cheia
+   entre 25% e 75% da altura, e 46% centrados nunca encostavam nos biséis. Com
+   o quadrado (25/08/2026) a restrição some de vez: não há canto cortado, a
+   caixa é cheia em toda a altura, e os 46% continuam valendo — agora por
+   respiro, não por geometria. */
+/* AS QUATRO LARGURAS SUBIRAM 7,1%, e é a MESMA calibragem  (25/08/2026).
+
+   O selo encolheu de 106 para 92 unidades ao virar quadrado. Se as
+   porcentagens ficassem como estavam, as logos encolheriam 13% junto — e elas
+   não têm por que encolher: o quadrado devolveu justamente os cantos que o
+   hexágono cortava.
+
+   O fator é 90/84 = 1,071, aplicado a TODAS igualmente. Isso preserva a razão
+   entre elas, que é o que a calibragem óptica realmente diz (a média
+   geométrica entre largura aparente e peso de traço, documentada acima) — o
+   que muda é só a escala comum. Em unidades: a logo padrão passa de 89 para
+   82,8, contra os 89 de antes. Sobram 7% de diferença, e é o preço de não
+   deixar dois selos se cruzarem com a órbita voltando a girar. */
+.orb-sat img{
+  display:block; width:var(--lw, 90%); max-height:46%;
+  height:auto; object-fit:contain;
+}
+.orb-sat[data-marca="tqi"]    img{ --lw:77%; }
+.orb-sat[data-marca="ibgc"]   img{ --lw:76%; }
+.orb-sat[data-marca="zurich"] img{ --lw:58%; }
+.orb-sat[data-marca="mi"]     img{ --lw:58%; }
+
+/* texto: a saída para marca sem arquivo. HOJE NÃO HÁ NENHUMA — a UniFatra era
+   a última, e ganhou o negativo em 25/08/2026. As regras ficam porque a
+   próxima marca a entrar vai passar por aqui antes de o arquivo chegar.
+   Claro sobre a placa escura — era escuro sobre o dourado. */
+.orb-sat span{ font-size:10.5px; font-weight:500; line-height:1.2; letter-spacing:-.01em; }
+.orb-sat b{ display:block; font-weight:600; font-size:.86em; letter-spacing:.02em; color:var(--gold-txt); opacity:.9; }
+/* cqw = % da largura do palco, então o texto encolhe junto com o selo quando a
+   altura da janela aperta. Fica no @supports para o px acima valer de fallback.
+   1,47cqw = 1,6 × (10,6 / 11,5): o coeficiente é calibrado contra a LARGURA DO
+   SELO, então encolher o selo sem encolher o texto junto quebraria a folga dos
+   biséis do hexágono, que é onde o rótulo longo aperta. */
+@supports (font-size:1cqw){ .orb-sat span{ font-size:clamp(9px,1.47cqw,15px); } }
+
+@media (prefers-reduced-motion:reduce){
+  /* `paused` e não `animation:none`, e a diferença é visível: com `none` o
+     cônico volta ao ângulo zero em TODOS os selos e os doze acendem no mesmo
+     canto — uma cena chapada, já que aqui as órbitas também estão paradas.
+     Pausado, cada selo congela onde o `animation-delay` negativo o colocou, e
+     as três fases × três durações dão um relevo diferente em cada um.
+     Nada se mexe; a luz só não é a mesma em todo lugar. */
+  .orb-sat::before{ animation-play-state:paused; }
+}
+
+.orb-caption{
+  max-width:62ch; margin:18px auto 0; text-align:center;
+  font-size:15px; line-height:1.6; color:var(--ink-dim);
+}
+.orb-caption b{ color:var(--ink); }
+
+@media (max-width:900px){
+  /* selo já escala em %; aqui só o rótulo do anel, que é px fixo */
+  .orb-ringlabel{ font-size:9px; letter-spacing:.26em; }
+}
+@media (max-width:620px){
+  /* na largura de celular o palco elíptico fica ilegível: os selos viram uma
+     grade simples e os anéis/halo saem de cena. */
+  .orb-stage{ aspect-ratio:auto; max-height:none; width:100%; }  /* sem órbita, sem transbordo a reservar */
+  .orb-rings, .orb-glow, .orb-ringlabel{ display:none; }
+  .orb-core{ position:static; transform:none; width:150px; margin:0 auto 22px; }
+  .orb-sats{ position:static; display:grid; grid-template-columns:repeat(2,1fr); gap:12px; place-items:center; }
+  .orb-sat{ position:relative; margin:0; width:100%; max-width:150px; aspect-ratio:1; padding:12px 9px; }
+  /* 15px e não 11: na grade do celular o selo tem 150px e as dez logos
+     ocupam 84% da largura dele. A 11px, as duas marcas que ainda estão
+     em texto (UniFatra, Nova Safra) liam como células vazias no meio de
+     um painel de marcas. Peso igual, ainda que provisório. */
+  .orb-sat span{ font-size:15px; }
+}
+
+/* ===================================================================
+   RESPONSIVO
+   =================================================================== */
+@media (max-width:1024px){
+  :root{ --pad-conteudo: var(--gutter); }   /* acompanha o .wrap abaixo */
+  .wrap{ padding:0 var(--gutter); }
+  .split{ grid-template-columns:1fr; gap:32px; }
+  /* .split.reverse PRECISA ser repetido aqui, e não é redundância: media query
+     não soma especificidade. A regra de desktop `.split.reverse` vale (0,2,0) e
+     ganharia do `.split` acima, que vale (0,1,0) — em QUALQUER largura. Sem esta
+     linha, as seções reverse (#heliponto e as que ainda usam `.split.reverse`)
+     mantinham as duas colunas no celular e a imagem virava uma tira de 54px. */
+  .split.reverse{ grid-template-columns:1fr; }
+  .split.reverse .split-media,.split.reverse .split-copy{ order:initial; }
+  .grid-3{ grid-template-columns:1fr; }
+  .grid-4{ grid-template-columns:repeat(2,1fr); }
+  :root{
+    /* 45 numa tela de 844, e não 84. Medido: duas lâminas de texto seguidas
+       fechavam 183px de papel em branco entre um card e o próximo título —
+       quase um quarto da tela do celular gasto em nada. Agora fecham ~90, que
+       ainda é o dobro do respiro de uma emenda com mídia. */
+    --sec-y: clamp(36px,5.4vh,64px);
+    /* O RESPIRO DAS LÂMINAS DE MÍDIA — ver o bloco "FASE 1" adiante. Não é o
+       `--sec-y`: aquele separa dois BLOCOS DE TEXTO e por isso é generoso;
+       este separa duas IMAGENS e só precisa dizer que uma acabou. */
+    --respiro-mobile: clamp(28px,4.4vh,52px);
+  }
+}
+/* ==========================================================================
+   O RODAPÉ CENTRALIZA NO CELULAR  (25/08/2026 — fase 6, pedido do dono:
+   "num rodapé coloque ele centralizado")
+
+   A `.foot-row` é `justify-content:space-between`: no desktop são três blocos
+   — marca do WTC, a linha de crédito, marca da Inconew — empurrados para as
+   duas pontas de uma faixa de 1320px, e o espaço entre eles é o que os separa.
+
+   Numa faixa de 350px o `space-between` não distribui, ele DESALINHA: os itens
+   quebram em duas linhas e cada linha reparte a sobra do seu jeito, então a
+   marca fica na esquerda, o crédito na direita da linha de baixo e nada se
+   alinha com nada. Centrado, as três peças empilham numa coluna só e a
+   assinatura volta a ler como assinatura.
+   ========================================================================== */
+@media (max-width:720px){
+  .site-footer .foot-row{ justify-content:center; text-align:center; }
+  .site-footer .foot-kicker{ width:100%; }
+}
+
+@media (max-width:720px){
+  .wrap{ padding:0 var(--gutter); }
+  .grid-2{ grid-template-columns:1fr; }
+  .grid-4{ grid-template-columns:1fr 1fr; }
+  /* os overrides de tamanho de título que existiam aqui saíram: a escala em
+     tokens.css já é contínua de 360 a 1920px, e um segundo clamp neste ponto
+     só criava um degrau imprevisível na fronteira dos 720px. */
+  /* a rampa é medida ABSOLUTA, então precisa acompanhar a barra: 52px de
+     descida sob uma barra de 81 é um terço a mais; sob uma de 52 seria o
+     dobro, e o desfoque passaria a comer o título do slide. */
+  .site-nav{ padding:16px var(--gutter); --nav-desce:34px; --nav-blur:12px; }
+  .site-nav .nav-cta span{ display:none; }
+  .site-nav .nav-cta{ padding:10px; }
+  .site-nav .nav-cta::after{ content:"\2192"; font-size:16px; }
+  .site-nav .logo{ height:20px; }
+}
+@media (max-width:520px){
+  .grid-4{ grid-template-columns:1fr; }
+}
+
+/* ==========================================================================
+   FASE 1 — O RESPIRO É DA EMENDA, NÃO DA SEÇÃO  (25/08/2026)
+
+   Duas tentativas erradas antes desta, e as duas pelo mesmo motivo: eu tratei
+   "respiro" como UM valor. Zerei tudo e o dono viu lâminas coladas; pus 37px em
+   tudo e ele viu tarja cinza entre dois vídeos. As duas leituras estão certas —
+   o valor certo depende do que está dos DOIS lados da emenda.
+
+   ── A MEDIÇÃO QUE FECHOU A DISCUSSÃO ─────────────────────────────────────
+
+   Parei de olhar seletor e fui olhar PIXEL. A página inteira do celular
+   fotografada em 25 tiras, e cada linha classificada: é chapada na horizontal?
+   a cor muda ao longo da faixa? Faixa chapada COM cor constante é tarja morta;
+   faixa chapada que muda de cor é degradê de imagem, e é desenho. Das 32
+   faixas encontradas, 10 eram mortas:
+
+       328px  #333333   villa gávea → ecossistema
+       183px  #FDFDFD   empreendimentos → presença global
+       126px  #333333   dentro do ecossistema
+        75px  #333333   heliponto → rooftop
+        64px  #FCFCFC   dentro do portfólio
+        60px  #333333   dentro do villa gávea
+        50px  #323232   dentro do obrigado
+
+   ── A REGRA ──────────────────────────────────────────────────────────────
+
+   Cada emenda tem UM tipo, e o tipo sai do que ela junta:
+
+       mídia + mídia .......... 0        duas imagens se encostam. Qualquer
+                                         faixa entre elas é tarja, sempre.
+       mídia + texto .......... 37px     o texto precisa sair da aresta; a
+                                         imagem não precisa de nada.
+       texto + texto .......... ~90px    aqui o respiro é de LEITURA, e é o
+                                         único caso em que ele é generoso.
+
+   ── POR QUE ESCRITO SEÇÃO POR SEÇÃO E NÃO POR `+` ────────────────────────
+
+   Porque `#mobilidade-zona-sul` fica no meio da ordem com `display:none`, e
+   irmão adjacente não pula elemento escondido — metade das regras casaria com o
+   vizinho errado. E porque a lista explícita é auditável: dá para conferir cada
+   emenda somando as duas linhas, que é exatamente como eu conferi.
+
+   Cada emenda recebe o gasto de UM dos dois lados, nunca dos dois. Quando a
+   faixa precisa ter uma cor específica — o kicker do Villa Gávea e o selo do
+   LEED precisam de ar ESCURO, não do papel da seção anterior —, quem paga é a
+   lâmina escura.
+   ========================================================================== */
+@media (max-width:1024px){
+  /* ── mídia: encosta dos dois lados ── */
+  #hero,          #rotas,      #filme-wtc,  #anatomia,
+  #assinaturas,   #plantas,    #heliponto,  #rooftop{ padding-block:0; }
+
+  /* ── mídia com vizinha de texto de um lado só ── */
+  #epicentro{ padding-block:0; }                        /* filme→anatomia→epicentro: mídia dos dois lados */
+  #obrigada{  padding-block:0; }                        /* comercial paga acima; embaixo é o rodapé */
+
+  /* ── O QUE MANDA NÃO É O TOM DA LÂMINA, É O QUE ESTÁ NA ARESTA ─────────
+
+     Refinamento da regra, depois de medir a emenda do legado com o comercial:
+     o último card dele terminava a ZERO pixel do fim da seção — colado na
+     mudança de cor. E o legado é lâmina de mídia, então pela regra anterior não
+     pagava nada.
+
+     A regra completa é essa: FOTO na aresta não precisa de nada, ela é o
+     conteúdo até o último pixel. CARD ou TEXTO na aresta precisa sair dela,
+     seja qual for o tom da lâmina. O legado é mídia por dentro e termina em
+     card — então paga, e paga do lado ESCURO, que é onde o card está.
+
+     `#rooftop`, logo acima dele, continua em zero: lá quem chega na aresta é o
+     vídeo. */
+  /* O TÍTULO DO LEGADO ESTAVA A ZERO PIXEL DO ALTO  (25/08/2026)
+
+     Medido: `doTopo: 0` — "Construindo um legado." começava exatamente na
+     emenda com o rooftop. É a mesma lição do kicker do Villa Gávea e do selo do
+     LEED, e agora são três: lâmina que ABRE com texto precisa de ar próprio,
+     mesmo sendo lâmina de mídia.
+
+     E AQUI ELE NÃO CUSTA TARJA, que é o detalhe que fecha a conta. O vídeo é
+     `.slide-media`, `position:absolute; inset:0` — ele cobre a seção inteira,
+     padding incluído. O padding empurra o TEXTO para baixo sem abrir faixa
+     nenhuma: onde antes havia título agora há mais um pedaço de vídeo.
+
+     Foi por isso que os 37px do rooftop, na medição anterior, apareciam como
+     tarja e estes não aparecem. Lá o padding era da seção e pintava o fundo
+     dela; aqui a imagem passa por cima. */
+  #legado{ padding-top:var(--respiro-mobile); padding-bottom:var(--respiro-mobile); }
+
+  /* ── as duas que ABREM com texto sobre a lâmina escura: o ar é delas,
+        porque ele precisa ser escuro. A vizinha de cima não paga nada. ── */
+  #villa-gavea{ padding-top:clamp(30px,4.8vh,52px); padding-bottom:0; }
+  #leed{        padding-top:clamp(30px,4.8vh,52px); padding-bottom:0; }
+
+  /* ── texto: 37 do lado da mídia, ~45 do lado do texto ── */
+  #inconew{         padding-top:var(--respiro-mobile); padding-bottom:var(--sec-y); }
+  #empreendimentos{ padding-block:var(--sec-y); }
+  #presenca-global{ padding-top:var(--sec-y);          padding-bottom:0; }
+  /* O ECOSSISTEMA ABRE COM O TÍTULO, e o título estava passando por baixo da
+     navbar: 37px de respiro contra uma barra de ~52. Aqui o padding de cima
+     deixa de ser só emenda e vira também a folga da barra — 64 = 52 + 12, a
+     mesma conta do `frameOff` do modo apresentação. */
+  #ecossistema{     padding-top:clamp(64px,9vh,86px); padding-bottom:var(--respiro-mobile); }
+  #esferas{         padding-top:var(--respiro-mobile); padding-bottom:0; }
+  #matriz-efeito{   padding-top:var(--respiro-mobile); padding-bottom:var(--sec-y); }
+  #nomes-de-peso{   padding-top:var(--sec-y);          padding-bottom:var(--respiro-mobile); }
+  #comercial{       padding-block:var(--respiro-mobile); }
+}
+
+/* --- vídeo do hero -------------------------------------------------------
+   A revelação da torre, encostada à direita, aparecendo por uma máscara que
+   vai de transparente (esquerda, onde o texto mora) a cheia (direita). É a
+   máscara que faz o texto continuar legível — não há cortina por cima, e não
+   há foto por baixo: o fundo do hero é o --bg da página.
+
+   OS NÚMEROS SÃO O ENQUADRAMENTO, e vieram do painel (js/gradiente-tune.js,
+   `?ajuste` na URL). A rampa é escrita em % DA CAIXA DO VÍDEO: 0% é a borda
+   esquerda dela, 100% a direita. Como a caixa é ancorada à direita e deslocada
+   por --hv-x, mexer em qualquer um dos três (--hv-larg, --hv-x, --hv-ini)
+   move a rampa junto — que é o comportamento que se espera ao enquadrar.
+
+   A caixa é maior que a tela de propósito: com --hv-x:220 ela avança 220px
+   para fora da borda direita. O corte é o enquadramento — a torre sobe pelo
+   centro-direita do quadro e assim ela fica no terço direito da tela em vez
+   de no meio.
+
+   SOBRE A LEGIBILIDADE: com a rampa presa à caixa, e não ao texto, ela não
+   sabe onde o texto termina. Isso está medido e é seguro nesta configuração
+   (o contraste do pior pixel está anotado no DESIGN.md, com as larguras em
+   que foi conferido) — mas se --hv-x, --hv-larg ou --hv-ini mudarem, é para
+   reabrir o painel e reler o número antes de fechar. Ele existe para isso.
+   ------------------------------------------------------------------------- */
+#hero{
+  /* NÚMEROS PUROS, sem unidade: calc() multiplica número por unidade, mas não
+     multiplica porcentagem por porcentagem. Guardando cru e vestindo a unidade
+     no ponto de uso, a conta da rampa fecha.
+
+     Em #hero e não em .hero: `.hero` é classe COMPARTILHADA — quatro seções a
+     usam (#hero, #assinaturas, #legado e #obrigada) para herdar o "tela cheia,
+     texto embaixo". Só a primeira tem o vídeo de revelação. */
+  --hv-x:     220;    /* horizontal, em px: + empurra para a direita */
+  --hv-y:       0;    /* vertical,   em px: + empurra para baixo     */
+  --hv-larg:   78;    /* tamanho: largura da caixa, em % do hero     */
+  --hv-ini:     0;    /* gradiente: onde a máscara SAI do zero, em % da caixa */
+  --hv-fim:    65;    /* gradiente: onde a máscara CHEGA a 100, em % da caixa */
+  --hv-op:      1;    /* opacidade do vídeo, 0..1                    */
+  /* A QUEDA DA BASE: onde a máscara começa a descer e onde ela chega a zero,
+     as duas em % da altura do hero.
+
+     São DUAS variáveis e não uma porque terminar a queda exatamente na borda
+     (o `transparent 100%` de antes) não termina nada: a 90% da altura o vídeo
+     ainda está com ~20% de alfa, e o que está ali é o chão do empreendimento —
+     asfalto, gramado iluminado, a base laranja da lona. Vinte por cento de uma
+     faixa clara ainda é uma mancha quente encostando na seção seguinte. Com o
+     fim aos 86%, os últimos 14% da altura são vídeo NENHUM, garantido.
+
+     O começo aos 46% dá 40% de altura para a dissolução — longa o bastante
+     para não virar uma borda visível. */
+  --hv-base:      46;
+  --hv-base-fim:  86;
+
+  /* derivados. A porcentagem aqui resolve contra a camada da máscara, que é do
+     tamanho do hero — por isso a máscara mora numa camada própria, e não na
+     caixa do vídeo: assim os dois sistemas de coordenadas convivem. */
+  --hv-cx-larg: min(calc(var(--hv-larg) * 1%), 1500px);
+  --hv-cx-esq:  calc(100% - var(--hv-cx-larg) + var(--hv-x) * 1px);
+  --hv-r0: calc(var(--hv-cx-esq) + var(--hv-cx-larg) * var(--hv-ini) / 100);
+  --hv-r1: calc(var(--hv-cx-esq) + var(--hv-cx-larg) * var(--hv-fim) / 100);
+
+  /* FUNDO OPACO, e isto é o que tira o "glow atrás do vídeo".
+
+     Ele não vinha do vídeo nem desta seção: vinha do `.bg-fixed`, a ambiência
+     do site, que é `position:fixed` e portanto está SEMPRE na mesma parte da
+     tela. A terceira camada dela é
+        radial-gradient(1200px 900px at 50% 120%, rgba(240,159,84,.06), …)
+     — um halo quente ancorado no rodapé da janela, bem embaixo e bem no meio.
+     Sobre o `#0A0B0F` da página dá rgb(24,20,19): pouco no papel, mas numa
+     área escura desse tamanho é uma mancha marrom visível, e ela acompanha a
+     rolagem porque é fixa.
+
+     Diagnóstico por eliminação não bastou aqui — as diferenças são pequenas
+     demais para o olho num print. O que fechou o caso foi pintar as três
+     camadas do `.bg-fixed` de verde, azul e magenta: a magenta apareceu
+     exatamente com a forma e no lugar do halo relatado.
+
+     Pintar o hero com a cor de fundo cobre as três de uma vez, e só aqui: as
+     outras seções continuam com a ambiência, que é onde ela funciona (lá há
+     conteúdo por cima; aqui há meia tela de preto liso, que é justamente onde
+     um véu de 6% se denuncia). */
+  background:var(--bg);
+}
+
+/* a MÁSCARA: do tamanho do hero. Separada da caixa do vídeo porque a rampa
+   precisa de coordenadas do HERO (para o painel medir contra o texto) enquanto
+   a caixa se move e muda de tamanho por baixo dela.
+
+   SÃO DUAS CAMADAS, e a segunda resolve a base.
+
+   A caixa do vídeo vai de topo a base do hero, então na borda de baixo o vídeo
+   simplesmente ACABAVA — um corte reto atravessando a tela, no ponto exato em
+   que a seção seguinte começa. A camada vertical apaga o vídeo antes disso,
+   pelo mesmo princípio da horizontal.
+
+   `mask-composite:intersect` é o que combina as duas: cada pixel fica com o
+   MENOR dos dois alfas, então a base some independentemente de já estar
+   revelada pela rampa horizontal. Sem o composite, camadas de máscara se
+   somam (`add` é o padrão) e a segunda REVELARIA o que a primeira escondeu —
+   o oposto do que se quer.
+
+   O `-webkit-mask-composite:source-in` é a mesma operação na sintaxe antiga,
+   que é a que o Safari entende. Os dois ficam: quem lê o padrão ignora o
+   prefixado, e vice-versa. */
+/* ==========================================================================
+   A DISSOLVÊNCIA DA VOLTA  (25/08/2026, pedido do dono: "o vídeo de fundo fica
+   exibindo em looping, no início e no final dá um fade in e fade out")
+
+   O clipe tem 8,04s a 24fps e agora repete. Sem tratamento, a volta é um CORTE
+   SECO: o prédio pronto vira prédio coberto entre dois quadros, e o olho lê
+   isso como falha de reprodução, não como laço.
+
+   0,7s DE CADA LADO. Medido contra o clipe: 1,4s dos 8,04 são dissolvência,
+   17% do ciclo, sobrando 6,6s de imagem cheia. Menos que isso e a emenda ainda
+   estala; mais e a lâmina de abertura passa tempo demais apagada.
+
+   `linear` E NÃO `ease`. Dissolvência de cinema é taxa constante; com `ease` a
+   imagem fica cheia, despenca no meio e arrasta no fim — o que se lê como uma
+   luz apagando, e não como um corte coberto.
+
+   A OPACIDADE MORA AQUI E NÃO NO `.hero-video__quadro`. Lá vive `--hv-op`, que
+   é token de AUTOR (ajustável por ?ajuste, ver js/gradiente-tune.js). Duas
+   mãos escrevendo a mesma propriedade brigam, e a última do quadro ganha.
+   Aninhadas, as duas opacidades se multiplicam e cada uma continua dona da sua
+   pergunta: `--hv-op` diz "quanto do vídeo se vê"; esta diz "estamos na
+   emenda".
+
+   E O QUE APARECE POR BAIXO É `--grafite`: `.slide[data-tom="midia"]` pinta o
+   #22252A da casa. A dissolvência vai para o escuro do deck, não para branco —
+   seria um flash na cara de quem apresenta.
+   ========================================================================== */
+.hero-video{
+  --hv-fade:.7s;
+  opacity:1;
+  transition:opacity var(--hv-fade) linear;
+  position:absolute; inset:0;
+  z-index:0; pointer-events:none; overflow:hidden;
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0, transparent var(--hv-r0), #000 var(--hv-r1)),
+    linear-gradient(180deg, #000 0%, #000 calc(var(--hv-base) * 1%), transparent calc(var(--hv-base-fim) * 1%));
+          mask-image:
+    linear-gradient(90deg, transparent 0, transparent var(--hv-r0), #000 var(--hv-r1)),
+    linear-gradient(180deg, #000 0%, #000 calc(var(--hv-base) * 1%), transparent calc(var(--hv-base-fim) * 1%));
+  -webkit-mask-composite:source-in;
+          mask-composite:intersect;
+}
+/* o VÍDEO: é ele que se move e muda de tamanho */
+.hero-video__quadro{
+  position:absolute; top:0; bottom:0; right:0;
+  width:var(--hv-cx-larg);
+  translate:calc(var(--hv-x) * 1px) calc(var(--hv-y) * 1px);
+  opacity:var(--hv-op);
+}
+.hero-video--sai{ opacity:0; }
+.hero-video video{ width:100%; height:100%; object-fit:cover; display:block; }
+
+/* sem movimento o vídeo nem chega a tocar (js/hero-video.js volta antes), então
+   a classe nunca é escrita. A transição sai junto por higiene: nada aqui deve
+   sobrar animando se a preferência mudar com a página aberta. */
+@media (prefers-reduced-motion: reduce){
+  .hero-video{ transition:none; }
+}
+
+@media (max-width:1024px){
+  /* NO CELULAR A MÁSCARA VIRA VERTICAL, e essa é a mudança que importa.
+
+     Horizontal ali não funciona e o número mostra por quê: o texto ocupa a
+     largura toda, então não existe "lado direito" para o vídeo ocupar. A
+     versão anterior tentava resolver baixando o vídeo a 30% de opacidade, e
+     mesmo assim o contraste do pior pixel dava 3,53 num iPhone de 390px —
+     abaixo do mínimo AA (4,5), e logo no corpo do texto.
+
+     Mas a régua vertical estava sobrando: medido num hero de 844px, o texto
+     só começa aos 430px. A metade de cima está vazia. Descendo a máscara em
+     vez de atravessá-la, o vídeo fica inteiro onde não há nada e some antes
+     de chegar no texto — contraste 7,38 (o teto) COM o vídeo a 100%, contra
+     3,53 com ele a 30%. Mais vídeo e mais legibilidade ao mesmo tempo.
+
+     --hv-x volta a zero aqui: os 220px do desktop empurrariam metade do vídeo
+     para fora de uma tela de 390. */
+  #hero{ --hv-larg:100; --hv-x:0; --hv-op:1; }
+  .hero-video{
+    -webkit-mask-image:linear-gradient(180deg, #000 0%, #000 30%, transparent 48%);
+            mask-image:linear-gradient(180deg, #000 0%, #000 30%, transparent 48%);
+    /* O COMPOSITE VOLTA AO PADRÃO, e isto não é higiene — é correção.
+       O desktop usa duas camadas com `intersect`. Aqui a máscara é uma só, e
+       uma camada única com operador de interseção compõe contra o preto
+       transparente que existe abaixo dela: o resultado é máscara vazia, ou
+       seja, vídeo invisível. Herdar o composite do bloco de cima apagaria o
+       vídeo no celular inteiro. */
+    -webkit-mask-composite:source-over;
+            mask-composite:add;
+  }
+  /* a caixa do vídeo para onde a máscara acaba, em vez de ocupar a tela toda.
+     Com `cover` numa caixa de 390×844 o corte horizontal seria de 74% do
+     quadro — sobraria uma tira estreita do meio, sem enquadramento nenhum.
+     Limitando a altura, o corte cai para ~54% e a torre continua no quadro. */
+  .hero-video__quadro{ bottom:auto; height:58%; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  /* sem movimento: fica o pôster, que é o primeiro quadro */
+  .hero-video video{ visibility:visible }
+}
+
+
+/* --- botão da próxima assinatura ----------------------------------------
+   Hoje só o botão de #assinaturas usa esta classe (`.asn__prox`), para
+   avançar entre as três dentro da própria seção. É `button` e não âncora
+   porque não há para onde navegar: a troca acontece no lugar.
+
+   O rótulo diz PARA ONDE VAI, não "próximo". Num deck apresentado ao vivo,
+   quem clica precisa saber o que vai aparecer antes de aparecer — e aqui o
+   texto é reescrito por js/assinaturas.js a cada troca.
+   ------------------------------------------------------------------------ */
+.cena-prox{
+  display:inline-flex; align-items:center; gap:12px;
+  margin-top:30px; padding:13px 22px;
+  font-family:var(--font-d);
+  font-size:var(--fs-small); font-weight:500;
+  letter-spacing:.13em; text-transform:uppercase;
+  color:var(--ink); background:rgba(246,241,231,.06);
+  border:1px solid var(--line); border-radius:999px;
+  cursor:pointer; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  transition:background .3s var(--ease, ease), border-color .3s, transform .3s;
+}
+@media (hover:hover){
+  .cena-prox:hover{
+    background:rgba(240,159,84,.14);
+    border-color:color-mix(in srgb, var(--gold) 46%, transparent);
+    transform:translateX(3px);
+  }
+}
+.cena-prox:focus-visible{ outline:2px solid var(--gold); outline-offset:3px; }
+.cena-prox svg{
+  width:17px; height:17px; flex:0 0 auto;
+  fill:none; stroke:var(--gold-deep); stroke-width:1.7;
+  stroke-linecap:round; stroke-linejoin:round;
+}
+@media (hover:hover){
+  /* a seta anda no hover, o texto não: mover o rótulo inteiro faria a linha de
+     base dançar dentro de uma pílula que tem borda visível */
+  .cena-prox:hover svg{ transform:translateX(3px); }
+}
+.cena-prox svg{ transition:transform .3s; }
+
+@media (prefers-reduced-motion:reduce){
+  .cena-prox, .cena-prox svg{ transition:none; }
+  @media (hover:hover){
+    .cena-prox:hover{ transform:none; }
+    .cena-prox:hover svg{ transform:none; }
+  }
+}
+
+/* ==========================================================================
+   O SELO DA UNIFATRA (24/08/2026 — correção 16 do roteiro)
+
+   A correção pedia duas coisas: "inserir marca Unifatra" e "conseguimos usar
+   outro elemento ao redor das marcas? eles se misturam quando passam um
+   próximo do outro".
+
+   O SEGUNDO PEDIDO FOI RESOLVIDO PARANDO A ÓRBITA, e não trocando a forma.
+   Cheguei a trocar o hexágono por um retângulo e o resultado foi pior: o
+   `::after` do selo desenha o hexágono como FUNDO, não só como recorte, e o
+   que apareceu foi um hexágono preto dentro de um quadrado branco. O
+   hexágono era o desenho da peça em três lugares ao mesmo tempo (recorte,
+   fundo e halo); trocá-lo é refazer o componente, não ajustar um seletor.
+
+   EM 25/08/2026 OS TRÊS FORAM REFEITOS JUNTOS e o selo virou quadrado, a
+   pedido do dono — ver a nota no bloco `.orb-sat`. O cruzamento, que era o
+   outro motivo da parada, deixou de acontecer por geometria: os três anéis
+   passaram a girar na mesma velocidade angular.
+
+   A UNIFATRA TINHA UM SELO CLARO SÓ PARA ELA, E NÃO TEM MAIS  (25/08/2026)
+
+   Ela era a única marca POSITIVA do conjunto — azul-marinho, contra onze
+   marcas brancas — e sobre a placa escura sumiria. A saída daquele dia foi
+   inverter a PLACA: um selo branco no meio de onze pretos. Funcionava como
+   material impresso resolve marca de terceiro com fundo obrigatório, e é
+   exatamente por isso que estava errado aqui: numa órbita, os doze selos são
+   o mesmo objeto repetido, e o que muda entre eles tem de ser só a logo. Um
+   quadrado branco girando entre onze pretos lê como erro de carregamento.
+
+   O CONSERTO FOI NO ARQUIVO, NÃO NO CSS. A marca é monocromática — medi o
+   original: 99,6% dos pixels opacos caem num único azul-marinho —, então a
+   versão negativa é fiel, e não uma inversão de foto. `assets/img/esferas/
+   unifatra.png` guarda o ALFA do original e chapa o RGB em branco, aparado e
+   reduzido para 380×118 (12 KB, a mesma ordem dos irmãos; o original tinha
+   3034×943 e 107 KB para ser desenhado com 102px de largura).
+
+   NADA DE `filter:brightness()` NEM `invert()`. Filtro é processamento de
+   imagem aplicado por cima da marca de outra empresa: ele acerta o branco por
+   acidente e erra em qualquer logo que não seja de uma cor só. O que existe
+   aqui é o arquivo negativo, que é o que um manual de marca chama de versão
+   monocromática.
+
+   A CALIBRAGEM ÓPTICA NÃO PRECISOU DE EXCEÇÃO. Medi a massa de tinta
+   renderizada (cobertura alfa × área na tela) das doze: a UniFatra dá 370 no
+   `--lw` padrão de 90%, contra uma faixa de 252 a 541 nas outras e mediana
+   360. Ela cai no meio do conjunto — por isso não há linha de `--lw` para ela.
+   ========================================================================== */
+
+/* ==========================================================================
+   DESFEITO: OS VÉUS DE VÍDEO VOLTAM  (25/08/2026)
+
+   Aqui havia três camadas que eu tinha somado em duas rodadas — desligar as
+   cortinas das cinco seções de vídeo, uma sombra de glifo no lugar delas, e
+   depois uma "poça" escura atrás de cada bloco de texto.
+
+   SAÍRAM TODAS, a pedido do dono: "não foi isso que te pedi. É para as bordas
+   dos vídeos ficar sem o gradiente opacity, só isso. E não mexer no que está
+   pronto."
+
+   E a poça estava mesmo errada, independente do pedido: a elipse era
+   `96% 130%` centrada em 34%/54%, ou seja, ela ainda estava DENSA quando
+   chegava na borda da caixa. O que aparecia na tela não era uma poça — era um
+   retângulo escuro de arestas duras por cima do vídeo, que é o oposto do que
+   uma poça deve ser.
+
+   As cortinas originais de cada seção nunca foram apagadas: elas continuam nos
+   arquivos, com os números medidos que as justificavam, e voltam a valer com a
+   remoção deste bloco.
+   ========================================================================== */

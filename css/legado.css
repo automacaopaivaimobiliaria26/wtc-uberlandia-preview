@@ -1,0 +1,73 @@
+/* ==========================================================================
+   Legado (#legado) — o fundo em vídeo.
+
+   DUAS TROCAS, NO MESMO DIA (23/08/2026). A foto `road-01-blueprint.jpg`
+   virou primeiro os filamentos dourados em laço; horas depois os filamentos
+   deram lugar ao `secao-legado.mp4`, um sobrevoo FPV da torre e da cidade.
+
+   O que mudou de verdade com a segunda troca não foi o arquivo: foi a
+   NATUREZA do fundo. Filamento abstrato sobre preto é textura, e uma textura
+   aceita cortina densa sem perder nada. Um sobrevoo é IMAGEM — se a cortina
+   apagá-lo, não sobra motivo para ele estar ali. Por isso a cortina desta
+   versão é bem mais leve que a anterior, e o trabalho pesado passou para a
+   gradação, feita no arquivo.
+
+   ── O ARQUIVO ────────────────────────────────────────────────────────────
+
+   1. LAÇO POR DISSOLVÊNCIA. O original tem 8,93s e não fecha: o quadro 267
+      está a 86,8/255 de distância média do quadro 0 — um corte seco, visível
+      a cada nove segundos. Vai-e-volta (o truque do `fachada.mp4`) está fora
+      de questão num voo de drone: reverter uma câmera que avança lê como
+      erro. O que serve aqui é o recurso do cinema: os últimos 45 quadros
+      dissolvem sobre os 45 primeiros, e a emenda entra no laço como uma
+      transição comum de montagem. Medido, o passo na emenda é de 6,6/255
+      contra 57,6 de um corte interno qualquer — ou seja, a emenda é mais
+      contínua que o próprio movimento do plano. Sobram 7,43s.
+
+   2. GRADAÇÃO. Sobrevoo de dia, céu branco: mediana 0,127 e P90 0,680 de
+      luminância relativa, contra 0,003 do vídeo de filamentos que estava
+      aqui. Numa apresentação escura isso é um holofote atrás do texto.
+      A curva é sobre a luz linear, `L -> 0,30 · L^1,25`, igual nos três
+      canais (preserva o matiz): mediana 0,127 -> 0,023, P99 0,961 -> 0,286.
+      O expoente acima de 1 existe para segurar especificamente o céu, que é
+      onde a imagem estourava.
+
+   3. TAMANHO. 13,68 MB a 12,2 Mbps — com trilha de áudio num fundo mudo —
+      viraram 1,57 MB em CRF 28, com PSNR de 42,6 dB. O deck não pagou nada
+      pela troca: o vídeo de filamentos ocupava 1,63 MB.
+
+   ── A CORTINA, MEDIDA ────────────────────────────────────────────────────
+
+   Ela continua sendo própria, e não a `.scrim-full`: aquela é diagonal e
+   escura à ESQUERDA, calibrada para foto, e aqui o texto ocupa a largura
+   toda — quatro cards em duas colunas até `--container-wide` —, então uma
+   cortina lateral deixaria metade deles no claro.
+
+   Pior pixel em P99 sobre os 37 quadros, na faixa que o texto ocupa
+   (x 17%–83%, y 30%–92%):
+
+     sem cortina ............ gold 2,28 · gold-light 2,78 · ink 4,35
+     esta ................... gold 5,60 · gold-light 6,83 · ink 10,66
+
+   A cortina que servia aos filamentos (.94 no rodapé) dava gold 8,59 sobre
+   este vídeo: passava com folga e apagava o voo. Esta abre para .16 já aos
+   20% da altura, e o topo fica limpo — é lá que o céu e o horizonte estão.
+   ========================================================================== */
+
+#legado{ position:relative; }
+#legado .slide-media{ z-index:0; }
+#legado .slide-media video{
+  width:100%; height:100%; object-fit:cover; display:block;
+}
+
+/* 0deg = de baixo para cima: a posição 0% é o RODAPÉ. */
+.lg__veu{
+  position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:linear-gradient(0deg,
+    rgba(8,9,12,.66)  0%,
+    rgba(8,9,12,.56) 66%,
+    rgba(8,9,12,.16) 80%,
+    rgba(8,9,12,0)  100%);
+}
+
+.lg__copy{ position:relative; z-index:2; }

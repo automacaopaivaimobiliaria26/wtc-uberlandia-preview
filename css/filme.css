@@ -1,0 +1,165 @@
+/* ==========================================================================
+   FILME — a cena que espera o clique
+
+   Duas seções usam este primitivo: o filme de Uberlândia (3min40, só no modo
+   Boost) e o institucional da 2ª fase (1min15). Os dois são LONGOS para o
+   ritmo do deck, e essa é a razão de existir um botão em vez do
+   `data-cena` que o resto do projeto usa.
+
+   O PORQUÊ, em uma frase: as outras cenas do deck têm 5 a 33 segundos e
+   servem de pano de fundo para uma fala; estas duas SÃO a fala. Um filme de
+   três minutos e quarenta disparando sozinho porque alguém rolou a página
+   atropela quem está apresentando, e não há como pedir desculpa no meio.
+
+   E há o custo: com `preload="none"` os 43 MB dos dois filmes não saem do
+   servidor enquanto ninguém clica. No autoplay eles sairiam sempre, inclusive
+   para quem só passa rolando.
+
+   Motor em js/filme.js.
+   ========================================================================== */
+/* ==========================================================================
+   O ZERO DE PADDING PRECISA DO ID, E NÃO DA CLASSE  (25/08/2026)
+
+   O DEFEITO. `html.pmode-active .section` devolve 20 a 34px de padding
+   vertical a toda seção do deck — é o respiro de PÁGINA, que em apresentação
+   vira só borda. Ele vale (0,2,0) de especificidade; `.filme` vale (0,1,0) e
+   perdia.
+
+   Resultado: em apresentação, e SÓ em apresentação, a seção do filme ganhava
+   os 34px de volta enquanto o `.filme__quadro` continuava com `height:100svh`.
+   O quadro ficava mais alto que a área útil e sobrava uma faixa da cor da
+   página em cima e embaixo — o vídeo deixando de pegar a borda, que foi o que
+   o dono viu.
+
+   TODAS AS OUTRAS SEÇÕES DE BORDA A BORDA JÁ ZERAVAM PELO ID — `#anatomia`,
+   `#epicentro`, `#leed`, `#plantas`, `#rotas`, `#villa-gavea`, `#heliponto`,
+   `#rooftop`, `#comercial`, `#nomes-de-peso`. Esta era a única escrita pela
+   classe, e por isso a única que o modo apresentação alcançava. Um seletor
+   fora do padrão do arquivo, e o padrão existia justamente por causa disto.
+
+   A regra de classe FICA, porque ela é a que vale no modo site e para
+   qualquer seção que venha a usar o primitivo; o que entra é o reforço por
+   id, que é o que vence a regra do modo apresentação.
+   ========================================================================== */
+.filme{ padding-block:0; }
+#filme-wtc{ padding-block:0; }
+
+.filme__quadro{
+  position:relative; margin:0;
+  width:100%; height:100svh;
+  overflow:hidden; isolation:isolate;
+  background:var(--grafite);
+  display:grid; place-items:center;
+}
+
+.filme__video{
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  object-fit:cover; display:block;
+  z-index:0;
+}
+/* COVER, E NÃO CONTAIN  (25/08/2026)
+
+   O `contain` preservava a moldura do diretor sobre o chão grafite — e o preço
+   eram duas faixas escuras, em cima e embaixo, que o dono viu e pediu para
+   tirar: "ajuste o tamanho dele proporcional, onde pega toda a borda da tela".
+
+   O CUSTO, MEDIDO E NÃO ESTIMADO. O filme é 1600×700 (2,286:1). Preenchendo a
+   altura de uma janela 16:9, ele passa a 2.469px de largura numa tela de
+   1.920 — ou seja, saem **11% de cada lado**, e não o "um terço" que estava
+   escrito aqui (aquele número valia para uma janela mais alta que 16:9).
+
+   `proporcional` no pedido é a palavra que decide entre as duas saídas
+   possíveis: não é esticar o vídeo até os quatro cantos, o que o deformaria —
+   é ampliar mantendo a razão e deixar o excedente sair pela lateral. */
+.filme__quadro--largo .filme__video{ object-fit:cover; }
+
+/* a cortina só existe enquanto a cena está parada: durante o filme ela sai,
+   porque aí a tela é do filme e de mais nada. */
+.filme__veu{
+  position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:linear-gradient(180deg,
+    rgba(10,11,15,.42) 0%, rgba(10,11,15,.18) 34%,
+    rgba(10,11,15,.52) 78%, rgba(10,11,15,.76) 100%);
+  transition:opacity .5s var(--ease-standard);
+}
+
+.filme__legenda{
+  position:absolute; left:0; right:0; bottom:0; z-index:2;
+  padding:0 var(--pad-conteudo) clamp(38px,7vh,86px);
+  transition:opacity .45s var(--ease-standard), transform .45s var(--ease-standard);
+}
+.filme__legenda .title-section{ max-width:18ch; }
+
+.filme__play{
+  position:relative; z-index:3;
+  display:inline-flex; flex-direction:column; align-items:center; gap:14px;
+  padding:0; border:0; background:none; cursor:pointer;
+  color:var(--marfim);
+  transition:transform .3s var(--ease-standard), opacity .35s ease;
+}
+.filme__play svg{
+  width:clamp(64px,7.4vw,104px); height:clamp(64px,7.4vw,104px);
+  border-radius:50%; padding:clamp(16px,1.9vw,26px);
+  fill:var(--marfim);
+  background:rgba(10,11,15,.42);
+  border:1px solid rgba(246,241,231,.34);
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  transition:background .3s, border-color .3s, transform .3s var(--ease-standard);
+}
+@media (hover:hover){
+  .filme__play:hover svg{
+    background:rgba(239,159,84,.30); border-color:rgba(239,159,84,.72);
+    transform:scale(1.06);
+  }
+}
+.filme__play:focus-visible{ outline:none; }
+.filme__play:focus-visible svg{ outline:2px solid var(--gold); outline-offset:4px; }
+
+.filme__dur{
+  font-size:var(--fs-small); font-weight:500;
+  letter-spacing:.24em; text-transform:uppercase;
+  color:rgba(246,241,231,.72);
+}
+
+/* --- tocando: só o filme na tela --- */
+.filme.is-tocando .filme__veu,
+.filme.is-tocando .filme__legenda{ opacity:0; }
+.filme.is-tocando .filme__legenda{ transform:translateY(12px); pointer-events:none; }
+.filme.is-tocando .filme__play{ opacity:0; pointer-events:none; }
+
+/* --- terminou: o botão volta como "ver de novo" --- */
+.filme.is-fim .filme__play svg{ transform:none; }
+.filme.is-fim .filme__dur::before{ content:'ver de novo · '; }
+
+@media (prefers-reduced-motion:reduce){
+  .filme__veu,.filme__legenda,.filme__play,.filme__play svg{ transition:none; }
+}
+
+@media (max-width:720px){
+  .filme__quadro{ height:76svh; }
+  .filme__legenda{ padding-inline:var(--gutter); }
+}
+
+/* ==========================================================================
+   PRANCHA — uma imagem que é o conteúdo inteiro
+
+   O mapa de mobilidade da Zona Sul é uma prancha de Google Earth com legenda
+   embutida: recortar é perder informação. Ela entra inteira, na largura do
+   container, e a página se ajusta a ela — não o contrário.
+   ========================================================================== */
+.prancha__quadro{
+  margin:clamp(20px,4vh,44px) auto 0;
+  width:min(100%, 1560px);
+  padding-inline:var(--gutter-desktop);
+  border-radius:var(--r-xl);
+}
+.prancha__quadro img{
+  width:100%; height:auto; display:block;
+  border-radius:var(--r-lg);
+  border:1px solid var(--line);
+  box-shadow:0 24px 64px rgba(0,0,0,.14);
+}
+@media (max-width:1024px){
+  .prancha__quadro{ padding-inline:var(--gutter); }
+}

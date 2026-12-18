@@ -1,0 +1,880 @@
+/* ==========================================================================
+   Mapa Presenca Global (#presenca-global) — componente de components/Mapa Mundo.
+   Integrado em 22/08/2026. Mudou: as 16 cores do bloco abaixo, a font-family
+   (Urbane no lugar de Inter Display) e dois pesos 400 -> 300. Geometria,
+   curvas, duracoes, mascaras, fill-rule e a mecanica de --wtc-etapa estao
+   intocadas — ver PROMPT-MAPA.md, secao 2.
+   ========================================================================== */
+/* ============================================================
+   AS CORES — troque só isto.
+
+   Os tokens vivem em .wtc, NÃO em :root. Num site já implementado
+   :root é território do site: declarar --acc ali sequestra a página
+   ou é sequestrado por ela.
+
+   Medidos na referência (captura de 1086×546):
+     fundo ....... rgb(7,18,34)     67,7% da área
+     traço ....... rgb(198,173,119) o mapa em repouso
+     luz ......... rgb(226,212,165) só 1,1% dos pixels passa de 150
+                   de luminância — o brilho é raro, e é por isso que
+                   ele lê como luz e não como cor de fundo.
+   ============================================================ */
+.wtc{
+  /* TRADUZIDO PARA A PALETA WTC UBERLANDIA (22/08/2026).
+     Onde existe token do site, aponta para ele e nao para o hex.
+     --wtc-bg vai a transparent, nao a var(--bg): sao a mesma cor, mas
+     pintar opaco recorta o brilho radial da secao numa emenda que
+     atravessa a tela (mesmo motivo documentado na galeria).
+     --wtc-sobre-acc e --wtc-sombra nao existiam neste bloco; ficam como
+     estao onde forem usados. */
+  --wtc-bg:       transparent;                  /* azul-marinho quase preto */
+  /* O MAPA EM REPOUSO INVERTEU A MISTURA. Antes era o dourado rebaixado
+     CONTRA O FUNDO — gold 46% + o preto da página, que dava #744F2F, 2,72:1.
+     Com --bg branco a mesma conta mistura com BRANCO e o mapa inteiro some
+     (o continente vira um pêssego de 1,3:1). Rebaixar sobre papel é misturar
+     com a TINTA, não com o fundo: gold 80% + #333333 = #C9894D, 2,93:1 — o
+     mesmo peso que o mapa tinha antes. */
+  --wtc-fio:      color-mix(in srgb, var(--gold) 80%, var(--ink));
+  --wtc-acc:      var(--gold);                  /* o acento: localidade acesa */
+  --wtc-luz:      #A9590F;                  /* núcleo da luz — no papel, luz é escurecer: 5,09:1 */
+  --wtc-glow:     color-mix(in srgb, var(--gold-deep) 50%, transparent);    /* halo do ponto e do card */
+  --wtc-tint:     color-mix(in srgb, var(--gold-deep) 9%, transparent);   /* luz radial do palco */
+  --wtc-line:     var(--line);    /* bordas em repouso */
+  --wtc-ink:      var(--ink);                  /* título */
+  --wtc-ink-card: var(--ink);                  /* texto do card */
+  --wtc-ink-dim:  var(--ink-dim);    /* rótulo e kicker */
+  /* VIDRO. O fundo do card precisa ser transparente o bastante para
+     o mapa aparecer atrás, e opaco o bastante para o texto sobreviver
+     em cima de uma luz. .55 foi onde as duas coisas coexistem: em .40
+     o rótulo cinza sumia quando passava sobre o cluster europeu; em
+     .70 o blur deixa de ser perceptível e você paga o custo à toa. */
+  --wtc-card-bg:  rgba(255,255,255,.82);    /* superfície do card */
+  --wtc-vidro:    20px;                     /* raio do blur. 0 desliga */
+  --wtc-vidro-luz:rgba(51,51,51,.18);       /* borda alta do vidro */
+  /* a vinheta também inverteu: no escuro ela FECHAVA as bordas do mapa em
+     preto; no papel fecha em branco, dissolvendo o mapa na página. */
+  --wtc-vinheta:  rgba(255,255,255,.85);
+
+  /* --wtc-sombra NUNCA FOI DEFINIDO. O comentário acima ("ficam como estão
+     onde forem usados") deixou o token órfão, e `var(--wtc-sombra)` sem
+     fallback torna a declaração inteira inválida no tempo de valor computado:
+     o `box-shadow` do card virava `none`, sem erro no console. É a mesma
+     armadilha que já mordeu duas vezes neste projeto (--px-bg, --px-mola).
+     Sobre preto ninguém sentiu falta; sobre papel um card sem sombra não
+     descola da página. Definido agora. */
+  --wtc-sombra:   rgba(0,0,0,.10);
+
+  /* --wtc-sobre-acc esta na lista de 16 tokens do PROMPT-MAPA mas NAO estava
+     declarado no arquivo — o `color:var(--wtc-sobre-acc)` do botao caia no
+     herdado e dava 1,91:1 sobre o dourado cheio, contra o minimo de 4,5.
+     Medido, nao estimado. O site ja tem a cor exata para texto sobre a marca. */
+  --wtc-sobre-acc: var(--ink-on-brand);     /* #1C1206 */
+
+  --wtc-curva:    cubic-bezier(.16,1.1,.3,1);
+}
+
+/* ============================================================
+   O PALCO E O CURSO DO SCROLL
+
+   A seção é alta e o miolo é sticky. A altura extra É o curso do
+   passador: cada passo precisa de tela rolada para acontecer.
+
+   74svh por passo. Testei 100svh (a pessoa rola uma tela inteira
+   para ganhar um card e desiste no segundo) e 50svh (os três cards
+   acendem quase juntos e a sequência some). 74 dá ~0,9s de rolagem
+   confortável por card no trackpad.
+
+   svh e não vh: no mobile a barra do navegador aparece e some, e vh
+   congela no maior valor — o último card ficaria fora do curso.
+   ============================================================ */
+.wtc{
+  position:relative;
+  background:var(--wtc-bg);
+  color:var(--wtc-ink-card);
+  font-family:var(--font-d);   /* Urbane, a fonte da marca */
+  -webkit-font-smoothing:antialiased;
+  /* --wtc-n é escrito pelo JS a partir de CARDS.length: nada de
+     contagem fixa aqui. O +1 é a respiração antes do primeiro card. */
+  min-height:calc((var(--wtc-n,3) + 1) * 74svh);
+}
+.wtc *{box-sizing:border-box}
+
+.wtc__pin{
+  position:sticky; top:0;
+  min-height:100svh;
+  display:grid; align-content:center;
+  container-type:inline-size;   /* a cena mede o espaço que recebeu, não a janela */
+  overflow:clip;                /* clip e não hidden: hidden cria contexto de scroll e mata o sticky */
+}
+
+.wtc__cena{
+  position:relative;
+  width:min(1440px,100%);
+  margin-inline:auto;
+  aspect-ratio:1000/503;        /* a proporção medida da referência (1086/546 = 1,989) */
+  padding-inline:clamp(12px,2cqw,40px);
+}
+
+/* ==========================================================================
+   OS DOIS MARCOS, SOBRE O MAPA  (25/08/2026)
+
+   Eles moravam no `.wrap`, entre o lead e a figura, e empurravam o mapa para
+   baixo: a seção gastava duas telas para um título, dois parágrafos e um mapa.
+   O dono pediu os cards em cima da figura, e mais estreitos.
+
+   ONDE, E POR QUE ALI. A faixa superior do mapa é oceano do lado esquerdo — é
+   o único lugar da figura em que uma caixa opaca não cobre continente com
+   localidade acesa. Os pontos da rede começam na altura dos Estados Unidos e
+   da Europa, bem abaixo.
+
+   A ÂNCORA É A CENA, não a seção. `.wtc__cena` é quem carrega a proporção
+   1000/503; medindo a partir dela, os cards ficam no MESMO ponto da figura em
+   qualquer largura. Ancorados na seção, eles derivariam sobre os continentes
+   conforme o mapa mudasse de tamanho.
+
+   MAIS ESTREITOS, e o número não é gosto: `46cqw` dá 662px numa cena de 1440,
+   ou ~322px por card contra os ~600 que eles tinham na largura do `.wrap`.
+   Quase metade — que é o que "mais estreitos" pede sem quebrar o parágrafo em
+   coluna de jornal.
+
+   `left` REPETE O PADDING DA CENA porque o bloco de contenção de um elemento
+   absoluto é a CAIXA DE PADDING do ancestral: com `left:0` os cards
+   encostariam na borda do palco, e não na margem em que o mapa começa.
+   ========================================================================== */
+.wtc-tempo{
+  position:absolute; z-index:3;
+  left:clamp(12px,2cqw,40px);
+  top:clamp(14px,3.4cqw,54px);
+  width:min(calc(100% - 2 * clamp(12px,2cqw,40px)), 46cqw);
+  gap:clamp(10px,1.3cqw,20px);
+}
+.wtc-tempo .card{
+  padding:clamp(12px,1.3cqw,20px) clamp(13px,1.45cqw,22px);
+  /* SOMBRA, e ela é o que diz "isto está POR CIMA".
+     Sobre papel liso a borda de um fio bastava; sobre a figura ela some no
+     meio do desenho dos continentes. A sombra é curta e difusa — distância
+     física, não destaque. */
+  box-shadow:0 10px 30px rgba(0,0,0,.10), 0 2px 6px rgba(0,0,0,.05);
+}
+.wtc-tempo .body-sm{ margin-top:6px; }
+
+/* luz e vinheta: profundidade por luz, nunca por caixa */
+.wtc__luzfundo{
+  position:absolute; inset:-8% -4%; z-index:0; pointer-events:none;
+  /* O WASH DOURADO SAIU (23/08/2026); fica a vinheta, que escurece as bordas
+     do mapa e é o que mantém os pontos das cidades legíveis. */
+  background:
+    radial-gradient(120% 96% at 50% 50%, transparent 40%, var(--wtc-vinheta) 100%);
+}
+
+/* ---------- o mapa ---------- */
+.wtc__svg{
+  position:absolute; inset:0; width:100%; height:100%;
+  display:block; z-index:1;
+}
+/* fill E stroke da mesma cor: o traço vetorizado tem trechos de
+   sub-pixel que somem quando a cena encolhe (em 390px o mapa cai
+   para 0,39 de escala e 1px vira 0,39px). O stroke de .34 garante
+   o mínimo visível sem engrossar o desenho no desktop. */
+/* EVENODD e não o nonzero padrão: o path é um único traçado com 258
+   contornos, e vários deles são o lado de dentro de uma costa. Com
+   nonzero, o interior da Europa e do leste dos EUA — onde o traço é
+   mais denso — fechava e virava mancha sólida. Com evenodd o lado de
+   dentro vaza e volta a ser linha. */
+.wtc__terra{
+  /* A MANCHA É MAIS CLARA QUE O CONTORNO. No escuro os dois podiam ter o
+     mesmo valor: o mapa inteiro era um bronze fraco sobre preto e não pesava.
+     Sobre papel, preencher todos os continentes com #C9894D cheio devolve um
+     bloco de laranja do tamanho da tela — o oposto da regra da casa, que
+     proíbe o dourado como fundo de área grande. O contorno fica em 1 e a
+     mancha em .58: o desenho continua nítido e o peso cai pela metade. */
+  fill:var(--wtc-fio); fill-rule:evenodd; fill-opacity:.58;
+  stroke:var(--wtc-fio); stroke-width:.34;
+  opacity:.72;
+}
+
+/* A DERIVAÇÃO ACONTECE AQUI, não no JS.
+   O JS escreve UMA custom property na seção: --wtc-etapa. Cada
+   elemento que participa carrega o seu --i e resolve sozinho o
+   quanto está aceso. Antes eu escrevia quatro propriedades por card
+   a cada quadro — doze escritas por quadro para transportar um
+   número que o CSS já sabia calcular. */
+.wtc__card,.wtc__fio,.wtc__ancora,.wtc__passo{
+  --wtc-acesa: clamp(0, calc(var(--wtc-etapa,0) - var(--i)), 1);
+}
+
+/* SEM TRANSIÇÃO em nada que derive de --wtc-acesa.
+   O scroll já entrega o valor contínuo, quadro a quadro. Uma
+   transição de .6s em cima disso faz o traço e o card arrastarem
+   atrás da rolagem: a pessoa para de rolar e a cena continua se
+   mexendo por meio segundo. Transição aqui só serviria se o valor
+   pulasse — e ele nunca pula, nem no clique da âncora, que rola a
+   página em vez de escrever a etapa. */
+
+/* ---------- localidades ---------- */
+/* CINTILAÇÃO EM 4 GRUPOS, não em 69 pontos.
+   Animar a opacity de cada ponto daria 69 camadas compostas por
+   quadro. Distribuindo por índice % 4, os pontos de um mesmo grupo
+   ficam espalhados pelo mapa e a cintilação continua parecendo
+   aleatória — com 4 camadas em vez de 69. */
+.wtc__cintila{
+  animation:wtc-cintila 4.2s ease-in-out infinite;
+  animation-delay:calc(var(--g) * -1.05s);
+}
+@keyframes wtc-cintila{0%,100%{opacity:.52} 50%{opacity:1}}
+
+.wtc__ponto{fill:var(--wtc-luz)}
+.wtc__halo{fill:url(#wtc-halo)}
+
+/* ---------- âncora clicável dos cards ---------- */
+.wtc__ancora{cursor:pointer}
+.wtc__ancora-nucleo{fill:var(--wtc-luz)}
+.wtc__ancora-aro{
+  fill:none; stroke:var(--wtc-acc); stroke-width:1.1;
+  opacity:calc(.2 + var(--wtc-acesa,0) * .8);
+  transform-box:fill-box; transform-origin:center;
+  transform:scale(calc(1 + var(--wtc-acesa,0) * .55));
+}
+.wtc__ancora-pulso{
+  fill:none; stroke:var(--wtc-acc); stroke-width:.8;
+  transform-box:fill-box; transform-origin:center;
+  opacity:0;
+  animation:wtc-pulso 2.8s ease-out infinite;
+  animation-delay:calc(var(--i) * .6s);
+}
+@keyframes wtc-pulso{
+  0%  {opacity:.5; transform:scale(.6)}
+  70% {opacity:0;  transform:scale(2.6)}
+  100%{opacity:0;  transform:scale(2.6)}
+}
+.wtc__ancora:focus{outline:none}
+.wtc__ancora:focus-visible .wtc__ancora-aro{stroke-width:2.2; opacity:1}
+
+/* ---------- conector ---------- */
+/* O TRAÇO SE DESENHA SOZINHO, derivado da mesma variável.
+   --wtc-len é o comprimento real do path, medido uma vez com
+   getTotalLength() na montagem. O dashoffset é derivado em CSS:
+   nenhum keyframe, nenhum JS por quadro.
+
+   Isto repinta o path enquanto desenha, e a regra da casa é animar
+   só opacity e transform. Medi antes de abrir a exceção: 3 linhas
+   de ~230 unidades com 1 de espessura = ~1.400px² repintados por
+   quadro, contra 1.440×724 = 1.042.560px² de uma camada de tela
+   cheia. É 0,13% — dentro do ruído.
+   A alternativa que caiu foi offset-path + offset-distance num
+   cometa: composta de verdade, mas o suporte no Safari é irregular
+   e o traço não fica desenhado atrás dele. */
+.wtc__fio{
+  fill:none; stroke:var(--wtc-acc); stroke-width:.9;
+  stroke-linecap:round; stroke-linejoin:round;
+  stroke-dasharray:var(--wtc-len,300);
+  stroke-dashoffset:calc(var(--wtc-len,300) * (1 - var(--wtc-acesa,0)));
+  opacity:calc(.25 + var(--wtc-acesa,0) * .75);
+}
+
+/* ============================================================
+   CARDS — a anatomia é a dos cards de qualificação, medida na
+   referência (card de 510px de largura):
+
+     padding ....... 37px  = 7,25% da largura do card
+     bolinha ....... 16px  = 3,14%
+     divisória ..... 1px em y205, ou seja logo abaixo do título
+     botão ......... 439×61 → altura = 12% da largura do card
+     acento ........ #F0B829 (qualificação 05) e #F05B08 (02):
+                     um acento POR CARD, não um por página.
+
+   Aqui as medidas viram cqw porque o card mora dentro do palco e
+   precisa encolher com ele. As proporções acima é que ficaram.
+   ============================================================ */
+.wtc__cards{position:absolute; inset:0; z-index:3; pointer-events:none}
+.wtc__card{
+  position:absolute; pointer-events:auto;
+  /* coordenadas em unidades do palco (0..1000 / 0..503) viram % —
+     o card acompanha o mapa em qualquer escala, sem media query */
+  left:calc(var(--x) / 10 * 1%);
+  top:calc(var(--y) / 5.03 * 1%);
+  width:calc(var(--w) / 10 * 1%);
+
+  /* cada card carrega o próprio acento. Sem --acc, cai no da seção:
+     é o mecanismo de "página nova ganha acento próprio, não cor
+     solta" aplicado a um card só. */
+  --acc: var(--wtc-acc);
+
+  padding:clamp(10px,1.15cqw,20px) clamp(11px,1.3cqw,22px) clamp(11px,1.3cqw,22px);
+  border-radius:clamp(10px,1.35cqw,24px);
+  background:var(--wtc-card-bg);
+  border:1px solid color-mix(in srgb, var(--wtc-vidro-luz), var(--acc) calc(var(--wtc-acesa,0) * 55%));
+
+  /* VIDRO — e o custo dele, medido antes de aceitar.
+     backdrop-filter relê os pixels de trás, borra e reescreve. Ele só
+     é caro quando o que está atrás muda, e aqui muda: os pontos
+     cintilam em loop de 4,2s, então o buffer é invalidado todo
+     quadro. Os três cards cobrem 25,7% da cena — em 1440×724 são
+     268.000px² de blur por quadro.
+     Aceitei porque o resto da peça não faz nada por quadro: o rAF
+     escreve UMA custom property, o mapa é estático e a cintilação
+     são 4 camadas de opacity. O orçamento estava sobrando.
+     Se engasgar na máquina modesta, --wtc-vidro:0 desliga o blur e
+     o card continua legível — o gradiente e a borda alta seguram a
+     leitura de vidro sozinhos. */
+  /* O VIDRO SÓ EXISTE QUANDO O CARD EXISTE (23/08/2026).
+
+     `backdrop-filter` num elemento com `opacity:0` continua REVELANDO o
+     retângulo dele: o Chrome compõe o desfoque do fundo e a borda da caixa
+     aparece como uma placa fantasma — foi o que o dono viu no fundo do Triple
+     A, três retângulos de canto arredondado pairando sobre o desenho da torre.
+
+     A correção usa a MESMA variável que já governa a entrada do card: com
+     `--acesa` em 0 o raio vira 0 e a saturação vira neutra, ou seja, o filtro
+     não tem o que mostrar. Quando o card acende, o vidro acende junto — de
+     brinde, a transição fica melhor do que era.
+
+     Gatear só o `blur` não bastaria: `saturate` sozinho também repinta o
+     retângulo, com outra cor em vez de outro foco. */
+  backdrop-filter:blur(calc(var(--wtc-acesa,0) * var(--wtc-vidro)))
+                  saturate(calc(100% + var(--wtc-acesa,0) * 50%));
+  -webkit-backdrop-filter:blur(var(--wtc-vidro)) saturate(150%);
+
+  /* a luz que vem de cima-esquerda é o que faz o plano parecer
+     inclinado. Sem ela o card fica só borrado, não fica vidro. */
+  background-image:linear-gradient(148deg,
+      rgba(0,0,0,.035) 0%,
+      rgba(0,0,0,.010) 34%,
+      rgba(255,255,255,0)   62%);
+
+  box-shadow:
+    0 clamp(4px,.6cqw,12px) clamp(18px,2.4cqw,44px) var(--wtc-sombra),
+    inset 0 1px 0 rgba(0,0,0,.05);   /* no papel a aresta de cima é sombra, não luz */
+  opacity:var(--wtc-acesa,0);
+  transform:translateY(calc((1 - var(--wtc-acesa,0)) * 14px));
+}
+
+/* kicker: bolinha + rótulo. A bolinha é o acento em estado sólido —
+   é o único lugar do card onde ele aparece cheio além do botão. */
+.wtc__kicker{
+  display:flex; align-items:center; gap:clamp(6px,.72cqw,12px);
+  margin:0 0 clamp(6px,.7cqw,12px);
+  font-size:clamp(8px,.8cqw,12px); font-weight:500;
+  letter-spacing:.3em; text-transform:uppercase;
+  color:var(--wtc-ink-dim);
+}
+.wtc__bola{
+  flex:0 0 auto;
+  width:clamp(7px,.62cqw,11px); aspect-ratio:1;
+  border-radius:50%; background:var(--acc);
+  box-shadow:0 0 clamp(6px,.8cqw,14px) var(--acc);
+}
+.wtc__nome{
+  margin:0 0 clamp(8px,.95cqw,16px);
+  font-weight:500; color:var(--wtc-ink);
+  font-size:clamp(15px,1.8cqw,28px);
+  letter-spacing:-.022em; line-height:1.04;
+}
+.wtc__risco{
+  height:1px; margin:0 0 clamp(8px,.95cqw,16px);
+  background:var(--wtc-line);
+}
+.wtc__texto{
+  margin:0 0 clamp(8px,.9cqw,15px);
+  font-size:clamp(10px,1.02cqw,15px); line-height:1.44;
+  color:var(--wtc-ink-card);
+}
+.wtc__linha{
+  display:flex; align-items:baseline; justify-content:space-between;
+  gap:1em; margin-bottom:clamp(4px,.5cqw,9px);
+}
+.wtc__rot{font-size:clamp(10px,1.02cqw,16px); color:var(--wtc-ink-dim)}
+.wtc__val{
+  font-size:clamp(12px,1.34cqw,21px); font-weight:500;
+  color:var(--wtc-ink); letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;
+}
+.wtc__val small{font-size:.66em; font-weight:300; color:var(--wtc-ink-dim); letter-spacing:0}
+
+/* botão: 12% da largura do card em altura, texto escuro sobre o
+   acento cheio. É o único bloco de acento sólido grande da peça —
+   e cabe porque o card é pequeno: 403px de card em 1440 de palco
+   dão 0,9% da área da cena. Acento continua raro. */
+.wtc__acao{
+  display:flex; align-items:center; justify-content:center;
+  gap:.5em; width:100%;
+  margin-top:clamp(8px,.95cqw,16px);
+  min-height:clamp(28px,3.35cqw,54px);
+  padding:0 1em;
+  border:0; border-radius:clamp(7px,.95cqw,16px);
+  background:var(--acc); color:var(--wtc-sobre-acc);
+  font-family:inherit; font-size:clamp(10px,1.15cqw,18px); font-weight:500;
+  letter-spacing:-.01em; cursor:pointer;
+  transition:filter .25s var(--wtc-curva), transform .25s var(--wtc-curva);
+}
+@media (hover:hover){
+  .wtc__acao:hover{filter:brightness(1.08); transform:translateY(-1px)}
+}
+.wtc__acao:focus-visible{outline:2px solid var(--wtc-ink); outline-offset:3px}
+.wtc__acao svg{width:1em; height:1em; fill:currentColor; flex:0 0 auto}
+
+/* filete de topo do card, recuado nas pontas */
+.wtc__card::before{
+  content:''; position:absolute; top:0; left:16%; right:16%; height:1px;
+  background:linear-gradient(90deg,transparent,var(--acc),transparent);
+  opacity:calc(var(--wtc-acesa,0) * .85);
+}
+
+/* o botão não recebe vidro: bloco de acento cheio com blur atrás
+   vira uma mancha suja, e ele já é o elemento mais sólido do card. */
+
+/* ---------- título ---------- */
+.wtc__titulo{
+  position:absolute; z-index:3;
+  left:calc(38 / 10 * 1%); top:calc(38 / 5.03 * 1%);
+  margin:0; max-width:44%;
+  font-weight:300; color:var(--wtc-ink);   /* 300: a Urbane nao tem 400 (DESIGN.md) */
+  font-size:clamp(20px,3.5cqw,52px);
+  letter-spacing:-.028em;   /* a elegância vem do tracking, não do peso */
+  line-height:1.06;
+  text-wrap:balance;
+  opacity:0; transform:translateY(18px);
+  transition:opacity .7s ease, transform .75s var(--wtc-curva);
+}
+.wtc--vivo .wtc__titulo{opacity:1; transform:none}
+
+/* ---------- progresso ---------- */
+.wtc__passos{
+  position:absolute; z-index:4; left:50%; bottom:clamp(6px,1.2cqw,22px);
+  transform:translateX(-50%);
+  display:flex; gap:clamp(6px,.7cqw,10px);
+  padding:0; margin:0; list-style:none;
+}
+.wtc__passo{
+  width:clamp(16px,2cqw,30px); height:2px; border-radius:999px;
+  background:var(--wtc-line); position:relative; overflow:hidden;
+}
+.wtc__passo::after{
+  content:''; position:absolute; inset:0; background:var(--wtc-acc);
+  transform-origin:left center;
+  transform:scaleX(var(--wtc-acesa,0));   /* scaleX, nunca width */
+}
+
+/* ---------- modo estreito ----------
+   CONTAINER query, não media query: o componente reage ao espaço
+   que recebeu, não ao tamanho da janela. Embutido numa coluna de
+   600px dentro de um monitor de 1920 ele também precisa virar.
+
+   Abaixo de 700cqw o card flutuante deixa de funcionar: com 162
+   unidades de largura ele daria 113px de caixa para um parágrafo de
+   três linhas, com fonte no piso de 9,5px. Aqui os cards saem de
+   cima do mapa e viram uma coluna — coreografia diferente, mesma
+   variável governando. */
+@container (max-width: 700px){
+  .wtc__cena{aspect-ratio:auto; display:flex; flex-direction:column; gap:clamp(14px,3cqw,24px)}
+  .wtc__mapa{position:relative; aspect-ratio:1000/503; width:100%}
+  .wtc__svg{position:absolute}
+  .wtc__titulo{position:static; max-width:none; margin-bottom:clamp(10px,2cqw,18px)}
+  .wtc__cards{position:static; display:grid; gap:clamp(8px,2cqw,14px)}
+  /* os marcos seguem a mesma coreografia dos cards do componente: saem de
+     cima do mapa e viram uma coluna. Um card opaco sobre um mapa de 335px de
+     largura cobriria dois continentes. */
+  .wtc-tempo{position:static; width:auto; grid-template-columns:1fr;
+             gap:clamp(8px,2cqw,14px); order:2}
+  .wtc-tempo .card{box-shadow:none}
+  .wtc__card{position:static; width:100%; font-size:clamp(12px,3.2cqw,15px)}
+  .wtc__fio{display:none}          /* conector sem destino não é decoração, é ruído */
+  .wtc__passos{position:static; transform:none; justify-content:center; margin-top:4px}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .wtc__cintila,.wtc__ancora-pulso{animation:none}
+  .wtc__titulo{transition-duration:.01ms !important}
+}
+
+/* ==========================================================================
+   A REDE SAINDO DE NOVA YORK  (25/08/2026)
+
+   Desenhada por js/mapa-mundo.js — ver o bloco "A REDE" lá, que documenta de
+   onde saiu a projeção. Aqui é só o ritmo.
+
+   QUEM DISPARA É `.wtc--vivo`, a classe que o observador de entrada já
+   escrevia para o título. Não é `--wtc-etapa`: aquela variável pertence aos
+   cards do componente e é escrita por quadro a partir da rolagem. Uma coisa
+   que acontece UMA vez, ao entrar, não deve depender de uma variável que muda
+   sessenta vezes por segundo.
+
+   VELOCIDADE CONSTANTE, não duração constante — a mesma regra do mapa de
+   rotas e pelo mesmo motivo: as rotas vão de ~90 a ~640 unidades, e com 1s
+   para todas a de Sydney desenharia sete vezes mais rápido que a do México.
+   A duração sai do comprimento dividido por uma velocidade em unidades por
+   segundo, e o CSS faz a conta.
+
+   O ATRASO É POR ÍNDICE, e o índice é a ORDEM DE DISTÂNCIA (o JS ordena): as
+   curtas partem primeiro e as longas depois, que é como um alcance se
+   espalha. 110ms entre uma e outra — abaixo disso vira um piscar só.
+   ========================================================================== */
+.wtc__rota,
+.wtc__rota-ponto,
+.wtc__rota-origem,
+.wtc__rota-origem-aro{ --rota-vel:520; }
+
+.wtc__rota{
+  fill:none;
+  stroke:var(--wtc-acc);
+  stroke-width:.85;
+  stroke-linecap:round;
+  opacity:.34;
+  stroke-dasharray:var(--rota-len,300);
+  stroke-dashoffset:var(--rota-len,300);
+  transition:stroke-dashoffset calc(var(--rota-len,300) / var(--rota-vel) * 1s) cubic-bezier(.22,.9,.3,1);
+  transition-delay:calc(var(--i) * 110ms);
+}
+.wtc--vivo .wtc__rota{ stroke-dashoffset:0; }
+
+/* A DE UBERLÂNDIA É A ÚNICA COM DESTAQUE, e é o ponto da seção: as outras
+   dizem "a rede existe", ela diz "e chegou aqui". */
+.wtc__rota--destaque{ stroke-width:1.5; opacity:.85; }
+
+/* os pontos aparecem DEPOIS da rota que os alcança: o atraso soma o tempo de
+   desenho da própria linha. Ponto que nasce antes do traço chegar nele conta
+   a história ao contrário. */
+.wtc__rota-ponto{
+  fill:var(--wtc-acc);
+  opacity:0;
+  transition:opacity .45s ease;
+  transition-delay:calc(var(--i) * 110ms + var(--rota-len,300) / var(--rota-vel) * 1s);
+}
+.wtc--vivo .wtc__rota-ponto{ opacity:.72; }
+.wtc--vivo .wtc__rota-ponto--destaque{ opacity:1; }
+
+/* A ORIGEM. Ela não espera nada — é de onde tudo sai, então já está lá
+   quando a primeira rota parte. */
+.wtc__rota-origem{ fill:var(--wtc-acc); opacity:0; transition:opacity .5s ease; }
+.wtc__rota-origem-aro{
+  fill:none; stroke:var(--wtc-acc); stroke-width:1.1;
+  opacity:0; transform-box:fill-box; transform-origin:center;
+  transition:opacity .5s ease;
+}
+.wtc--vivo .wtc__rota-origem{ opacity:1; }
+.wtc--vivo .wtc__rota-origem-aro{ opacity:.5; animation:wtc-rota-pulso 2.6s ease-out infinite; }
+
+@keyframes wtc-rota-pulso{
+  0%   { transform:scale(.7);  opacity:.6 }
+  70%  { transform:scale(1.7); opacity:0 }
+  100% { transform:scale(1.7); opacity:0 }
+}
+
+/* ==========================================================================
+   OS COMETAS  (25/08/2026)
+
+   "As linhas ficam disparando animações em vários setores do mapa, animação
+   suave, como se fosse um cometa."
+
+   ── O PADRÃO DE TRACEJADO É MAIOR QUE O MAPA, E É ISSO QUE DÁ A PAUSA ─────
+
+   O jeito óbvio de fazer um cometa é animar o `stroke-dashoffset` de um traço
+   curto do começo ao fim da rota. Só que aí o cometa recomeça no instante em
+   que termina, e uma rota curta — a do México tem 71 unidades — pisca a cada
+   meio segundo. Treze rotas piscando sem parar não é um mapa vivo, é um
+   alarme.
+
+   Aqui o tracejado é `cauda` seguido de um VAZIO de 1.150 unidades, quando a
+   rota mais longa tem ~640. O deslocamento corre o padrão inteiro, sempre à
+   mesma velocidade, e o cometa só é visto enquanto o traço cruza a rota:
+
+     visível   = (comprimento da rota + cauda) / velocidade
+     ciclo     = (vazio + cauda) / velocidade          ← igual para todas
+
+   A pausa nasce sozinha, e nasce PROPORCIONAL: a rota do México mostra o
+   cometa por 0,6s a cada 6,3s; a de Sydney, por 3,5s. A rota longa fica mais
+   tempo acesa porque é mais longa, não porque alguém escreveu um número para
+   ela. E como o padrão é exatamente o percurso da animação, o laço fecha sem
+   emenda — não há quadro em que o traço salte.
+
+   ── VELOCIDADE CONSTANTE, a mesma regra do desenho das rotas ─────────────
+
+   190 unidades por segundo, para todas. É um terço da velocidade do desenho
+   inicial (520): a rota se DESENHA, o cometa PASSEIA. Se ele corresse na
+   mesma velocidade, a passagem leria como a linha sendo redesenhada.
+
+   ── A FASE ───────────────────────────────────────────────────────────────
+
+   Escrita pelo JS, razão áurea sobre o índice — ver o bloco do cometa em
+   js/mapa-mundo.js. Entra como atraso NEGATIVO: a animação começa adiantada
+   em vez de esperar, então na primeira vez que a seção aparece já há cometas
+   espalhados pelo mapa em vez de treze partidas simultâneas de Nova York.
+
+   ── DOIS TRAÇOS, UMA CURVA ───────────────────────────────────────────────
+
+   Cauda larga e apagada, cabeça curta e escura. Um traço só, de brilho
+   uniforme, lê como tracejado andando — o que faz parecer cometa é o gradiente
+   entre a ponta e o rastro.
+
+   O tracejado alinha os dois traços por TRÁS, e um cometa precisa deles
+   alinhados pela FRENTE — senão a cabeça viaja colada no fim do rastro e o
+   cometa aponta para trás. `--cometa-desloca` resolve: cada camada parte de
+   um deslocamento igual ao PRÓPRIO comprimento dela. A camada de 38 parte de
+   38, a de 9 parte de 9, e as duas bordas dianteiras ficam exatamente sobre o
+   início da rota no instante zero — e seguem juntas, porque as duas correm
+   à mesma velocidade.
+
+   Esse mesmo deslocamento é o que faz o cometa NASCER da borda em vez de
+   aparecer inteiro em Nova York: em t=0 o traço está todo antes do começo da
+   curva, invisível, e vai saindo. Deslocar as duas pontas do percurso pela
+   mesma constante não quebra a emenda do laço — o trajeto continua sendo
+   exatamente um padrão.
+
+   ── E A COR DA CABEÇA ESCURECE ───────────────────────────────────────────
+
+   `--wtc-luz` (#A9590F, 5,09:1) e não `--wtc-acc` (#EF9F54, 2,15:1). No papel,
+   luz é escurecer — é a mesma regra que rege o pico do chasing do bento e o
+   `--gold-txt` da casa. Um laranja claro sobre um mapa que já é laranja claro
+   não tem para onde brilhar.
+   ========================================================================== */
+.wtc__cometas{
+  --cometa-cauda:  38;
+  --cometa-cabeca:  9;
+  --cometa-vazio: 1150;   /* > 640, a rota mais longa: nunca dois na mesma linha */
+  --cometa-padrao: calc(var(--cometa-cauda) + var(--cometa-vazio));
+  --cometa-vel:   190;    /* unidades do viewBox por segundo */
+  --cometa-ciclo: calc(var(--cometa-padrao) / var(--cometa-vel) * 1s);   /* 6,25s */
+
+  /* espera as treze rotas terminarem de se desenhar. A mais longa parte aos
+     12 × 110ms e leva 640/520 = 1,23s: 2,55s. Mais o ponto de destino, 3,0s.
+     2,8s de atraso e a aparição fica por baixo do último ponto acendendo. */
+  opacity:0;
+  transition:opacity .9s ease;
+}
+.wtc--vivo .wtc__cometas{ opacity:1; transition-delay:2.8s; }
+
+.wtc__cometa{
+  fill:none;
+  stroke-linecap:round;
+  stroke-dashoffset:var(--cometa-desloca, 0px);
+  animation:wtc-cometa var(--cometa-ciclo) linear infinite;
+  animation-delay:calc(var(--cometa-fase, 0) * var(--cometa-ciclo) * -1);
+}
+.wtc__cometa--cauda{
+  stroke:var(--wtc-acc);
+  stroke-width:2.4;
+  opacity:.30;
+  stroke-dasharray:calc(var(--cometa-cauda) * 1px) calc(var(--cometa-vazio) * 1px);
+  --cometa-desloca:calc(var(--cometa-cauda) * 1px);
+}
+.wtc__cometa--cabeca{
+  stroke:var(--wtc-luz);
+  stroke-width:2.0;
+  opacity:.92;
+  stroke-dasharray:calc(var(--cometa-cabeca) * 1px)
+                   calc((var(--cometa-padrao) - var(--cometa-cabeca)) * 1px);
+  /* parte do próprio comprimento, como a cauda: as duas frentes coincidem */
+  --cometa-desloca:calc(var(--cometa-cabeca) * 1px);
+}
+
+@keyframes wtc-cometa{
+  from{ stroke-dashoffset:var(--cometa-desloca, 0px) }
+  to  { stroke-dashoffset:calc(var(--cometa-desloca, 0px) - var(--cometa-padrao) * 1px) }
+}
+
+/* FORA DA TELA, PARADOS. São 26 traços com laço infinito e um pulso; o rAF da
+   seção já se desliga por conta própria (ver o observador em
+   js/mapa-mundo.js), mas animação de CSS continua repintando de graça.
+   `paused` no repouso e `running` sob `.wtc--tela`, e não o contrário: o
+   estado padrão de uma peça que ninguém está vendo é parada. */
+.wtc__cometa,
+.wtc--vivo .wtc__rota-origem-aro,
+.wtc--vivo .wtc__pino-halo{ animation-play-state:paused; }
+.wtc--tela .wtc__cometa,
+.wtc--tela.wtc--vivo .wtc__rota-origem-aro,
+.wtc--tela.wtc--vivo .wtc__pino-halo{ animation-play-state:running; }
+
+/* ==========================================================================
+   O PINO DE UBERLÂNDIA  (25/08/2026)
+
+   Desenhado por js/mapa-mundo.js — a geometria e o porquê da ponta no ponto
+   estão lá. Aqui é a entrada.
+
+   ELE CAI. `translateY(-13px) scale(.55)` até o instante em que a rota chega,
+   e então assenta com a MOLA da casa (a mesma `cubic-bezier(.22,1.22,.36,1)`
+   de --mot-mola, em css/texto-motion.css) — que passa do ponto e volta. Um
+   pino que aparece já pousado não tem peso; um que cai e assenta tem.
+
+   `transform-box:fill-box` + `transform-origin:bottom center` põe o centro da
+   transformação na PONTA. Sem isso o SVG usa a origem do viewBox, e o pino
+   escalaria a partir do canto superior esquerdo do mapa — ou seja, entraria
+   voando do Atlântico Norte.
+
+   O atraso é o mesmo do ponto de destino: `--i` × 110ms mais o tempo de
+   desenho da própria rota. O pino é a conclusão do traço, e chega com ele.
+   ========================================================================== */
+/* `--rota-vel` não é herdada de lugar nenhum: ela é declarada na lista das
+   rotas, e o pino não está lá. Sem esta linha o `calc()` do atraso não
+   resolve e a transição inteira é descartada — o pino apareceria pronto. */
+.wtc__pino{ --rota-vel:520; }
+
+.wtc__pino-halo{
+  fill:none; stroke:var(--wtc-acc); stroke-width:1.2;
+  opacity:0;
+  transform-box:fill-box; transform-origin:center;
+  transition:opacity .6s ease;
+  transition-delay:calc(var(--i) * 110ms + var(--rota-len,300) / var(--rota-vel) * 1s + .35s);
+}
+.wtc--vivo .wtc__pino-halo{
+  opacity:.45;
+  animation:wtc-rota-pulso 3.2s ease-out infinite;
+  animation-delay:calc(var(--i) * 110ms + var(--rota-len,300) / var(--rota-vel) * 1s + .35s);
+}
+
+/* ANIMAÇÃO E NÃO TRANSIÇÃO.
+
+   Uma transição precisa que o navegador OBSERVE a mudança de valor com o
+   elemento já renderizado. Este `<g>` nasce do JS, e a classe do ancestral
+   (`.wtc--vivo`) pode já estar no lugar quando ele entra — nesse caso não há
+   mudança para observar, e a queda simplesmente não acontece.
+
+   `animation ... both` não depende de observar nada: segura o primeiro quadro
+   durante o atraso e o último para sempre depois. É a mesma tranca de `.mot-w`
+   (css/texto-motion.css) e `.fmz__f` (css/formas-cena.css), e pelo mesmo
+   motivo — as três nascem de JS.
+
+   NÃO DÁ PARA CONFERIR ISTO POR CAPTURA. O `--virtual-time-budget` do Chrome
+   sem cabeça congela animação de CSS em ponto arbitrário: nesta mesma seção o
+   pino sai invisível (o quadro `from` é opacidade 0) enquanto o mapa e a rota
+   saem prontos, e noutra captura os títulos saíram no meio do desfoque. O que
+   a captura PROVA é o desenho: forçando `opacity:1`, ou sob
+   `--force-prefers-reduced-motion`, o pino aparece inteiro e com a ponta no
+   ponto. Foi assim que a posição medida pelo dono foi conferida. */
+.wtc__pino-corpo{
+  transform-box:fill-box; transform-origin:bottom center;
+  opacity:0;
+}
+.wtc--vivo .wtc__pino-corpo{
+  animation:wtc-pino-cai .78s cubic-bezier(.22,1.22,.36,1) both;
+  animation-delay:calc(var(--i) * 110ms + var(--rota-len,300) / var(--rota-vel) * 1s);
+}
+@keyframes wtc-pino-cai{
+  from{ opacity:0; transform:translateY(-13px) scale(.55) }
+  to  { opacity:1; transform:translateY(0) scale(1) }
+}
+
+.wtc__pino-gota{
+  fill:var(--wtc-acc);
+  stroke:var(--wtc-luz); stroke-width:.9;   /* o contorno é o que dá 5,09:1
+     de borda a uma forma cheia de 2,15:1 — sem ele o pino sumiria num
+     projetor mal calibrado, que é onde esta peça vive */
+}
+.wtc__pino-olho{ fill:var(--bg); }
+
+/* ==========================================================================
+   SEM MOVIMENTO: a rede aparece pronta. O desenho é o enfeite; a informação é
+   o traço estar lá. E o cometa é enfeite puro: sai inteiro.
+
+   ── TODA REGRA AQUI CARREGA O `.wtc--vivo`, E ISSO NÃO É ENFEITE ─────────
+
+   `@media` NÃO SOMA ESPECIFICIDADE. Quem liga o movimento é
+   `.wtc--vivo .wtc__pino-corpo` (0,2,0); um `.wtc__pino-corpo` (0,1,0) aqui
+   dentro perde a disputa por mais tarde que venha no arquivo.
+
+   Custou um defeito para ficar claro: a queda do pino virou `animation ...
+   both`, o desligamento continuou escrito sem o `.wtc--vivo`, e `both` segura
+   o quadro `from` — que é opacidade 0. Quem tem movimento reduzido ficava SEM
+   PINO NENHUM, ou seja, sem a peça que a seção inteira existe para apontar.
+
+   O mesmo erro estava no aro da origem desde antes, e foi corrigido junto: o
+   pulso dele nunca chegou a parar sob movimento reduzido, porque
+   `.wtc--vivo .wtc__rota-origem-aro` sempre venceu o `.wtc__rota-origem-aro`
+   deste bloco.
+
+   REGRA DA CASA, então: desligamento de movimento se escreve com a MESMA
+   âncora que o ligou.
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce){
+  .wtc__rota, .wtc--vivo .wtc__rota{ transition:none; stroke-dashoffset:0; }
+  .wtc__rota-ponto, .wtc--vivo .wtc__rota-ponto{ transition:none; opacity:.72; }
+  .wtc__rota-origem, .wtc--vivo .wtc__rota-origem{ transition:none; opacity:1; }
+  .wtc__rota-origem-aro,
+  .wtc--vivo .wtc__rota-origem-aro{ transition:none; opacity:.5; animation:none; }
+  .wtc__cometas{ display:none; }
+  .wtc__pino-corpo,
+  .wtc--vivo .wtc__pino-corpo{ animation:none; transform:none; opacity:1; }
+  .wtc__pino-halo,
+  .wtc--vivo .wtc__pino-halo{ transition:none; animation:none; opacity:.45; }
+}
+
+/* ==========================================================================
+   A SEÇÃO INTEIRA NUMA TELA  (25/08/2026)
+
+   O cabeçalho morava no `.wrap` da seção, ACIMA do `.wtc`. Como o pin é
+   `sticky`, o texto subia e sumia atrás da navbar enquanto o mapa ficava
+   preso — foi o que o dono viu, com o título cortado no topo do print.
+
+   Agora ele é a primeira linha do grid do pin: cabeçalho e mapa centram
+   juntos, nada sobe, nada some. `padding-top` de 88px é a navbar fixa, e
+   `align-content:center` centra na CAIXA DE CONTEÚDO, que exclui o padding —
+   então esses 88px não são respiro, são o que tira o texto de baixo da barra.
+   É o mesmo desenho do portfólio e da anatomia, e o mesmo número.
+
+   `padding-block:0` na seção: o respiro vertical passa a ser do pin.
+   ========================================================================== */
+/* ==========================================================================
+   NO CELULAR O PALCO NÃO É UMA TELA CHEIA  (25/08/2026 — fase 1)
+
+   `.wtc__pin` é `position:sticky` com `min-height:100svh`: no desktop ele
+   prende a cena enquanto a rolagem escruba os marcos, e a altura de uma tela é
+   o próprio quadro do pin.
+
+   Abaixo de 1025 não há escrubagem — o sticky não tem curso e o `100svh` vira
+   um palco fixo com a cena centrada nele. Medido em 390×844: a cena termina
+   110px antes do fim do palco, e esses 110 são papel em branco encostado na
+   faixa escura do Villa Gávea. Somados aos 34 da seção davam os ~144px de vão
+   que o dono apontou na emenda das duas.
+
+   `static` e não só `min-height:0`: sticky sem curso não sustenta nada e ainda
+   cria contexto de empilhamento — tirar os dois deixa a cena ser o que ela é
+   no celular, um bloco em fluxo com a altura do conteúdo. */
+@media (max-width:1024px){
+  .wtc__pin{ position:static; min-height:0; }
+}
+
+@media (min-width:1025px){
+  #presenca-global{ padding-block:0; }
+
+  .wtc__pin{
+    padding-top:88px;
+    gap:clamp(14px,2.4vh,34px);
+  }
+
+  /* o `.shead` da casa traz 56px de margem embaixo; dentro do grid ela soma
+     com o gap e abre um vão que a cena não tem em nenhum outro lugar */
+  .wtc__cabeca-secao .shead{ margin-bottom:0; }
+}
+
+/* ==========================================================================
+   OS DOIS MARCOS, CENTRADOS  (25/08/2026)
+
+   Estavam ancorados à esquerda e caíam sobre a América do Norte — que é
+   justamente onde a rede nasce. Com as rotas saindo de Nova York, aquele canto
+   deixou de ser espaço livre: virou o assunto.
+
+   `left:50%` + `translate:-50%` e não `margin-inline:auto`, porque o bloco é
+   absoluto: num elemento fora do fluxo o `auto` das margens não distribui
+   sobra, e o par transladado é a única centralização que funciona sem fixar
+   largura.
+
+   Eles continuam no alto, sobre o Atlântico Norte. As rotas passam POR BAIXO
+   — os cards são opacos e têm sombra, então a leitura é card sobre rede, que é
+   a hierarquia certa: o texto é o marco histórico, a rede é o que ele gerou.
+   ========================================================================== */
+.wtc-tempo{
+  left:50%;
+  right:auto;
+  translate:-50% 0;
+  width:min(calc(100% - 2 * clamp(12px,2cqw,40px)), 58cqw);
+}
+
+@container (max-width: 700px){
+  /* NO MODO ESTREITO ELA VOLTA AO FLUXO, e as três propriedades precisam ser
+     repetidas aqui — não basta o bloco de container lá de cima ter dito
+     `width:auto`. Container query NÃO acrescenta especificidade: como esta
+     regra genérica vive no fim da folha, ela ganharia do bloco anterior por
+     ordem e o card ficaria com 58cqw (194px num container de 335) numa coluna
+     empilhada. E `translate` vale mesmo em elemento estático — sem o `none`,
+     a coluna nasceria deslocada meia largura para a esquerda. */
+  .wtc-tempo{ left:auto; right:auto; translate:none; width:auto; }
+}

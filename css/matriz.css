@@ -1,0 +1,507 @@
+/* ==========================================================================
+   MATRIZ DO EFEITO WTC — a tabela
+
+   Substituiu o baralho de comparação. O porquê está no comentário da seção em
+   index.html; aqui vai o que a forma precisa entregar:
+
+   UMA COMPARAÇÃO SÓ EXISTE SE OS DOIS LADOS ESTÃO À VISTA. Por isso grade de
+   três colunas e não acordeão, e por isso a linha inteira é o registro — o
+   olho corre na horizontal, do rótulo para os dois valores.
+
+   ==========================================================================
+   A ESTRUTURA VEIO DA LÂMINA DO INVESTIDOR  (25/08/2026)
+
+   O dono mandou a referência e foi explícito: "seguindo apenas a ESTRUTURA e
+   não as cores nem o texto — mas nas cores já do site, no fundo laranja".
+
+   O que a referência tem, e o que estava faltando:
+
+     1. FIO VERTICAL entre a coluna dos temas e a dos valores, correndo do
+        topo do cabeçalho até a base da última linha.
+     2. FIOS HORIZONTAIS CONTÍNUOS, atravessando as três colunas de ponta a
+        ponta — inclusive por dentro do bloco destacado.
+     3. A COLUNA DO WTC COMO UM BLOCO ÚNICO, que começa no cabeçalho e desce
+        até o fim, com moldura própria. Não é uma coluna pintada: é uma caixa
+        sobre a tabela.
+
+   O QUE PRECISOU MUDAR PARA OS FIOS SEREM CONTÍNUOS: o `column-gap` saiu.
+   Fio é `border` de célula, e todo pixel de gap é um pedaço de linha que não
+   existe — com 26px de gap a tabela tinha dois furos por linha. O respiro
+   passou para o `padding` das células, que dá o mesmo ar sem cortar a régua.
+
+   ==========================================================================
+   AS CORES, NO TOM LARANJA
+
+   O bloco do WTC é GRAFITE SÓLIDO. Na referência ele é azul-marinho sobre uma
+   tabela escura, e a moldura dourada é o que o separa do fundo. Aqui o fundo é
+   `#EF9F54` e o bloco é `#333333`: a borda do bloco já vale 5,87:1 contra a
+   seção, mais do que a moldura da referência entrega. A moldura fica mesmo
+   assim, em `--gold-light` a 34% — contra o laranja de fora ela desaparece,
+   mas por dentro do grafite ela lê como o filete quente da lâmina original.
+
+   E O FIO MUDA DE COR AO ENTRAR NO BLOCO, o que não é inconsistência: sobre
+   `#EF9F54` a régua é grafite (o claro daria 1,35:1) e sobre `#333333` ela é
+   clara (o grafite daria 1,00:1). É a mesma linha, lida nos dois lados de uma
+   fronteira de luminância — pintá-la de uma cor só faria metade dela sumir.
+
+   ==========================================================================
+   POR QUE @media E NÃO @container  (25/08/2026)
+
+   A folha usava `@container`, com `container-type:inline-size` em `.mtz`. Um
+   elemento NÃO é contêiner de si mesmo — a consulta sobe para o ancestral —,
+   então as regras que miravam os filhos casavam e a que empilhava o próprio
+   `.mtz` não casava. O resultado era um terceiro layout que ninguém desenhou:
+   três colunas apertadas COM os rótulos de celular repetidos em cada célula.
+
+   Mover o contêiner para o `.wrap` foi pior, e vale registrar por quê: `.wrap`
+   tem `width` AUTO (só `max-width` e `padding`), e é item de um grid de coluna
+   automática. Contenção de tamanho no eixo em linha zera a contribuição do
+   conteúdo para o tamanho intrínseco — a coluna colapsou e a seção inteira
+   virou um filete de ~150px, com o título quebrando uma palavra por linha.
+
+   `@media` resolve sem nada disso, porque aqui a conversão é exata: a tabela
+   mede `min(1320px, 100vw − 96)`, então
+
+     tabela ≤ 900px  ⟺  janela ≤ 996px
+     tabela ≤ 520px  ⟺  janela ≤ 616px
+
+   e é isso que os dois limiares abaixo dizem.
+   ========================================================================== */
+
+/* A SEÇÃO É UMA LÂMINA, e a tabela mora no meio dela. Sem isto a altura sai
+   do conteúdo — a tabela tem 4 linhas e ocupava meia tela, o que no modo
+   apresentação viraria um slide pela metade.
+
+   O RESPIRO ENCOLHEU quando a tabela cresceu (25/08/2026). Era
+   `clamp(90px,12vh,150px) / clamp(60px,9vh,120px)` — 164px numa tela de 780 —,
+   e esse número foi calibrado contra a tabela ANTIGA, que ocupava pouco mais
+   de meia lâmina. Com o tipo novo, medido, a seção passava de `100svh` em três
+   das cinco janelas do deck (866 numa de 863, 823 numa de 780, 789 numa de
+   720): a lâmina deixava de ser uma tela.
+
+   É a armadilha que esta folha já registra em outro lugar — número calibrado
+   contra uma base que depois muda. Aqui a base é o tamanho do conteúdo, e a
+   conta foi refeita junto: com o respiro abaixo, a seção volta a caber em
+   `100svh` nas cinco. */
+#matriz-efeito{
+  min-height:100svh;
+  display:grid; align-content:center;
+  padding-block:clamp(44px,6.4vh,100px) clamp(36px,5vh,84px);
+}
+
+/* ==========================================================================
+   A TABELA OCUPA A LÂMINA  (25/08/2026, pedido do dono: "aumente mais a
+   tabela, está muito pequeno")
+
+   A `.wrap` do site trava em `--container`, 1320px, dos quais 96 são gutter:
+   1224px de tabela. Numa tela de 1920 isso é 64% da largura, com 348px de
+   laranja vazio de cada lado — e a lâmina não tem mais nada nela. `.wrap`
+   existe para dar MEDIDA DE LEITURA a coluna de texto corrido; a matriz não é
+   texto corrido, é uma grade de três colunas que se lê na horizontal, e para
+   ela largura é legibilidade, não ruído.
+
+   1720 E NÃO `--container-wide`. O 1376 do token é um passo curto demais para
+   valer a exceção — 4% a mais. 1720 devolve 40% de área útil na tela de 1920.
+
+   `92vw` É O QUE SEGURA O 1720 EM TELA MENOR: em 1512 a conta dá 1391, em
+   1280 dá 1178, sempre com 4% de margem de cada lado. Sem o `min()` a tabela
+   encostaria nas bordas em qualquer janela abaixo de 1870.
+
+   OS DOIS LIMIARES DE `@media` DESTA FOLHA CONTINUAM VÁLIDOS. Eles estão em
+   996px e 616px de janela, e a conversão que os justifica (ver o cabeçalho,
+   "POR QUE @media E NÃO @container") usa `min(cap, 100vw − 96)`: abaixo de
+   1870px de janela quem manda é o `92vw`, não o teto. Trocar 1320 por 1720
+   não move nenhum dos dois pontos.
+
+   VALE NOS DOIS MODOS, de propósito. A mesma tabela não pode ter dois
+   tamanhos — o modo apresentação é a mesma peça vista de longe, não outra
+   peça. E em modo site a largura maior também encurta a tabela: menos quebra
+   de linha nas células, menos altura, mais folga dentro da lâmina de 100svh.
+   ========================================================================== */
+#matriz-efeito .wrap{ max-width:min(1720px, 92vw); }
+
+/* ==========================================================================
+   A TABELA GANHA UM LARANJA MAIS ESCURO  (25/08/2026, pedido do dono)
+
+   `#E09651` é `--gold` com 8% de grafite. O degrau contra a seção é de
+   **1,125:1** — acima do limiar de percepção para dois campos chapados
+   vizinhos (~1,05), e abaixo do ponto em que deixaria de ser "um pouco mais
+   escuro" para virar outra cor.
+
+   O QUE ESSE DEGRAU CUSTA, e o custo é todo na camada de apoio. A escala do
+   tom laranja já era curta — 5,87:1 do grafite sólido, e nada acima disso —,
+   e escurecer o campo encurta as duas pontas:
+
+     sobre #EF9F54 (seção) ......... ink 5,87 · dim ,88 = 4,70
+     sobre #E09651 (tabela) ........ ink 5,22 · dim ,88 = 4,25  ❌
+
+   Por isso o `--ink-dim` é REDEFINIDO aqui dentro, em ,92: dá 4,56:1, que
+   passa a barra de corpo normal com 0,06 de folga. Não é um ajuste de gosto —
+   é a mesma conta do tom, refeita contra a base nova.
+
+   E É EXATAMENTE A ARMADILHA QUE ESTE PROJETO JÁ DOCUMENTOU DUAS VEZES: véu de
+   alfa fixo calibrado contra uma base que depois muda. A diferença é que desta
+   vez a base mudou de propósito, e a conta foi refeita junto.
+
+   O PAINEL PRECISOU DE RESPIRO. Com fundo próprio, o `padding-left:0` do
+   rótulo faria o texto encostar na borda da caixa. O padding do painel também
+   recua os fios das bordas, o que é o desenho certo: régua que morre na
+   borda do painel lê como corte, e não como régua.
+   ========================================================================== */
+.mtz{
+  /* o fio nasce do tom da seção. Sobre o laranja ele é grafite; dentro do
+     bloco destacado, claro (ver o cabeçalho). ,34 e não ,30: o campo escureceu
+     e o fio precisa da mesma diferença de antes para continuar visível. */
+  --mtz-fio:      rgba(51,51,51,.34);
+  --mtz-fio-wtc:  rgba(245,245,245,.18);
+  --mtz-fundo:    #E09651;                     /* --gold com 8% de grafite */
+  --mtz-destaque: var(--grafite);
+  --mtz-destaque-ink: #F5F5F5;                 /* 11,59:1 sobre o bloco */
+  /* O REALCE DO TÍTULO DO BLOCO É O LARANJA DA SEÇÃO (pedido do dono: "cor
+     laranja, igual do fundo"). Era `--gold-light`, que dava 9,47:1 e lia como
+     um dourado à parte; o `--gold` dá 5,87:1 sobre o grafite — folga de sobra
+     para o corpo de cabeçalho — e amarra o bloco ao campo em que ele está,
+     que é o que o pedido quer dizer. */
+  --mtz-destaque-rot: var(--gold);             /*  5,87:1 sobre o bloco */
+  --mtz-moldura:  rgba(255,217,168,.34);
+  --mtz-px: clamp(16px,2vw,40px);              /* respiro lateral — era column-gap */
+  --mtz-py: clamp(16px,2.9vh,34px);
+
+  /* ── A ESCALA DE TIPO DA TABELA É DELA, E CRESCE COM A ALTURA ──────────
+     (25/08/2026, pedido do dono: "aumente mais a tabela, está muito pequeno")
+
+     A tabela usava os tokens de página — `--fs-body` a 15px no teto. Quinze
+     pixels é medida de CORPO DE CARD, para quem lê a 50cm da tela. Esta lâmina
+     é lida do fundo de uma sala, e é a única coisa que existe no quadro.
+
+     POR QUE `vh` PESA MAIS QUE `vw`. Os tokens da página crescem só com a
+     largura (`.192vw`), o que aqui está errado por dois motivos: a tabela já
+     ganhou largura no `.wrap` acima, e quem limita a lâmina é a ALTURA — a
+     seção é `100svh` e o que não couber verticalmente vira escala do encaixe,
+     ou seja, a tabela encolheria de novo. Amarrando o tipo à altura, ela
+     cresce exatamente na direção em que sobra espaço.
+
+     Medido nas quatro janelas do deck (corpo de célula):
+
+         1920×1080 ....  21,6px   (era 15,0)   +44%
+         1710× 974 ....  19,4px   (era 15,0)   +29%
+         1710× 863 ....  18,0px   (era 15,0)   +20%
+         1512× 780 ....  16,1px   (era 14,5)   +11%
+
+     Os tetos de 27 e 22px são o ponto em que a última linha da célula mais
+     longa ("Comanda aluguéis Premium pelo fascínio e reputação internacional
+     da marca") passa a quebrar em três — três linhas numa célula de tabela
+     deixam de ler como registro e passam a ler como parágrafo. */
+  --mtz-fs-th:  clamp(17px, calc(.50vw + 1.55vh), 27px);   /* cabeçalho e rótulo */
+  --mtz-fs-cel: clamp(14px, calc(.42vw + 1.25vh), 22px);   /* corpo da célula   */
+
+  /* a camada de apoio, recalculada contra o fundo do painel — ver o cabeçalho */
+  --ink-dim: rgba(51,51,51,.92);               /* 4,56:1 sobre #E09651 */
+
+  margin-top:clamp(28px,5vh,56px);
+  background:var(--mtz-fundo);
+  border-radius:var(--r-lg);
+  padding:clamp(18px,2.6vh,34px) clamp(18px,2vw,34px);
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(150px,.78fr) 1fr 1.12fr;
+  /* CINCO FILEIRAS EXPLÍCITAS — o cabeçalho e as quatro linhas. Não é
+     redundante com o auto-placement: `grid-row: 1 / -1` do aro precisa que
+     exista uma última linha EXPLÍCITA para o `-1` apontar. Com fileiras
+     implícitas, `-1` é a linha 1 e o aro cobriria só o cabeçalho.
+     Ao acrescentar ou tirar uma linha da tabela, o número muda aqui junto. */
+  grid-template-rows:repeat(5, auto);
+  column-gap:0;      /* fio contínuo: cada pixel de gap é um furo na régua */
+}
+.mtz__cabeca,
+.mtz__linha{ display:contents; }
+
+/* ==========================================================================
+   TODA CÉLULA É POSICIONADA À MÃO, e a razão é o aro
+
+   O aro ocupa a coluna 3 da primeira à última fileira. Um item de grade
+   EXPLICITAMENTE posicionado é colocado antes de tudo, e o auto-placement
+   depois desvia dele — as células do WTC seriam empurradas para uma quarta
+   coluna implícita, e a tabela ganharia uma coluna fantasma.
+
+   Com cada célula presa à sua coluna e à sua fileira, não há auto-placement
+   nenhum: o aro divide a área com elas em vez de disputá-la.
+
+   `:nth-of-type` conta os DIVs irmãos dentro do `.mtz` — o `.mtz__cabeca` é o
+   primeiro, e as quatro `.mtz__linha` são o segundo ao quinto. O `<span>` do
+   aro não entra na conta porque é de outro tipo.
+   ========================================================================== */
+.mtz__canto,
+.mtz__rot{ grid-column:1; }
+.mtz__th,
+.mtz__cel{ grid-column:2; }
+.mtz__th--wtc,
+.mtz__cel--wtc{ grid-column:3; }
+
+.mtz__cabeca > *{ grid-row:1; }
+.mtz__linha:nth-of-type(2) > *{ grid-row:2; }
+.mtz__linha:nth-of-type(3) > *{ grid-row:3; }
+.mtz__linha:nth-of-type(4) > *{ grid-row:4; }
+.mtz__linha:nth-of-type(5) > *{ grid-row:5; }
+
+/* ---------- o cabeçalho ---------- */
+/* `align-self:stretch` e o texto empurrado para a base por flex, em vez de
+   `align-self:end`: com `end` a célula encolhe até o texto, e tanto o fio
+   vertical quanto o topo do bloco destacado passariam a começar no meio da
+   faixa do cabeçalho em vez de no alto dela. */
+.mtz__canto,
+.mtz__th{
+  align-self:stretch;
+  display:flex; align-items:flex-end;
+  padding:0 var(--mtz-px) var(--mtz-py);
+  font-size:var(--mtz-fs-th); font-weight:500;
+  color:var(--ink-dim);
+}
+.mtz__canto{ padding-inline:0 var(--mtz-px); }
+
+/* ---------- o fio vertical ---------- */
+/* Ele é a borda direita da PRIMEIRA coluna, repetida em todas as linhas. Como
+   não há `row-gap`, as bordas se encostam e o que se vê é uma linha só,
+   correndo do topo do cabeçalho até a base. */
+.mtz__canto,
+.mtz__rot{ border-right:1px solid var(--mtz-fio); }
+
+/* ---------- as linhas ---------- */
+.mtz__rot{
+  padding:var(--mtz-py) var(--mtz-px) var(--mtz-py) 0;
+  font-size:var(--mtz-fs-th); font-weight:500;
+  color:var(--ink);
+  border-top:1px solid var(--mtz-fio);
+}
+.mtz__cel{
+  padding:var(--mtz-py) var(--mtz-px);
+  font-size:var(--mtz-fs-cel); line-height:1.62;
+  color:var(--ink-dim);
+  border-top:1px solid var(--mtz-fio);
+}
+
+/* ---------- o bloco destacado ---------- */
+/* Ele começa no cabeçalho e desce até a última linha. A moldura é montada em
+   três pedaços porque as células são irmãs numa grade — não há um elemento
+   "coluna" para receber um `border` de uma vez. O topo vem do cabeçalho, as
+   laterais de todas as células, e a base só da última. */
+.mtz__th--wtc{
+  background:var(--mtz-destaque);
+  color:var(--mtz-destaque-ink);
+  font-weight:600;
+  border:1px solid var(--mtz-moldura);
+  border-bottom:0;
+  border-radius:var(--r-md) var(--r-md) 0 0;
+  padding-top:var(--mtz-py);
+}
+/* o realce do título do bloco: `--gold-txt` não serve aqui, porque no tom
+   laranja ele é o próprio grafite — seria grafite sobre grafite. */
+/* O ESPAÇO ANTES DO DESTAQUE SOME, e é o `display:flex` de `.mtz__th`
+   (25/08/2026). O nó de texto " " entre "Padrão" e o `<span class="hl">` é
+   espaço em branco ENTRE dois itens de flex, e o flex descarta esses nós — a
+   lâmina saía "PadrãoWTC", como já saía "PadrãoTriple A WTC" antes da troca do
+   rótulo.
+
+   `gap` e não um `&nbsp;` no HTML: entidade no meio da frase é remendo que o
+   próximo a editar o texto não vê, e some de novo na primeira reescrita. O
+   `gap` é do container e vale para qualquer conteúdo que ele venha a ter.
+
+   `.32em` porque o espaço desta fonte mede ~.26em e o cabeçalho é `font-weight
+   500` em corpo grande, onde um espaço justo lê como palavra colada. */
+.mtz__th{ gap:.32em; }
+.mtz__th--wtc .hl{ color:var(--mtz-destaque-rot); }
+
+.mtz__cel--wtc{
+  background:var(--mtz-destaque);
+  color:var(--mtz-destaque-ink);
+  border-left:1px solid var(--mtz-moldura);
+  border-right:1px solid var(--mtz-moldura);
+  border-top-color:var(--mtz-fio-wtc);
+}
+.mtz__linha:last-child .mtz__cel--wtc{
+  border-bottom:1px solid var(--mtz-moldura);
+  border-radius:0 0 var(--r-md) var(--r-md);
+}
+
+/* ==========================================================================
+   O ARO — chasing gradient border  (25/08/2026, pedido do dono)
+
+   "Coloque as bordas que estão de laranja um Animated Chasing Gradient Border
+   / Light Sweep Border."
+
+   É o mesmo primitivo que a anatomia e o Triple A já usam no card em foco: um
+   cônico girando ATRÁS de uma máscara que deixa visível só o anel de 1px. A
+   máscara SUBTRAI (`mask-composite:exclude`, `xor` no Safari) em vez de tapar
+   o miolo com um bloco opaco — tapar mataria o fundo grafite do bloco.
+
+   A MOLDURA FIXA CONTINUA NAS CÉLULAS, e é ela que faz a peça funcionar. O
+   cônico é transparente em 54% da volta: sozinho, o aro seria uma moldura que
+   pisca. A moldura estática é o traço permanente; o aro é a luz que corre por
+   cima dele. Um é o desenho, o outro é o estado.
+
+   POR QUE 212% E NÃO 200%. O quadrado precisa levar a emenda do cônico — o
+   ponto em que ele fecha de 360° para 0° — para FORA da área visível. A coluna
+   é mais alta que larga (cerca de 430×500 numa tela de 1920), então 212% nos
+   dois eixos cobre a diagonal com folga em qualquer proporção que a tabela
+   assuma quando o texto quebra.
+
+   `rotate` E NÃO `transform`. As duas propriedades individuais — `translate` e
+   `rotate` — compõem sem se sobrescrever; com `transform` a animação teria de
+   repetir o `translate(-50%,-50%)` em cada quadro-chave, e esquecer isso é
+   como o elemento salta para o canto.
+
+   6,5s POR VOLTA. É lento de propósito, pela mesma razão da órbita: aqui a
+   informação é a tabela, e a luz é ambiente. O `--mtz-giro` fica em token para
+   o ritmo ser ajustável sem caçar o valor no keyframe.
+   ========================================================================== */
+.mtz__aro{
+  grid-column:3; grid-row:1 / -1;
+  position:relative; z-index:2; pointer-events:none;
+  border-radius:var(--r-md);
+  padding:1px; overflow:hidden;
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+          mask-composite:exclude;
+}
+.mtz__aro::before{
+  content:''; position:absolute; left:50%; top:50%;
+  width:212%; height:212%;
+  translate:-50% -50%;
+  background:conic-gradient(from 0deg,
+    transparent            0 54%,
+    rgba(239,159,84,.45)     66%,
+    rgba(255,217,168,.95)    74%,
+    #FFF3E2                  77%,
+    rgba(255,217,168,.95)    80%,
+    rgba(239,159,84,.45)     88%,
+    transparent             100%);
+  animation:mtz-gira var(--mtz-giro, 6.5s) linear infinite;
+}
+@keyframes mtz-gira{ to{ rotate:360deg; } }
+
+@media (prefers-reduced-motion: reduce){
+  /* `paused` e não `animation:none`: com `none` o cônico volta ao ângulo zero
+     e a luz para sempre no mesmo canto, que lê como mancha em vez de acabamento. */
+  .mtz__aro::before{ animation-play-state:paused; }
+}
+
+/* ==========================================================================
+   TABELA APERTADA, AINDA TABELA  (janela ≤ 996px, tabela ≤ 900px)
+
+   O que cede é o respiro, não a estrutura. Uma comparação só existe se os dois
+   lados estão à vista, e essa é a única propriedade que não se negocia por
+   espaço.
+   ========================================================================== */
+@media (max-width:996px){
+  .mtz{
+    grid-template-columns:minmax(104px,.7fr) 1fr 1.1fr;
+    --mtz-px:clamp(8px,1.6vw,16px);
+    --mtz-py:clamp(12px,2vh,18px);
+  }
+  .mtz__canto,
+  .mtz__th{ font-size:var(--fs-small); }
+  .mtz__rot{ font-size:var(--fs-card-title); }
+  .mtz__cel{ font-size:var(--fs-small); line-height:1.5; }
+}
+
+/* ==========================================================================
+   ABAIXO DE 616px A TABELA VIRA PILHA
+
+   Tabela de três colunas em 390px não é tabela, é um acordeão de palavras
+   quebradas. A grade vira uma linha por tema, com o rótulo como cabeçalho e os
+   dois valores rotulados no ::before.
+   ========================================================================== */
+@media (max-width:616px){
+  .mtz{ grid-template-columns:1fr; grid-template-rows:none; row-gap:0; }
+  .mtz__cabeca{ display:none; }
+  /* o posicionamento à mão existe para o aro conviver com as células; sem
+     colunas não há aro, e prender tudo na coluna 1 com fileira fixa faria as
+     cinco linhas se empilharem umas por cima das outras. */
+  .mtz__canto, .mtz__rot,
+  .mtz__th, .mtz__cel,
+  .mtz__th--wtc, .mtz__cel--wtc{ grid-column:auto; }
+  /* A FILEIRA PRECISA DO MESMO PESO DE SELETOR, e é por isso que as quatro
+     linhas estão escritas uma a uma (25/08/2026).
+
+     O DEFEITO: em 390px a tabela continuava em TRÊS COLUNAS, espremida, com
+     "reconhecimento global" e "multinacionais" cortados na borda — apesar de o
+     `grid-template-columns:1fr` acima estar correto e vencendo.
+
+     Quem não estava vencendo era o reset de fileira. A regra base é
+     `.mtz__linha:nth-of-type(2) > *`, que vale (0,2,0) — classe mais
+     pseudo-classe. O reset era `.mtz__linha > *`, que vale (0,1,0), porque o
+     `*` não soma nada. Estar depois no arquivo não ajuda: especificidade vem
+     antes de ordem, e `@media` também não soma peso — a armadilha que este
+     projeto já documentou em outros três lugares.
+
+     Com as fileiras cravadas em 2, 3, 4 e 5 e uma coluna explícita só, os três
+     itens de cada linha não tinham como empilhar: sobraram para as colunas
+     IMPLÍCITAS 2 e 3, que o navegador cria por conta e dimensiona por conteúdo.
+     Era isso, e não a regra de colunas, que devolvia a tabela de três colunas.
+
+     Repetir os quatro `:nth-of-type` empata o peso e a ordem decide — que é o
+     que se queria desde o começo. */
+  .mtz__cabeca > *,
+  .mtz__linha:nth-of-type(2) > *,
+  .mtz__linha:nth-of-type(3) > *,
+  .mtz__linha:nth-of-type(4) > *,
+  .mtz__linha:nth-of-type(5) > *{ grid-row:auto; }
+  .mtz__aro{ display:none; }
+  .mtz__rot{
+    padding:clamp(18px,3vh,26px) 0 8px;
+    border-right:0;
+    border-top:1px solid var(--mtz-fio);
+    font-size:var(--fs-card-title);
+  }
+  .mtz__cel{
+    border:0; border-left:2px solid var(--mtz-fio);
+    padding:8px 0 8px 14px;
+  }
+  /* `--ink-dim` e NÃO `--ink-faint`: este rótulo é texto pequeno em caixa alta,
+     e no tom laranja o faint vale 4,03:1 — abaixo da barra de 4,5 para corpo
+     normal. O tom só tem 5,87:1 de escala inteira; não sobra camada. */
+  .mtz__cel::before{
+    content:'Edifícios comuns';
+    display:block; margin-bottom:3px;
+    font-size:var(--fs-small); font-weight:500;
+    letter-spacing:.2em; text-transform:uppercase;
+    color:var(--ink-dim);
+  }
+  /* Em coluna única o bloco sólido viraria uma tarja escura do tamanho da
+     tela. Quem marca o lado do WTC volta a ser o fio, e a tinta volta a ser a
+     da seção. */
+  .mtz__cel--wtc{
+    background:none; color:var(--ink);
+    border-left:2px solid var(--ink); border-radius:0;
+    padding-bottom:clamp(14px,2.4vh,22px);
+  }
+  /* "PADRÃO WTC", e não "Padrão Triple A WTC" (25/08/2026).
+
+     O rótulo do cabeçalho foi renomeado a pedido do dono — "tirar as palavras:
+     triple A wtc" — e este `::before` ficou para trás. Ele só existe abaixo de
+     616px, então a versão antiga sobreviveu no CELULAR, que é justamente onde
+     ninguém tinha olhado. Texto duplicado em variante responsiva é onde uma
+     renomeação sempre vaza. */
+  .mtz__cel--wtc::before{ content:'Padrão WTC'; color:var(--ink); }
+  .mtz__linha:last-child .mtz__cel--wtc{ border-bottom:0; border-radius:0; }
+}
+
+/* ==========================================================================
+   O TÍTULO NO TOM LARANJA — destaque por PESO DE TINTA
+
+   `.hl` é um mecanismo de COR, e sobre o laranja não há cor para ele: o
+   laranja é o fundo, o grafite é a tinta, e não existe uma terceira que passe
+   dos 4,5:1 (medi o branco em 2,15 e o `--gold-deep` em 1,51).
+
+   Então o destaque muda de eixo. A base do título cai para 72% de grafite —
+   3,44:1, que passa a barra de 3,0 de texto grande e só isso — e a palavra
+   destacada fica em grafite sólido, 5,87:1. Em corpo de 44px a diferença lê
+   como ênfase, e é a única hierarquia que cabe na escala deste tom.
+
+   Vale SÓ para o título da seção. O `.hl` dentro do bloco destacado tem regra
+   própria lá em cima, e o `--ink-dim` do kicker e do lead continua em 4,70:1,
+   que é barra de corpo normal, porque eles são corpo normal.
+   ========================================================================== */
+#matriz-efeito .title-section{ color:rgba(51,51,51,.72); }
+#matriz-efeito .title-section .hl{ color:var(--grafite); }

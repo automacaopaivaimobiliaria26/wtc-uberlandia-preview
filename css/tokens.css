@@ -1,0 +1,202 @@
+/* ==========================================================================
+   WTC Uberlândia — Design Tokens
+   Fundação compartilhada por todo o site. Adaptado do tokens.css original
+   (iGreen Energy): mesma arquitetura, paleta substituída pela identidade
+   WTC Uberlândia (dourado + azul do globo, sobre grafite-marinho escuro).
+   Caminhos são relativos a este arquivo (css/).
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Urbane — a família da marca. Os 14 arquivos originais (.ttf) ficam em
+   `fonte/`; aqui usamos os .woff2 convertidos em `assets/fonts/` (840 KB →
+   302 KB no total). Declarar as 14 faces não pesa: o navegador só baixa a
+   face que alguma coisa na página de fato renderiza.
+
+   ATENÇÃO — ESTA FAMÍLIA NÃO TEM O PESO 400 (Regular).
+   A escala vai 100 · 200 · 300 · [buraco] · 500 · 600 · 700 · 900.
+   Isso é uma armadilha silenciosa: pelo algoritmo de casamento do CSS, um
+   `font-weight:400` sem face correspondente cai para 500 (Medium), então a
+   página inteira engordaria sozinha, sem erro nenhum e sem aviso. Por isso
+   NENHUMA regra deste projeto pode pedir 400 — o peso de leitura é o 300
+   (Light) e está declarado explicitamente no `body` mais abaixo.
+   Ver a seção de tipografia do DESIGN.md antes de mexer nos pesos.
+   -------------------------------------------------------------------------- */
+@font-face { font-family:'Urbane'; src:url('../assets/fonts/Urbane-Thin.woff2') format('woff2');
+  font-weight:100; font-style:normal; font-display:swap; }
+@font-face { font-family:'Urbane'; src:url('../assets/fonts/Urbane-ThinItalic.woff2') format('woff2');
+  font-weight:100; font-style:italic; font-display:swap; }
+
+/* o arquivo declara usWeightClass 255 (valor próprio da fundição); 200 é a
+   casa padrão de ExtraLight no CSS, que é o que ele semanticamente é. */
+@font-face { font-family:'Urbane'; src:url('../assets/fonts/Urbane-ExtraLight.woff2') format('woff2');
+  font-weight:200; font-style:normal; font-display:swap; }
+@font-face { font-family:'Urbane'; src:url('../assets/fonts/Urbane-ExtraLightItalic.woff2') format('woff2');
+  font-weight:200; font-style:italic; font-display:swap; }
+
+@font-face { font-family:'Urbane'; src:url('../assets/fonts/Urbane-Light.woff2') format('woff2');
+  font-weight:300; font-style:normal; font-display:swap; }
+@font-face { font-family:'Urbane'; src:url('../assets/fonts/Urbane-LightItalic.woff2') format('woff2');
+  font-weight:300; font-style:italic; font-display:swap; }
+
+@font-face { font-family:'Urbane'; src:url('../assets/fonts/Urbane-Medium.woff2') format('woff2');
+  font-weight:500; font-style:normal; font-display:swap; }
+@font-face { font-family:'Urbane'; src:url('../assets/fonts/Urbane-MediumItalic.woff2') format('woff2');
+  font-weight:500; font-style:italic; font-display:swap; }
+
+@font-face { font-family:'Urbane'; src:url('../assets/fonts/Urbane-DemiBold.woff2') format('woff2');
+  font-weight:600; font-style:normal; font-display:swap; }
+@font-face { font-family:'Urbane'; src:url('../assets/fonts/Urbane-DemiBoldItalic.woff2') format('woff2');
+  font-weight:600; font-style:italic; font-display:swap; }
+
+@font-face { font-family:'Urbane'; src:url('../assets/fonts/Urbane-Bold.woff2') format('woff2');
+  font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:'Urbane'; src:url('../assets/fonts/Urbane-BoldItalic.woff2') format('woff2');
+  font-weight:700; font-style:italic; font-display:swap; }
+
+@font-face { font-family:'Urbane'; src:url('../assets/fonts/Urbane-Heavy.woff2') format('woff2');
+  font-weight:900; font-style:normal; font-display:swap; }
+@font-face { font-family:'Urbane'; src:url('../assets/fonts/Urbane-HeavyItalic.woff2') format('woff2');
+  font-weight:900; font-style:italic; font-display:swap; }
+
+:root {
+  /* --- CORES ---------------------------------------------------------------
+     A paleta é a do WTC impresso e do site no ar, não uma invenção nossa:
+
+       · site wtcuberlandia.com.br (extração em designsystemwtc/): texto
+         #333333 em 1.158 ocorrências, superfícies #FFFFFF e #F5F5F5,
+         marca #EF9F54.
+       · Logo WTC.svg: #F09F54 em 54 fills, #5B89B4 em 4.
+       · WTC_Uberlândia_Investor.pdf: as faixas escuras do próprio cliente
+         são #202427 / #22252A / #303133 — daí sai o --grafite.
+
+     A REGRA QUE MANDA EM TUDO: o laranja perde 5x de contraste ao sair do
+     preto. Ele fazia 9,14:1 sobre o #0A0B0F antigo e faz 2,15:1 sobre papel
+     branco — abaixo até da barra de 3:1 de elemento gráfico. Então:
+
+       no papel, o laranja é BLOCO e é GRÁFICO, nunca letra.
+
+     Onde ele precisa mesmo virar texto sobre claro, existe --gold-txt
+     (#A9590F, 5,09:1), que ainda lê como a mesma família. E onde o laranja
+     tem de ser protagonista, o fundo vira --grafite, não papel: lá ele volta
+     aos 7,14:1. Ver o mapa dos três tons em site.css.
+     ------------------------------------------------------------------------ */
+  --bg:       #FFFFFF;                       /* papel — fundo da página */
+  --gold:     #EF9F54;                       /* logo WTC — marca, bloco, gráfico */
+  --blue:     #5B89B4;                       /* logo WTC — globo, acento raro */
+  --ink:      #333333;                       /* texto principal        12,63:1 */
+  --ink-dim:  rgba(51,51,51,.78);            /* texto secundário         6,30:1 */
+  --line:     rgba(51,51,51,.14);            /* bordas e divisores */
+
+  /* superfícies e papéis que antes não tinham nome */
+  --papel-2:  #F5F5F5;                       /* superfície de card, área secundária */
+  /* a cor DA PÁGINA, que --bg deixa de ser dentro dos escopos de tom. Quem
+     precisa costurar uma faixa escura com o papel tem de saber a cor do
+     papel, e ali dentro `var(--bg)` já vale escuro. */
+  --bg-pagina: #FFFFFF;
+  /* A FAIXA ESCURA É O CINZA DA IDENTIDADE, e não o quase-preto do PDF.
+
+     Nasceu #22252A, que é a cor chapada do Investor PDF. Sobre papel branco
+     esse tom não lê como cinza: lê como PRETO, e o deck passava a ter três
+     superfícies das quais uma era de outro sistema. #333333 é o mesmo cinza
+     que o site no ar usa para texto — a identidade tem UM cinza, e agora a
+     faixa é ele.
+
+     O que a mudança custa, medido: marfim #F5F5F5 cai de 14,4:1 para 11,5:1
+     e o laranja da marca de 7,14:1 para 5,87:1. Os dois seguem acima da
+     barra AA de 4,5, e o segundo é o que decide — é por ele que a faixa
+     escura existe (ver a regra do laranja mais acima). */
+  --grafite:  #333333;
+  /* o mesmo grafite com alfa zero. Existe porque a faixa escura precisa
+     DISSOLVER no papel em cima e embaixo, e um `transparent` solto ainda
+     interpola por caminhos diferentes em motores antigos. */
+  --grafite-0: rgba(51,51,51,0);
+  --gold-txt: #A9590F;                       /* laranja QUANDO PRECISA ser letra   5,09:1 */
+  --marfim:   #F6F1E7;                       /* o antigo --ink; vive no escopo de mídia */
+
+  /* tipografia */
+  --font-d: 'Urbane', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* --- ESCALA TIPOGRÁFICA — fonte única da verdade -------------------------
+     Uma rampa contínua por papel, não um tamanho por lugar. Todo `clamp` aqui
+     tem a mesma forma: clamp(min, calc(A + B·vw), max), com A e B resolvidos
+     para que o tamanho seja exatamente `min` em 360px de largura e exatamente
+     `max` em 1920px, crescendo em linha reta entre os dois.
+
+     Isso importa por dois motivos. Primeiro: sem ponto de quebra, não existe o
+     salto de tamanho que acontecia antes (havia um segundo `clamp` concorrente
+     em `@media (max-width:720px)` que redefinia título de hero e de seção —
+     dois clamps disputando o mesmo papel são impossíveis de prever de cabeça).
+     Segundo: nada aqui é px fixo, então tudo acompanha o aparelho — o estado
+     anterior tinha 34 tamanhos cravados no index.html, a maioria em px fixo
+     (52, 44, 34, 32, 26, 24, 19), que ficavam gigantes no celular e pequenos
+     no projetor.
+
+     Ao criar algo novo: use um degrau existente. Só acrescente um degrau se o
+     papel for mesmo novo — a harmonia vem de haver poucos tamanhos, não de
+     cada bloco ter o seu.
+
+                    360px    1280px   1920px */
+  --fs-display:   clamp(36px, calc(25.85px + 2.821vw), 80px);   /*  36  62  80 — abertura e encerramento */
+  --fs-h1:        clamp(32px, calc(24.15px + 2.179vw), 66px);   /*  32  52  66 — título de hero */
+  --fs-h2:        clamp(27px, calc(22.15px + 1.346vw), 48px);   /*  27  39  48 — título de seção */
+  --fs-h3:        clamp(22px, calc(19.23px + 0.769vw), 34px);   /*  22  30  34 — frase de fecho */
+  --fs-stat-xl:   clamp(34px, calc(29.85px + 1.154vw), 52px);   /*  34  45  52 — número principal */
+  --fs-stat-lg:   clamp(28px, calc(24.77px + 0.897vw), 42px);   /*  28  36  42 — número padrão */
+  --fs-stat-md:   clamp(24px, calc(21.54px + 0.685vw), 34px);   /*  24  30  34 — número em card */
+  --fs-stat-sm:   clamp(20px, calc(18.62px + 0.385vw), 26px);   /*  20  24  26 — número compacto */
+  --fs-card-title:clamp(17px, calc(16.31px + 0.192vw), 20px);   /*  17  19  20 — título de card */
+  --fs-lead-hero: clamp(17px, calc(16.31px + 0.192vw), 20px);   /*  17  19  20 — apoio em hero */
+  --fs-lead:      clamp(16px, calc(15.31px + 0.192vw), 19px);   /*  16  18  19 — apoio de seção */
+  --fs-body:      clamp(13px, calc(12.54px + 0.128vw), 15px);   /*  13  14  15 — corpo em card */
+  --fs-small:     clamp(12.5px, calc(12.15px + 0.096vw), 14px); /* 12,5 13,4 14 — label e legenda */
+
+  /* medida de leitura: linha longa demais cansa, curta demais pica o texto.
+     54ch na Urbane dá ~66 caracteres reais por linha, dentro da faixa boa. */
+  --measure:       54ch;
+  --measure-hero:  50ch;
+  --measure-tight: 20ch;
+
+  /* escala de espaçamento (mobile-first) */
+  --gutter: 20px;          /* respiro lateral padrão das seções */
+  --sec-pad-top: 72px;     /* topo padrão de seção */
+  --radius: 16px;
+}
+
+/* reset mínimo + base */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: auto; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-d);
+  /* explícito de propósito: sem isto o padrão do navegador é 400, que a Urbane
+     não tem, e tudo cairia em Medium. 300 (Light) é o peso de leitura aqui. */
+  font-weight: 300;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+a { color: inherit; text-decoration: none; }
+
+/* b/strong PRECISAM de peso explícito. O padrão do navegador é `bolder`, que
+   sobre um pai de 300 computa 400 — o peso que a Urbane não tem — e escorrega
+   para Medium sem ninguém decidir isso. 600 (DemiBold) é o peso de ênfase do
+   projeto, o mesmo que `.badge-glass b` já usava. */
+b, strong { font-weight: 600; }
+
+/* utilitários de tipografia reaproveitáveis */
+.t-kicker {
+  font-size: 11px; font-weight: 500; letter-spacing: .26em;
+  /* caixa alta de 11px em laranja dá 2,15:1 sobre papel — ilegível. A letra é
+     grafite; quem carrega a marca é o traço, ver .kicker em site.css. */
+  text-transform: uppercase; color: var(--ink-dim);
+}
+.t-title {
+  font-weight: 300; line-height: 1.14; letter-spacing: -.02em;
+  font-size: clamp(30px, 7.4vw, 42px); color: var(--ink);
+}
+.t-sub {
+  font-size: 14px; line-height: 1.6; color: var(--ink-dim);
+}

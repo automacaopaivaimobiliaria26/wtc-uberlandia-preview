@@ -1,0 +1,792 @@
+/* ==========================================================================
+   Galeria de Obras (#empreendimentos) — componente pronto, de components/GaleriaObras.
+   Integrado em 22/08/2026. O que mudou em relacao ao original: as 15 cores do
+   bloco abaixo, a font-family (Urbane no lugar de Inter Display) e dois pesos
+   400 -> 300. Geometria, curvas, duracoes, mascaras e a arquitetura de duas
+   camadas de <img> estao intocadas — ver PROMPT-INTEGRACAO.md, secao 1.
+   ========================================================================== */
+/* ============================================================
+   AS CORES — troque só isto.
+
+   Os tokens vivem em .gal, NÃO em :root. Num site já implementado
+   :root é território do site: declarar --acc ou --line ali sequestra
+   o resto da página, ou é sequestrado por ela. Aqui o componente não
+   conversa com o site por acidente — só por estes 15 valores.
+
+   Para herdar do site:   --gal-acc: var(--cor-primaria);
+   Para fixar:            --gal-acc: #123456;
+   Os dois funcionam.
+
+   Por que este verde e não o #18FF00 da landing: aqui o card tem
+   FOTO. Verde elétrico encostado em fotografia colorida disputa
+   atenção com a própria foto — e a foto é o conteúdo.
+   ============================================================ */
+.gal{
+  /* TRADUZIDO PARA A PALETA WTC UBERLÂNDIA (22/08/2026).
+     Onde existe token do site, aponta para o token e não para o hex — assim a
+     galeria acompanha se a marca mudar. Os quatro alfas do acento (.28 / .06 /
+     .05 / .34) são os originais do componente, calibrados em fundo escuro;
+     como este site também é escuro, eles valem sem ajuste. Usam `color-mix`
+     para continuarem presos a var(--gold) — o próprio componente já depende de
+     color-mix em .gal__nome, então não é dependência nova. */
+  /* transparent, e nao var(--bg): sao a MESMA cor, mas pintar opaco recorta o
+     brilho radial da propria secao (.section::before, 420px a partir do topo)
+     bem na linha onde a galeria comeca — e agora que ela vai de borda a borda,
+     essa emenda atravessaria a tela inteira. O componente pinta o fundo para
+     nao depender do host quando o host e claro; aqui o host ja e este mesmo
+     preto, entao deixar passar e o certo. As luzes da galeria continuam: elas
+     vem de .gal__luz, que e camada propria. */
+  --gal-bg:        transparent;                                      /* o host agora e papel */
+  --gal-acc:       var(--gold);                                      /* #F09F54 */
+  --gal-acc-glow:  color-mix(in srgb, var(--gold) 28%, transparent); /* brilho do selecionado */
+  --gal-acc-tint:  color-mix(in srgb, var(--gold)  6%, transparent); /* luz radial de cima */
+  --gal-acc-wash:  color-mix(in srgb, var(--gold)  5%, transparent); /* luz radial do meio */
+  --gal-acc-line:  color-mix(in srgb, var(--gold) 34%, transparent); /* borda do selecionado */
+  --gal-ink:       var(--ink);                                       /* #F6F1E7 */
+  --gal-ink-dim:   var(--ink-dim);                                   /* .64 do site ≈ os .62 do componente */
+  --gal-line:      var(--line);                                      /* .12 do site ≈ os .13 do componente */
+  --gal-surface:   rgba(0,0,0,.035);        /* o vao atras da foto, agora sobre papel */
+  --gal-vinheta:   rgba(255,255,255,.72);   /* a vinheta fecha em branco: dissolve na pagina */
+  --gal-ph-alto:   #EDEFF2;                 /* do --surface-raised do site */
+  --gal-ph-baixo:  #FFFFFF;                 /* idem */
+
+  /* BRILHO DA FOTO APAGADA. Em fundo ESCURO a foto cinza precisa
+     escurecer (.82) para o card apagado recuar. Em fundo CLARO isso
+     abre um buraco preto no meio da página: lá o número é 1.06.
+     É a única linha que muda de sinal quando o site é claro. */
+  --gal-pb-brilho: .82;
+
+  --gal-curva:     cubic-bezier(.16,1.1,.3,1);
+}
+
+/* o reset do demo (\*, html, body) saiu: o site ja tem o seu em tokens.css.
+   O box-sizing do componente vive em .gal *, mais abaixo. */
+/* ============================================================
+   PALCO — container-type:inline-size, zero media query.
+   Tudo deriva de --gal-card.
+   ============================================================ */
+.gal{
+  container-type:inline-size;
+  position:relative;
+  width:min(1240px,100%);
+  margin-inline:auto;
+  padding:clamp(28px,4cqw,64px) 0 clamp(24px,3cqw,44px);
+  isolation:isolate;
+  overflow-x:clip;
+
+  /* a seção pinta o próprio fundo e a própria tipografia: embutida
+     num site claro ela não pode depender do body para ser escura,
+     nem herdar a fonte do tema */
+  background:var(--gal-bg);
+  color:var(--gal-ink);
+  font-family:var(--font-d);   /* Urbane, a fonte da marca — ver DESIGN.md */
+  -webkit-font-smoothing:antialiased;
+  font-feature-settings:"lnum" on;   /* clip, não hidden: hidden cria contexto de scroll e mata sticky de ancestrais */
+
+  /* LARGURA DO CARD — clamp e não palco de proporção fixa.
+     Com palco fixo, em 390px de largura a altura cai para 255px e o
+     card vira miniatura ilegível. O clamp dá 2,07 cards à vista em
+     390px e 3,72 em 1240px — mesma leitura, escala contínua, um
+     número só, nenhum breakpoint. */
+  --gal-card: clamp(178px, 25.6cqw, 316px);
+  --gal-gap:  clamp(10px, 1.4cqw, 18px);
+  --gal-passo: calc(var(--gal-card) + var(--gal-gap));
+
+  /* 4:5. Medido na referência: 449×567 px por foto = 0,792.
+     Arredondei para 0,8 — a diferença é 4px em 316px de largura, e
+     4/5 é proporção de crop que qualquer fotógrafo entrega sem pensar. */
+  --gal-ratio: .8;
+
+  /* FAIXA DA MARCA — altura fixa acima da foto. "Soleil Résidence"
+     quebra em duas linhas, "Ecopark" não. Sem faixa reservada as
+     fotos desalinham em 22px e a fila perde a régua. */
+  --gal-faixa: clamp(44px, 5.4cqw, 64px);
+}
+.gal *{box-sizing:border-box}
+
+/* fundo: luz, não caixa */
+.gal__luz{
+  position:absolute; inset:0; z-index:-1; pointer-events:none;
+  /* OS DOIS WASHES DOURADOS SAÍRAM (23/08/2026) — um no topo (50% 8%, bem em
+     cima da emenda com a seção anterior) e um no meio do palco. Fica só a
+     VINHETA, que não é luz: é o escurecimento das bordas que segura o olho
+     nas fotos das obras. */
+  background:
+    radial-gradient(120% 92% at 50% 48%, transparent 42%, var(--gal-vinheta) 100%);
+}
+
+/* ---------- cabeçalho ---------- */
+.gal__topo{
+  display:flex; align-items:flex-end; justify-content:space-between; gap:24px;
+  padding-inline:clamp(16px,2.4cqw,30px); margin-bottom:clamp(22px,3.2cqw,40px);
+}
+.gal__kicker{
+  margin:0 0 clamp(10px,1.2cqw,16px);
+  font-size:clamp(10px,.94cqw,12px); font-weight:500;
+  letter-spacing:.34em; text-transform:uppercase; color:var(--gal-acc);
+}
+.gal__titulo{
+  margin:0; font-weight:300; color:var(--gal-ink);   /* 300, nao 400: a Urbane
+     nao tem Regular, e um 400 orfao cai em Medium sem avisar. Ver DESIGN.md. */
+  font-size:clamp(30px,4cqw,54px);
+  letter-spacing:-.028em;   /* a elegância vem do tracking, não do peso */
+  line-height:1.02;
+}
+.gal__contador{
+  flex:0 0 auto; margin:0; display:flex; align-items:baseline; gap:.34em;
+  font-variant-numeric:tabular-nums; letter-spacing:-.01em;
+}
+.gal__num{font-size:clamp(20px,2.2cqw,30px); color:var(--gal-acc)}
+.gal__den{font-size:clamp(11px,1.1cqw,14px); color:var(--gal-ink-dim)}
+
+/* ---------- trilho ---------- */
+/* mask e não corte reto: o card que sai da cena dissolve.
+   3,2% de dissolução em cada ponta — abaixo disso ainda se lê como
+   corte; acima de 5% o card das pontas fica fantasma cedo demais. */
+.gal__trilho{
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 3.2%,#000 96.8%,transparent 100%);
+          mask-image:linear-gradient(90deg,transparent 0,#000 3.2%,#000 96.8%,transparent 100%);
+  touch-action:pan-y;   /* o dedo na vertical continua rolando a página */
+  cursor:grab;
+}
+.gal__trilho:focus{outline:none}
+.gal__trilho:focus-visible{outline:2px solid var(--gal-acc); outline-offset:6px; border-radius:24px}
+.gal__trilho[data-arrasto="1"]{cursor:grabbing}
+
+.gal__fila{
+  display:flex; gap:var(--gal-gap); margin:0; list-style:none;
+  padding:0 calc(50% - var(--gal-card)/2);   /* centraliza o item ativo */
+  transform:translate3d(calc(var(--gal-pos,0) * var(--gal-passo) * -1),0,0);
+  will-change:transform;
+}
+
+/* ============================================================
+   A VARIÁVEL ÚNICA
+   O JS escreve UMA custom property por quadro: --gal-pos (posição
+   contínua no trilho, 0..N-1). Dela saem DUAS derivadas em CSS:
+
+   --gal-foco  = quem está SELECIONADO agora.  max(0, 1-|off|)
+   --gal-acesa = quem já foi VISITADO.         clamp(0, pos-i+1, 1)
+
+   A diferença é o mecanismo da peça: --gal-acesa acumula (o que passou
+   fica colorido), --gal-foco não (só o atual tem aro, brilho e escala).
+   Duas leituras, uma fonte — continua sendo uma variável só.
+
+   abs() só existe no Chrome 133+/Safari 18.4. Em navegador atrasado
+   ela some e o cálculo inteiro morre em silêncio. max(x,-x) faz o
+   mesmo desde 2020.
+   ============================================================ */
+.gal__item{
+  --off: calc(var(--i) - var(--gal-pos,0));
+  --abs: max(var(--off), calc(var(--off) * -1));
+  --gal-foco:  max(0, calc(1 - var(--abs)));
+  --gal-acesa: clamp(0, calc(var(--gal-pos,0) - var(--i) + 1), 1);
+
+  flex:0 0 var(--gal-card); width:var(--gal-card);
+  position:relative; margin:0;
+  /* 5,5% de recuo nos vizinhos. Testei 12% (o padrão do baralho 3D):
+     com card de 178px no mobile isso tira 21px e abre um rasgo entre
+     as fotos que a fila não tem. 5,5% dá profundidade sem rasgo. */
+  transform:scale(calc(1 - (1 - var(--gal-foco)) * .055));
+  transition:transform .5s var(--gal-curva);
+}
+.gal__item:focus{outline:none}
+.gal__item:focus-visible{outline:2px solid var(--gal-acc); outline-offset:6px; border-radius:20px}
+
+/* ---------- faixa da marca ---------- */
+/* ---------- o logo do empreendimento (23/08/2026) ----------
+
+   Os quatro logos têm proporções muito diferentes — Cittadella é 6,5:1 e Leme
+   do Praia é quase quadrado (111×120). Por isso o tamanho é governado pela
+   ALTURA e nunca pela largura: com `width` os dois extremos ficariam um
+   gigante e um selo minúsculo lado a lado. Com altura comum, todos ocupam a
+   mesma faixa e a diferença vira largura, que é o que a proporção de cada
+   marca pede.
+
+   Os arquivos têm 120px de altura (2,5× do teto de exibição) e alfa; o corte
+   do vazio em volta foi feito na geração, senão a margem invisível de cada
+   arquivo viraria altura visual diferente para cada marca.
+
+   `filter:brightness()` NÃO entra aqui: alterar o brilho de uma marca é
+   alterar a marca. Onde o contraste não fecha, o caminho é pedir a versão
+   certa ao dono.
+
+   A VIRADA PARA O PAPEL TROCOU QUEM ESTÁ EM DÍVIDA (24/08/2026). Medi os
+   quatro arquivos pela cor média dos pixels opacos, contra o fundo antigo e
+   contra o novo:
+
+                            sobre preto     sobre papel
+     ecopark      #3F4D51       1,75            8,78   <- resolvido pela virada
+     leme-do-praia#798694       4,14            3,72
+     cittadella-57#B19C5B       5,69            2,70   <- passou a dever
+     soleil       #DCA61F       6,97            2,21   <- passou a dever
+
+   O Ecopark, que era o caso conhecido, deixou de ser problema sozinho: ele é
+   uma marca ESCURA, e só estava errado porque o fundo era preto. Em troca,
+   as duas douradas (Cittadella e Soleil) agora pedem a versão positiva.
+   Nenhuma das três se resolve em CSS sem mexer na marca — é pedido de
+   material, e está anotado no DESIGN.md. */
+.gal__logo{
+  /* `--ar` (largura/altura do arquivo) é escrito pelo JS ao carregar. Marca
+     larga fica na altura base; marca quadrada cresce até 1,55× para pesar o
+     mesmo na faixa. O `clamp` é o que impede os dois extremos de fugirem: um
+     wordmark de 10:1 não encolhe, e um selo redondo não estoura a faixa. */
+  --k: clamp(1, calc(3 / var(--ar, 4)), 1.55);
+  height:calc(clamp(20px, 2.4cqw, 34px) * var(--k));
+  width:auto; max-width:82%;
+  object-fit:contain; display:block;
+  opacity:calc(.36 + var(--gal-acesa) * .64);   /* acompanha a foto, como o nome */
+  transition:opacity .55s var(--gal-curva);
+}
+
+.gal__marca{
+  height:var(--gal-faixa);
+  display:flex; align-items:center; justify-content:center; text-align:center;
+  padding-inline:6%;
+  opacity:calc(.36 + var(--gal-acesa) * .64);   /* acumula com a foto */
+  transition:opacity .55s var(--gal-curva);
+}
+.gal__nome{
+  font-size:clamp(11px,1.28cqw,16px); font-weight:500;
+  letter-spacing:.2em; text-transform:uppercase; line-height:1.34;
+  color:color-mix(in srgb, var(--gal-ink) 78%, var(--gal-acc) calc(var(--gal-foco) * 34%));
+  transition:color .55s var(--gal-curva);
+}
+.gal__nome b{font-weight:300; opacity:.62}   /* 300 pelo mesmo motivo do titulo */
+
+/* ---------- quadro da foto ---------- */
+.gal__quadro{
+  position:relative; aspect-ratio:var(--gal-ratio);
+  border-radius:clamp(14px,1.6cqw,22px);
+  overflow:hidden;
+  background:var(--gal-surface);
+  /* a base dissolve para a faixa de status em vez de cortar reto */
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 86%,rgba(0,0,0,.55) 95%,transparent 100%);
+          mask-image:linear-gradient(180deg,#000 0,#000 86%,rgba(0,0,0,.55) 95%,transparent 100%);
+}
+.gal__img{
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+  display:block; max-width:none;   /* vence o img{max-width:100%} de reset de tema */
+}
+/* PRETO E BRANCO: filter ESTÁTICO numa camada que nunca anima.
+   O que varia é a opacity da camada colorida por cima — a GPU guarda
+   a textura dessaturada e só faz o blend.
+   Alternativa que caiu: uma <img> só, com filter:grayscale(var(--x)).
+   Animar filter recomputa a matriz de cor da imagem inteira a cada
+   quadro; com 4 fotos de 316px caiu para 42fps no perfil com throttle
+   4x. Com duas camadas ficou em 60.
+   Custo aceito: a mesma textura ocupa memória duas vezes na GPU. */
+.gal__img--pb{filter:grayscale(1) contrast(.94) brightness(var(--gal-pb-brilho))}
+.gal__img--cor{opacity:var(--gal-acesa); transition:opacity .55s var(--gal-curva)}
+
+/* aro: borda de 1px + camada de brilho ESTÁTICA variando opacity.
+   box-shadow animado repinta a área toda por quadro.
+   Usa --gal-foco, não --gal-acesa: é o que separa "estou aqui" de "já passei". */
+.gal__aro{
+  position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  border:1px solid color-mix(in srgb, var(--gal-line), var(--gal-acc-line) calc(var(--gal-foco) * 100%));
+  transition:border-color .55s var(--gal-curva);
+}
+.gal__aro::after{
+  content:''; position:absolute; inset:-1px; border-radius:inherit;
+  box-shadow:0 0 42px -6px var(--gal-acc-glow), inset 0 0 22px -14px var(--gal-acc);
+  opacity:var(--gal-foco);
+  transition:opacity .55s var(--gal-curva);
+}
+.gal__aro::before{
+  content:''; position:absolute; top:0; left:16%; right:16%; height:1px;
+  background:linear-gradient(90deg,transparent,var(--gal-acc),transparent);
+  opacity:calc(var(--gal-foco) * .8);
+  transition:opacity .55s var(--gal-curva);
+}
+
+/* ---------- placeholder autoral (nenhum asset de terceiro) ---------- */
+.gal__ph{position:absolute; inset:0; display:block}
+.gal__ph svg{width:100%; height:100%; display:block}
+.gal__ph .gal__ph-luz{opacity:calc(.16 + var(--gal-acesa) * .84); transition:opacity .55s var(--gal-curva)}
+
+/* ---------- faixa de status ---------- */
+.gal__status{
+  display:flex; align-items:center; justify-content:center; gap:.6em;
+  height:clamp(38px,4.2cqw,52px);
+  font-size:clamp(10px,1.08cqw,13px); font-weight:500;
+  letter-spacing:.16em; text-transform:uppercase;
+  color:color-mix(in srgb, var(--gal-ink-dim), var(--gal-acc) calc(var(--gal-acesa) * 100%));
+  transition:color .55s var(--gal-curva);
+}
+.gal__ponto{
+  width:6px; height:6px; border-radius:50%; flex:0 0 6px;
+  background:currentColor; position:relative;
+}
+.gal__ponto::after{
+  content:''; position:absolute; inset:-3px; border-radius:50%;
+  box-shadow:0 0 0 4px color-mix(in srgb, transparent, var(--gal-acc) 22%);
+  opacity:var(--gal-foco);
+  animation:gal-respira 2.6s ease-in-out infinite;
+}
+.gal__item[data-pronto="1"] .gal__ponto::after{animation:none}
+@keyframes gal-respira{0%,100%{opacity:calc(var(--gal-foco) * .25)} 50%{opacity:var(--gal-foco)}}
+
+/* ============================================================
+   CONTROLES — só as duas setas.
+   A barra saiu: ela prometia posição arbitrária ("largo o thumb no
+   meio de dois cards") num mecanismo que é passo a passo. Duas
+   gramáticas para a mesma coisa, e a barra era a que mentia.
+   ============================================================ */
+.gal__controles{
+  display:flex; align-items:center; gap:clamp(10px,1.2cqw,14px);
+  padding-inline:clamp(16px,2.4cqw,30px);
+  margin-top:clamp(18px,2.4cqw,32px);
+}
+.gal__seta{
+  flex:0 0 auto; width:clamp(40px,4.2cqw,50px); height:clamp(40px,4.2cqw,50px);
+  display:grid; place-items:center;
+  border-radius:999px; border:1px solid var(--gal-line);
+  background:var(--gal-surface); color:var(--gal-ink);
+  cursor:pointer; font:inherit; padding:0;
+  transition:border-color .25s var(--gal-curva), opacity .25s var(--gal-curva),
+             transform .25s var(--gal-curva), color .25s var(--gal-curva);
+}
+@media (hover:hover){
+  .gal__seta:hover:not([disabled]){border-color:var(--gal-acc-line); color:var(--gal-acc); transform:scale(1.06)}
+}
+.gal__seta:focus-visible{outline:2px solid var(--gal-acc); outline-offset:3px}
+.gal__seta[disabled]{opacity:.24; cursor:default; transform:none}
+.gal__seta svg{width:36%; height:36%; fill:none; stroke:currentColor; stroke-width:1.6}
+.gal__dica{
+  margin:0 0 0 auto; color:var(--gal-ink-dim);
+  font-size:clamp(10px,.98cqw,12px); letter-spacing:.18em; text-transform:uppercase;
+}
+
+/* ---------- reveal: cascata por --i, nunca nth-child ---------- */
+.gal__item,.gal__controles{opacity:0; transform-origin:center}
+.gal__item{transform:translateY(24px) scale(.97)}
+.gal__controles{transform:translateY(16px)}
+.gal--vivo .gal__item{
+  opacity:1;
+  transform:translateY(0) scale(calc(1 - (1 - var(--gal-foco)) * .055));
+  transition:opacity .6s ease, transform .65s var(--gal-curva);
+  transition-delay:calc(var(--i) * 80ms);
+}
+.gal--vivo .gal__controles{
+  opacity:1; transform:none;
+  transition:opacity .6s ease .28s, transform .65s var(--gal-curva) .28s;
+}
+/* O delay da cascata precisa MORRER depois da entrada. Enquanto ele
+   vive, o card de índice 3 responde ao foco 240ms atrasado e a
+   galeria parece emperrada em quem chega no fim da fila. */
+.gal--pronta .gal__item{transition-delay:0s}
+/* durante o arrasto a transição sai da frente, senão o card persegue o dedo */
+.gal[data-arrastando="1"] .gal__item{transition:none}
+
+@media (prefers-reduced-motion: reduce){
+  .gal--vivo .gal__item,.gal--vivo .gal__controles,
+  .gal__item,.gal__marca,.gal__nome,.gal__img--cor,.gal__aro,.gal__aro::after,
+  .gal__aro::before,.gal__status,.gal__ph .gal__ph-luz,.gal__seta{
+    transition-duration:.01ms !important; transition-delay:0s !important;
+  }
+  .gal__ponto::after{animation:none}
+}
+
+/* ==========================================================================
+   INTEGRAÇÃO — largura de tela cheia (22/08/2026)
+
+   Isto NÃO altera medida interna do componente. O próprio PROMPT-INTEGRACAO.md
+   diz, na seção 6: "Se ficar apertado, a solução é mudar a largura do CONTAINER
+   dele — não mexer nas medidas internas." É exatamente o que este bloco faz.
+
+   O que muda: o `width:min(1240px,100%)` da regra original é o teto que o
+   componente trazia do arquivo-demo, onde ele era a página inteira. Aqui ele
+   entra numa seção e precisa ocupar a TELA, borda a borda. No HTML a
+   <section class="gal"> já fica fora do .wrap; falta liberar o teto.
+
+   Por que nenhuma medida interna precisa acompanhar: --gal-card é
+   clamp(178px, 25.6cqw, 316px). Em 1240px de container, 25.6cqw já dá 317px e
+   o clamp trava em 316. Ou seja, de ~1234px para cima o card JÁ ESTÁ no teto —
+   alargar o container não estica card nenhum, só revela mais cards na fila
+   (3,7 em 1240px, ~5,8 em 1920px). E o master de 948×1185 continua sendo
+   exatamente 316 × 3, então nenhuma foto precisa ser reexportada.
+
+   O padding-inline do cabeçalho e dos controles deixa de ser o clamp do
+   componente e passa a ser --pad-conteudo, o mesmo token que posiciona a
+   navbar e a coluna de texto das seções — senão o "Obras em andamento" pousa
+   a 30px da borda enquanto o título da seção logo acima pousa a 48px (ou a
+   348px, em 1920). A FILA não recebe esse padding: ela é quem vai de ponta a
+   ponta, e quem centraliza o card ativo é o `padding:0 calc(50% - card/2)` da
+   regra original, que é intocável e funciona em qualquer largura.
+   ========================================================================== */
+.gal{
+  width:100%;
+  max-width:none;
+}
+.gal__topo,
+.gal__controles{
+  padding-inline:var(--pad-conteudo);
+}
+
+/* --------------------------------------------------------------------------
+   RITMO VERTICAL — o componente cede para o da seção.
+
+   O `padding-block` original (clamp 28–64px em cima, 24–44px embaixo) era o
+   respiro de quando ele era a página inteira. Dentro de uma seção isso vira
+   pilha: some com os 56px do `.shead` acima e com os 96px de padding da seção
+   abaixo, e o bloco descola do resto da página. Zerado, a galeria herda
+   exatamente o mesmo ritmo de qualquer outra seção — 56px depois do texto,
+   96px até o fim.
+   -------------------------------------------------------------------------- */
+.gal{ padding-block:0; }
+
+/* --------------------------------------------------------------------------
+   ALINHAMENTO DA FILA — voltou ao comportamento ORIGINAL do componente:
+   `padding:0 calc(50% - var(--gal-card)/2)`, ou seja, a obra em foco no
+   CENTRO da tela.
+
+   Houve um tempo em que este bloco trocava esse padding por `--pad-conteudo`,
+   para o card ativo pousar na mesma margem do kicker e do título. O raciocínio
+   era de página: alinhar a coluna. Mas a seção não é lida como página — é lida
+   como uma peça que anda, e aí a régua é outra: com o foco na margem esquerda,
+   passar de obra vira "a fileira desliza por baixo de um destaque parado no
+   canto"; com o foco no centro, vira carrossel — cada obra entra, ocupa o eixo
+   da tela e sai. É o mesmo desenho da seção Ecossistema do projeto de
+   referência, onde a trilha corre e o card central é o que ganha foco.
+
+   O que se perde é o alinhamento com a coluna de texto; o que se ganha é o
+   movimento fazer sentido. Numa seção que agora é percorrida obra por obra no
+   modo apresentação, o movimento manda.
+   -------------------------------------------------------------------------- */
+
+/* ==========================================================================
+   EXTENSÃO — lightbox (22/08/2026)
+
+   Camada ADITIVA: não toca em nada do componente. Clicar num card já era
+   "selecionar" pelo JS original; aqui a mesma ação também abre a foto grande
+   sobre o fundo desfocado. Fechar devolve a galeria já parada nesse card,
+   porque quem moveu a fila foi o handler do próprio componente.
+
+   z-index 950: acima do modo apresentação (900/899) e abaixo da cortina de
+   transição de página (9999).
+
+   O overlay é montado em <body>, NUNCA dentro de #smooth-content — aquele
+   elemento carrega `transform` do ScrollSmoother, e transform cria bloco de
+   contenção para `position:fixed`. Dentro dele o overlay se prenderia ao
+   conteúdo rolado em vez da janela.
+   ========================================================================== */
+/* A CAIXA DE LUZ É MÍDIA, não papel. Ela é uma foto em tela cheia sobre um
+   véu escuro; a legenda vive por cima de um gradiente preto. Herdar a tinta
+   de papel deixaria #333333 sobre esse gradiente — 2,8:1. Os tokens do
+   componente voltam aos valores de mídia só aqui dentro. */
+.gal-lb{
+  color:         var(--marfim);   /* `color` junto: só o token não desfaz a herança */
+  --gal-ink:     var(--marfim);
+  --gal-ink-dim: rgba(246,241,231,.64);
+  --gal-acc:     var(--gold);
+
+  position:fixed; inset:0; z-index:950;
+  display:grid; place-items:center;
+  /* padding de modal, não a margem de conteúdo do site: --pad-conteudo dá 348px
+     de cada lado em 1920px, o que é margem de coluna de texto, não de overlay. */
+  padding:clamp(16px,4vh,48px) clamp(16px,4vw,64px);
+  background:rgba(8,9,12,.74);
+  -webkit-backdrop-filter:blur(18px) saturate(.86);
+          backdrop-filter:blur(18px) saturate(.86);
+  opacity:0; visibility:hidden; pointer-events:none;
+  /* .46s e não .3s: no modo apresentação este overlay é um PASSO, não um
+     detalhe de interface. A 300ms ele pisca — o olho registra o corte antes de
+     registrar a foto. A 460ms lê como uma foto que sobe. O tempo de saída fica
+     mais curto (.34s) de propósito: sair rápido é o que dá a sensação de que o
+     passo já foi, sem esperar o desenho terminar. */
+  transition:opacity .34s var(--gal-curva), visibility 0s linear .34s;
+  cursor:zoom-out;
+}
+.gal-lb[data-aberto="1"]{
+  opacity:1; visibility:visible; pointer-events:auto;
+  transition:opacity .46s var(--gal-curva), visibility 0s;
+}
+
+.gal-lb__quadro{
+  position:relative;
+  /* a LARGURA manda, derivada da altura disponível — não o contrário.
+     Com `height:84vh` + `max-width:100%`, numa tela estreita e alta (390×844) a
+     altura vence, a largura bate no teto e o quadro sai 350×709 — proporção
+     0,49 em vez de 0,8. Como a foto é `object-fit:cover`, ela não distorce:
+     perde as laterais, silenciosamente. Assim o quadro é 4:5 exato em qualquer
+     tela e sempre cabe. */
+  width:min(100%, calc(84vh * 4 / 5), 800px); aspect-ratio:4/5; height:auto;
+  border-radius:clamp(14px,1.4vw,22px); overflow:hidden;
+  background:#0E0F14;
+  box-shadow:0 40px 120px rgba(0,0,0,.6), 0 0 0 1px var(--gal-acc-line);
+  /* .94 e não .965: com 3,5% de percurso a 380ms o quadro praticamente
+     aparece pronto, e o que se vê é o corte. Com 6% em 620ms há crescimento
+     suficiente para o olho acompanhar — e a curva da casa (que passa de 1 e
+     volta) faz o quadro assentar em vez de parar seco. */
+  transform:scale(.94); opacity:0;
+  transition:transform .62s var(--gal-curva), opacity .46s var(--gal-curva);
+}
+.gal-lb[data-aberto="1"] .gal-lb__quadro{ transform:none; opacity:1; }
+.gal-lb__foto{ width:100%; height:100%; object-fit:cover; display:block; }
+
+/* legenda: mesma linguagem do card — nome em caixa alta, selo em dourado */
+.gal-lb__legenda{
+  position:absolute; left:0; right:0; bottom:0;
+  padding:clamp(38px,6vh,68px) clamp(16px,2vw,28px) clamp(14px,2vh,22px);
+  background:linear-gradient(180deg, transparent, rgba(8,9,12,.86) 62%);
+  text-align:center;
+}
+.gal-lb__nome{
+  margin:0; font-size:var(--fs-card-title); font-weight:500;
+  letter-spacing:.2em; text-transform:uppercase; color:var(--gal-ink); line-height:1.3;
+}
+.gal-lb__nome b{ font-weight:300; opacity:.62; }
+.gal-lb__selo{
+  margin:6px 0 0; font-size:calc(var(--fs-small) * .92); font-weight:500;
+  letter-spacing:.22em; text-transform:uppercase; color:var(--gal-acc);
+}
+
+.gal-lb__dica{
+  position:absolute; left:0; right:0; bottom:clamp(10px,2.4vh,26px);
+  margin:0; text-align:center;
+  font-size:calc(var(--fs-small) * .92); font-weight:500;
+  letter-spacing:.24em; text-transform:uppercase; color:var(--gal-ink-dim);
+  pointer-events:none;
+}
+.gal-lb__contador{
+  position:absolute; top:clamp(10px,2.4vh,26px); left:0; right:0;
+  margin:0; text-align:center;
+  font-size:calc(var(--fs-small) * .92); font-weight:500;
+  letter-spacing:.24em; color:var(--gal-ink-dim); pointer-events:none;
+}
+.gal-lb__contador b{ color:var(--gal-acc); font-weight:600; }
+
+@media (prefers-reduced-motion:reduce){
+  .gal-lb, .gal-lb__quadro{ transition:none; }
+  .gal-lb__quadro{ transform:none; }
+}
+
+
+/* ==========================================================================
+   INTEGRAÇÃO — sem cabeçalho e sem controles (22/08/2026)
+
+   Some o "Inconew Construtora / Obras em andamento / 01 04" e a barra com as
+   duas setas e o "Arraste ou use as setas". A seção do site já traz kicker,
+   título e lead logo acima; o cabeçalho do componente era um segundo bloco de
+   títulos na mesma tela.
+
+   `display:none` e NÃO remoção do HTML: o JS do componente pega
+   getElementById('gal-ant'), 'gal-prox', 'gal-num' e 'gal-den' logo no topo e
+   chama addEventListener e .disabled neles. Sem esses nós o arquivo quebra na
+   primeira linha e a galeria inteira morre. Escondidos, o JS continua escrevendo
+   num contador que ninguém vê — custo de nada — e as setas saem da ordem de
+   tabulação (display:none tira do fluxo de foco), sem deixar parada fantasma.
+
+   A navegação não some junto: o trilho tem tabindex=0 e responde às setas do
+   teclado, ao arrasto e ao clique no card. O aria-label da seção passou a ser
+   explícito no HTML, para o nome acessível não depender de um <h3> escondido.
+   ========================================================================== */
+.gal__topo,
+.gal__controles{ display:none; }
+
+/* ==========================================================================
+   EXTENSÃO — A SEÇÃO TRAVA ENQUANTO AS OBRAS PASSAM (23/08/2026)
+
+   O pedido: "no modo site ele não trava igual na parte do ecossistema da
+   referência". Lá a seção é pinada e a rolagem vertical vira deslocamento
+   horizontal da trilha — cada card atravessa o centro e é ali que ele ganha
+   foco. Aqui vale o mesmo, com uma diferença que importa: o cabeçalho vai
+   junto no pin (`.emp__pin` envolve o `.wrap` e a `.gal`), porque ver o texto
+   sair enquanto as obras desfilam deixaria o carrossel sem legenda.
+
+   O QUE ISSO CONSERTA ALÉM DO "TRAVAR". Sem pin, a única forma de trocar de
+   obra era o clique — e o clique tinha de centralizar o card, o que fazia a
+   fileira inteira deslizar embaixo do dedo no mesmo instante em que a foto
+   grande subia. Era a "imagem de fundo que vai pro lado". Com a rolagem no
+   comando, o clique volta a ter uma função só: abrir a foto. Nada se move
+   embaixo dela, nem na ida nem na volta.
+
+   ALTURA: uma tela para a cena + 62svh de curso por transição. Com quatro
+   obras são três transições. `--gal-n` é escrito por js/galeria-pin.js a
+   partir do array do componente — sem contagem fixa aqui.
+
+   `position:sticky` é a base, e ela só sobrevive sozinha onde NÃO há
+   ScrollSmoother. Com o smoother, o `transform` do #smooth-content quebra
+   sticky (o scrollport vira o wrapper, cujo scrollTop fica em 0 para sempre)
+   e quem assume é o pin do ScrollTrigger — a mesma troca que #presenca-global
+   já faz em js/mapa-pin.js, pelo mesmo motivo.
+
+   DOIS PORTÕES:
+   - ≥1025px. No celular a seção volta a ser rolagem comum: travar a tela num
+     aparelho onde o polegar já arrasta a fila é tirar o gesto que funciona e
+     colocar outro no lugar.
+   - `html:not(.pmode-active)`. Em apresentação quem percorre as obras é o
+     passo, não a rolagem: lá a seção é um enquadramento só, com doze paradas
+     no mesmo Y. Se o pin continuasse de pé, o scrub empurraria `--gal-pos` a
+     partir da posição de rolagem e brigaria com o passo — dois donos da mesma
+     variável. js/galeria-pin.js desliga o ScrollTrigger junto.
+   ========================================================================== */
+.emp__pin{ position:relative; }
+
+/* ==========================================================================
+   O CURSO DE ROLAGEM SÓ EXISTE PARA A FILA QUE ROLA  (25/08/2026)
+
+   O BUG, e ele era de 186svh de página em branco. O `min-height` abaixo dá à
+   seção uma tela para a cena MAIS 62svh por transição entre obras — o curso
+   que a fila horizontal percorre enquanto o pin segura a tela. Com quatro
+   obras isso é 286svh.
+
+   Só que desde a virada para a VITRINE a fila não rola mais: as quatro obras
+   estão numa grade, todas à vista. js/galeria-pin.js já sabia disso e
+   devolve na primeira linha quando encontra `.gal--vitrine` — o pin não é
+   criado, e `--gal-n` NUNCA CHEGA A SER ESCRITO.
+
+   E aí o defeito: o CSS lia `var(--gal-n, 4)`. Sem ninguém para escrever a
+   variável, o FALLBACK assumia — e a seção continuava reservando o curso de
+   quatro obras que ninguém percorre. O `position:sticky` grudava a grade no
+   topo e o resto era branco. É o que o dono viu.
+
+   O conserto é dizer no CSS o que o JS já dizia: curso e sticky pertencem à
+   fila que rola. `:has(.gal--vitrine)` faz a mesma pergunta que o JS faz, no
+   mesmo elemento, e as duas respostas passam a não poder divergir.
+
+   O QUE VALE NOS DOIS CASOS é o enquadramento: uma tela de altura, cena
+   centrada, 88px de folga sob a navbar. Na vitrine isso deixa a seção com
+   exatamente uma tela — que é o que ela é.
+   ========================================================================== */
+@media (min-width:1025px){
+  html:not(.pmode-active) #empreendimentos{
+    /* o respiro vertical passa a ser do pin, que centra a cena na tela */
+    padding-block:0;
+  }
+
+  /* --- só a fila que rola: o curso e o pin --- */
+  html:not(.pmode-active) #empreendimentos:not(:has(.gal--vitrine)){
+    min-height:calc(100svh + (var(--gal-n,4) - 1) * 62svh);
+  }
+  html:not(.pmode-active) #empreendimentos:not(:has(.gal--vitrine)) .emp__pin{
+    position:sticky; top:0;
+    /* clip e não hidden: hidden cria contexto de rolagem e mata o sticky.
+       Fica AQUI e não na regra comum: sem sticky ele não tem função, e uma
+       cena um pouco mais alta que a tela seria cortada em silêncio. */
+    overflow:clip;
+  }
+
+  /* --- o enquadramento, que vale para as duas --- */
+  html:not(.pmode-active) #empreendimentos .emp__pin{
+    min-height:100svh;
+    /* 88px = a navbar fixa. `align-content:center` centra na CAIXA DE
+       CONTEÚDO, que exclui o padding — então este padding não é respiro, é o
+       que tira a cena de baixo da barra. Medido sem ele: o kicker parava em
+       y=78, atrás do gradiente da navbar. Com ele, a cena vai de 122 a 867
+       numa tela de 900. */
+    padding-top:88px;
+    display:grid; align-content:center;
+    gap:clamp(28px,4vh,56px);
+  }
+  /* o .shead já traz margin-bottom de 56px; dentro do grid ele soma com o gap
+     e abre um vão que a cena não tem em nenhum outro lugar */
+  html:not(.pmode-active) #empreendimentos .emp__pin .shead{ margin-bottom:0; }
+}
+
+/* ==========================================================================
+   EXTENSÃO — O LOGO CRESCE NA FAIXA (23/08/2026)
+
+   A PERGUNTA: "e se colocasse no canto inferior dentro do card de cada imagem?
+   ficaria mais visível". Fiz, medi e desfiz. A medida completa está em
+   DESIGN.md; o resumo é este. Sobre a fotografia, com véu escuro de 60%, o contraste do
+   traço de cada marca cai para:
+
+       Cittadella  5,8 -> 2,96   (1,53 no décimo mais claro da faixa)
+       Leme        5,7 -> 2,18   (1,18)
+       Soleil      5,8 -> 4,11   (1,36)
+       Ecopark     2,2 -> 1,54   (2,63)
+
+   O mínimo AA é 4,5. E o remédio não fecha a conta: para o Leme passar de 4,5
+   sobre a própria fachada, o véu precisaria de 94% de opacidade — o que não é
+   mais véu, é uma tarja preta ocupando um quarto da foto. O que a faixa acima
+   entrega de graça (fundo conhecido, 5,7–5,8) só se compra ali cobrindo a
+   imagem. Marca sobre foto fica MAIOR e menos legível; "mais visível" são as
+   duas coisas, não uma.
+
+   O QUE ERA, DE FATO, O PROBLEMA — e é conserto, não gosto: a rampa de apagar
+   estava aplicada DUAS VEZES. `.gal__marca` e `.gal__logo` carregavam a mesma
+   `calc(.36 + acesa * .64)`, e opacidade multiplica: o logo de um card fora de
+   foco chegava a 0,13 — quase invisível, que é exatamente o sintoma relatado.
+   O nome em texto nunca teve isso porque só a faixa o apagava. Aqui o logo
+   volta a opacidade 1 e quem apaga é a faixa, como sempre foi.
+
+   E aí sim ele cresce, na posição em que o contraste está resolvido: 34 -> 46px
+   de base (+35%), com a faixa subindo de 64 para 80px para caber a marca com o
+   respiro que ela tinha. Custo: ~16px de altura por card. O `--k` do bloco
+   original continua governando a proporção — o Leme, quase quadrado, segue
+   ganhando altura sobre os wordmarks.
+   ========================================================================== */
+.gal{
+  --gal-faixa: clamp(56px, 7cqw, 80px);
+}
+.gal__logo{
+  height:calc(clamp(26px, 3.2cqw, 46px) * var(--k));
+  /* teto pela FAIXA e não pelo --k: o Leme, com --k no máximo, chegava a 69px
+     dentro de uma faixa de 76 — 3px de respiro de cada lado, que lê como marca
+     espremida. O teto em 80% da faixa garante o ar sem precisar recalibrar o
+     --k toda vez que a faixa mudar. */
+  max-height:calc(var(--gal-faixa) * .8);
+  /* 1, e não a rampa: quem apaga o card é .gal__marca. Ver acima. */
+  opacity:1;
+  transition:none;
+}
+
+/* ==========================================================================
+   VITRINE — as quatro obras ao mesmo tempo (24/08/2026, correção 6)
+
+   O pedido foi direto: "deixar todos em uma página só, para que a pessoa fale
+   de todos sem precisar mudar de tela e deixar as imagens coloridas como são
+   reais". Isso desmonta as duas premissas do carrossel — um item por vez e a
+   cor como recompensa de quem avança.
+
+   NÃO É UM COMPONENTE NOVO. Tudo aqui é uma variação do mesmo: as derivadas
+   --gal-foco e --gal-acesa (ver "A VARIÁVEL ÚNICA") ficam cravadas em 1 para
+   todos os itens, e é só isso que acende a cor — `.gal__img--cor` já lia
+   `opacity:var(--gal-acesa)`. A fila troca de flex para grade e para de ser
+   transladada.
+
+   O motor de arrasto (js/galeria-obras.js) e o pin de rolagem
+   (js/galeria-pin.js) continuam carregados e inertes: eles escrevem
+   --gal-pos, que aqui ninguém lê. Tirar a classe devolve o carrossel.
+   ========================================================================== */
+.gal--vitrine .gal__trilho{ cursor:default; overflow:visible; }
+.gal--vitrine .gal__fila{
+  display:grid;
+  grid-template-columns:repeat(4, minmax(0,1fr));
+  gap:clamp(12px, 1.6cqw, 22px);
+  padding:0 var(--pad-conteudo);
+  transform:none; will-change:auto;
+}
+.gal--vitrine .gal__item{
+  --gal-foco: 1;
+  --gal-acesa: 1;
+  flex:initial; width:auto;
+  transform:none;
+}
+/* a preto-e-branco era a camada de baixo, revelada por quem ainda não tinha
+   passado. Sem "ainda não passou", ela não tem função — e some do documento
+   em vez de ficar por baixo consumindo decodificação de imagem. */
+.gal--vitrine .gal__img--pb{ display:none; }
+.gal--vitrine .gal__img--cor{ opacity:1; transition:none; }
+
+/* passador, contador e dica de arrasto: não há o que passar. */
+.gal--vitrine .gal__controles,
+.gal--vitrine .gal__contador,
+.gal--vitrine .gal__dica{ display:none; }
+
+/* o quadro fica um pouco mais alto: com quatro colunas fixas cada foto é mais
+   estreita, e a proporção antiga (0,8) deixava as torres cortadas na cintura. */
+.gal--vitrine .gal__quadro{ aspect-ratio:.72; }
+
+@media (max-width:1024px){
+  .gal--vitrine .gal__fila{
+    grid-template-columns:repeat(2, minmax(0,1fr));
+    padding-inline:var(--gutter);
+  }
+}
+@media (max-width:560px){
+  .gal--vitrine .gal__fila{ grid-template-columns:1fr; }
+  .gal--vitrine .gal__quadro{ aspect-ratio:1.1; }
+}

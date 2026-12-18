@@ -1,0 +1,143 @@
+/* ==========================================================================
+   Assinaturas (#assinaturas) — as três (Rivaben, Burle Marx, Shehtman) numa
+   seção só, trocando por pixel swap.
+
+   Antes eram três seções irmãs, cada uma com sua foto e seu texto. O padrão
+   VISUAL delas está mantido inteiro: mesma `.slide-media` com `.scrim-heavy`,
+   mesmo `.kicker` / `.title-hero` / `.lead-hero`, mesmo botão. O que mudou é
+   que agora só um conjunto está em cena por vez, e a passagem de um para o
+   outro é o efeito.
+
+   A MECÂNICA segue a família do resto do site: UMA variável, `--asn-i` (o
+   índice ativo, inteiro), escrita pelo JS; o resto deriva daqui em CSS por
+   comparação com o `--i` de cada bloco. Nada de estado espalhado.
+   ========================================================================== */
+
+.asn__palco{ position:absolute; inset:0; overflow:hidden; }
+
+/* Os três vídeos ficam empilhados; só o ativo é opaco. `visibility` junto da
+   opacidade tira o inativo da composição — sem ela o navegador continua
+   compondo três camadas de vídeo a cada quadro para mostrar uma. */
+.asn__v{
+  position:absolute; inset:0;
+  width:100%; height:100%; object-fit:cover; display:block;
+  opacity:0; visibility:hidden;
+}
+.asn__v[data-ativo]{ opacity:1; visibility:visible; }
+
+/* A TELA DA TRANSIÇÃO. Fica por cima dos vídeos e começa TRANSPARENTE: ela
+   nunca redesenha a cena que está saindo — só vai pintando os blocos da cena
+   que entra, por cima. É o que evita o pulo de nitidez que apareceria se a
+   cena de saída fosse copiada para o canvas e voltasse a ser <video> no fim.
+   Ver o comentário de `pinta()` em js/assinaturas.js. */
+.asn__canvas{
+  position:absolute; inset:0;
+  width:100%; height:100%; display:block;
+  opacity:0; pointer-events:none;
+}
+.asn:is([data-trocando]) .asn__canvas{ opacity:1; }
+
+/* ---------- os textos ----------
+   Os três ocupam A MESMA CÉLULA de um grid de uma célula só. Isso empilha sem
+   tirar ninguém do fluxo, e é o que faz a caixa ter a altura do MAIOR dos três
+   — não a do que está visível.
+
+   A diferença importa: os parágrafos têm comprimentos diferentes e quebram em
+   número de linhas diferente conforme a largura da tela. Com `position:
+   absolute` no inativo (a primeira tentativa), a altura passava a ser a do
+   bloco ATIVO, e a barra de passos e botão logo abaixo subia e descia a cada
+   troca — um pulo de uma linha, no exato momento em que a atenção está na
+   troca. Com grid, a caixa não se mexe. */
+.asn__textos{ display:grid; }
+.asn__texto{
+  grid-area:1 / 1;
+  opacity:0; visibility:hidden; transform:translateY(10px);
+  transition:opacity .42s var(--ease-standard), transform .42s var(--ease-standard),
+             visibility 0s .42s;
+}
+.asn__texto[data-ativo]{
+  opacity:1; visibility:visible; transform:none;
+  transition:opacity .42s var(--ease-standard) .22s,
+             transform .42s var(--ease-standard) .22s,
+             visibility 0s;
+}
+/* o atraso de .22s no bloco que ENTRA é o que faz a leitura funcionar: o
+   texto novo começa a aparecer quando o pixel swap já cobriu boa parte da
+   cena. Sem ele, os dois textos se cruzam no meio do caminho e por um
+   instante lê-se um sobre o outro. */
+
+/* ---------- a barra: passos + botão ---------- */
+.asn__barra{
+  display:flex; align-items:center; gap:clamp(18px,2.4vw,34px);
+  flex-wrap:wrap; margin-top:30px;
+}
+.asn__passos{
+  display:flex; align-items:center; gap:10px;
+  margin:0; padding:0; list-style:none;
+}
+.asn__passo{
+  width:34px; height:3px; border-radius:2px;
+  background:rgba(246,241,231,.22);
+  border:0; padding:0; cursor:pointer;
+  transition:background .3s var(--ease-standard), width .3s var(--ease-standard);
+}
+.asn__passo[data-ativo]{ background:var(--gold); width:52px; }
+.asn__passo:focus-visible{ outline:2px solid var(--gold); outline-offset:4px; }
+
+/* o palco inteiro avança, como na cena do Villa Gávea — mas o cursor só vira
+   ponteiro no desktop, porque no toque não existe hover para explicar o gesto
+   e o `pointer` num bloco de tela cheia não comunica nada */
+@media (hover:hover) and (min-width:1025px){
+  .asn{ cursor:pointer; }
+  .asn .wrap{ cursor:auto; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .asn__texto, .asn__passo{ transition:none; }
+  .asn__canvas{ display:none; }
+}
+
+/* ==========================================================================
+   O PIN E O CURSO DE ROLAGEM (23/08/2026)
+
+   Até aqui a seção era uma tela só e só andava no clique. Agora ela se comporta
+   como a Villa Gávea, a anatomia e o epicentro: prende na tela, e cada gesto de
+   rolagem troca de assinatura. No modo apresentação o pin é desligado e quem
+   troca é o passador — três paradas em vez de uma.
+
+   O motor é js/secao-passos.js, que fala com o `escreve/passo/total` de
+   js/assinaturas.js. Aqui só mora o enquadramento.
+
+   `--sp-n` é escrito pelo JS a partir da contagem real de cenas (2, porque são
+   três estados: 0, 1 e 2). O `4` do fallback é para o caso de o JS não subir.
+   ========================================================================== */
+.asn-pin{
+  position:relative;
+  min-height:100svh;
+  display:flex; align-items:flex-end;
+  /* o padding de baixo era do `.hero` na seção; ele desce para o pin junto com
+     o conteúdo, senão o texto encosta na borda de baixo enquanto está preso */
+  padding-bottom:clamp(56px,9vh,108px);
+  /* a cena é de borda a borda: o vídeo não pode transbordar pelo curso */
+  overflow:clip;
+}
+/* a seção deixa de ser o bloco de 100svh — quem tem essa altura agora é o pin.
+   Sem isto o `min-height` do `.hero` somaria uma tela ao curso. */
+#assinaturas{ min-height:0; padding-bottom:0; display:block; }
+
+@media (min-width:1025px){
+  /* --- só o modo site: o curso da rolagem ---
+     56svh por assinatura é o mesmo ritmo das outras seções presas. Menos que
+     isso e a troca acontece antes de a cena anterior ter sido lida; mais, e a
+     rolagem parece emperrada. */
+  html:not(.pmode-active) #assinaturas{
+    min-height:calc(100svh + var(--sp-n,2) * 56svh);
+  }
+  /* sticky só vale como reserva: com o ScrollSmoother de pé quem prende é o
+     ScrollTrigger (o transform do #smooth-content quebra sticky — ver
+     js/galeria-pin.js). O JS zera estas duas linhas quando assume. */
+  html:not(.pmode-active) #assinaturas .asn-pin{
+    position:sticky; top:0;
+  }
+}
+

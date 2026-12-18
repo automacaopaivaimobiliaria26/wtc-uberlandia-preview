@@ -1,0 +1,1797 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<base href="./">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WTC Uberlândia · Paiva Negócios Imobiliários</title>
+<meta name="description" content="Conheça o WTC Uberlândia. Informações e atendimento com Paiva Negócios Imobiliários.">
+<!-- ============================================================ MODO BOOST
+     A apresentação tem DUAS leituras do mesmo código:
+
+       wtc…/            -> a versão genérica
+       wtc…/?boost=1    -> a versão desta reunião: marca Boost, o vídeo de
+                           Uberlândia e o mapa de mobilidade da Zona Sul
+
+     O pedido do roteiro foi literal: "depois quero a apresentação sem estas
+     partes e marca Boost". Um interruptor, e não dois arquivos — dois arquivos
+     divergem no primeiro dia em que alguém corrigir uma vírgula em só um deles.
+
+     ESTE SCRIPT É INLINE E FICA NO <head> DE PROPÓSITO. Se ele viesse depois,
+     em `./js/`, o navegador pintaria um quadro com a marca Boost visível antes de
+     escondê-la — e o quadro que vaza é justamente o que não pode vazar. Aqui
+     ele roda antes do primeiro pixel, e o CSS que esconde `[data-boost]` já
+     nasce valendo.
+
+     O PADRÃO É O SEGURO: sem parâmetro nenhum, é a versão genérica. Um erro de
+     digitação no link devolve a apresentação limpa, nunca a de cliente. -->
+<script>
+  (function(){
+    var p = new URLSearchParams(location.search).get('boost');
+    if (p !== null && p !== '0' && p !== 'false') {
+      document.documentElement.setAttribute('data-boost','');
+    }
+  })();
+</script>
+<link rel="stylesheet" href="./css/tokens.css?v=20261112a">
+<link rel="stylesheet" href="./css/site.css?v=20261112a">
+<link rel="stylesheet" href="./css/marcas.css?v=20261112a">
+<link rel="stylesheet" href="./css/texto-motion.css?v=20261112a">
+<link rel="stylesheet" href="./css/formas-cena.css?v=20261112a">
+<link rel="stylesheet" href="./css/presentation-mode.css?v=20261112a">
+<link rel="stylesheet" href="./css/galeria-obras.css?v=20261112a">
+<link rel="stylesheet" href="./css/mapa-mundo.css?v=20261112a">
+<link rel="stylesheet" href="./css/villa-gavea.css?v=20261112a">
+<link rel="stylesheet" href="./css/anatomia.css?v=20261112a">
+  <link rel="stylesheet" href="./css/epicentro-card.css?v=20261112a">
+<link rel="stylesheet" href="./css/triple-a.css?v=20261112a">
+<link rel="stylesheet" href="./css/nomes-de-peso.css?v=20261112a">
+<link rel="stylesheet" href="./css/plantas.css?v=20261112a">
+<link rel="stylesheet" href="./css/bento.css?v=20261112a">
+<link rel="stylesheet" href="./css/cena-passos.css?v=20261112a">
+<link rel="stylesheet" href="./css/legado.css?v=20261112a">
+<link rel="stylesheet" href="./css/encerramento.css?v=20261112a">
+<link rel="stylesheet" href="./css/hub-wtc.css?v=20261112a">
+<link rel="stylesheet" href="./css/assinaturas.css?v=20261112a">
+<link rel="stylesheet" href="./css/trajetoria.css?v=20261112a">
+<link rel="stylesheet" href="./css/filme.css?v=20261112a">
+<link rel="stylesheet" href="./css/cartao-filme.css?v=20261112a">
+<link rel="stylesheet" href="./css/preloader.css?v=20261112a">
+<link rel="stylesheet" href="./css/rotas.css?v=20261112a">
+<link rel="stylesheet" href="./css/matriz.css?v=20261112a">
+<!-- por último: a regra dos 44px de toque precisa ganhar os empates de
+     especificidade com a folha de cada componente. Ver o cabeçalho do arquivo. -->
+<link rel="stylesheet" href="./css/toque.css?v=20261112a">
+
+<style>
+  .paiva-contact .card-glass { width:min(320px, calc(100vw - 48px)); max-width:none; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:clamp(20px,3vw,36px); }
+  .paiva-eyebrow { margin:0; text-transform:uppercase; letter-spacing:.18em; font-size:.72rem; font-weight:700; opacity:.82; }
+  .paiva-phone { color:inherit; text-decoration:none; font-size:clamp(1.55rem,3vw,2.25rem); line-height:1.1; font-weight:700; letter-spacing:.01em; white-space:nowrap; }
+  .paiva-whatsapp { width:100%; text-align:center; }
+  .paiva-site { color:inherit; font-size:.82rem; overflow-wrap:anywhere; text-underline-offset:3px; }
+  .paiva-footer-name { display:inline-block; font-weight:700; letter-spacing:.01em; font-size:1rem; color:#111; }
+  @media (max-width:600px) { .paiva-contact .card-glass { gap:11px; } .paiva-phone { font-size:1.55rem; } }
+</style>
+
+</head>
+<body>
+
+<!-- ============================================================ PRÉ-CARREGADOR
+     A pilha de lâminas com contador. Fica AQUI, no primeiro nó do body, porque
+     precisa estar pintado no primeiro quadro — injetado por script haveria uma
+     fração de segundo com o deck cru na tela, que é justamente o que ele existe
+     para não deixar ver.
+
+     A MARCA É A NEGATIVA (`logo-wtc.svg`) porque o fundo é `--grafite`: é o
+     mesmo arquivo que a navbar usa nas lâminas de mídia, então o navegador o
+     tem em cache quando a abertura chega. `fetchpriority="high"` porque ela é a
+     única imagem que precisa estar decodificada no primeiro quadro — sem isso o
+     pré-carregador começa com um retângulo cinza vazio.
+
+     `role="status"` e não `role="progressbar"`: o valor útil para quem usa
+     leitor de tela é "carregando / pronto", não 63%. Um progressbar anunciaria
+     cada mudança de número.
+
+     Estilo em ./css/preloader.css, motor em ./js/preloader.js. -->
+<div class="pre" id="pre" role="status" aria-label="Carregando a apresentação">
+  <img class="pre__marca" src="./assets/img/logo-wtc.svg" alt="" aria-hidden="true"
+       width="328" height="46" fetchpriority="high">
+  <p class="pre__conta" aria-hidden="true"><span id="pre-num">0</span><i>%</i></p>
+  <div class="pre__trilho" aria-hidden="true"><i class="pre__fio" id="pre-fio"></i></div>
+</div>
+<div class="bg-fixed"></div>
+
+<!-- ============================================================ NAV -->
+<!-- Padrão do header: só a logo + o botão de modo apresentação (injetado por
+     ./js/presentation-mode.js). Nenhum outro CTA fica aqui — mesmo padrão do
+     projeto de referência, onde o CTA de header também foi removido. -->
+<!-- AS DUAS LOGOMARCAS VIVEM AQUI, e o tom do cromo decide qual aparece
+     (./css/site.css, bloco "TOM DO CROMO"). A do WTC é negativa por natureza —
+     18 dos seus fills são brancos — então sobre papel ela precisa da versão
+     positiva. Como a navbar é `fixed` e atravessa seções de papel, grafite e
+     mídia, trocar o `src` no meio da rolagem daria um pisca de carregamento;
+     com as duas no DOM a troca é só opacidade. Peso: são o MESMO arquivo com
+     18 fills diferentes, e o navegador baixa 43 KB duas vezes uma vez só. -->
+<header class="site-nav">
+  <a href="#hero" class="logo-par">
+    <img class="logo logo--positiva" src="./assets/img/logo-wtc-positiva.svg" alt="World Trade Center Uberlândia" width="328" height="46">
+    <img class="logo logo--negativa" src="./assets/img/logo-wtc.svg" alt="" aria-hidden="true" width="328" height="46">
+  </a>
+  <div class="nav-actions">
+    <!-- A ASSINATURA DE QUEM APRESENTA (25/08/2026, pedido do dono).
+
+         Ela ocupa o LUGAR do botão de modo apresentação, e só existe enquanto o
+         modo está ligado: ao vivo aquele canto não tem mais função de controle
+         (o botão sai, o passador assume), e o que ele passa a valer é crédito —
+         "World Trade Center Uberlândia, apresentado pela Inconew".
+
+         DUAS ARTES, como a logomarca do WTC ao lado: a positiva para as lâminas
+         de papel e a negativa para as de mídia, grafite e laranja. Quem troca é
+         `data-tom-cromo`, o mesmo atributo que já decide o véu da barra — e
+         nunca um `filter`, que numa marca de terceiro é alteração e não
+         adaptação.
+
+         `aria-hidden` no conjunto: os dois arquivos vivem no DOM o tempo todo e
+         só a opacidade muda, então sem isto o leitor de tela anunciaria a
+         Inconew também no modo site, onde ela não está na tela. A construtora
+         tem seção própria no deck, com nome em texto. -->
+    <span class="nav-marca" aria-hidden="true">
+      <img class="nav-marca__i nav-marca--positiva" src="./assets/img/marcas/inconew-preto.png"
+           alt="" width="1200" height="320" loading="lazy" decoding="async">
+      <img class="nav-marca__i nav-marca--negativa" src="./assets/img/marcas/inconew-branco.png"
+           alt="" width="1200" height="321" loading="lazy" decoding="async">
+    </span>
+  </div>
+</header>
+
+<!-- ============================================================ DOT NAV (scroll normal) -->
+<nav class="dotnav" id="dotnav" aria-hidden="true">
+  <a href="#hero" data-nome="Boas-vindas"></a>
+  <a href="#inconew" data-nome="Inconew Construtora"></a>
+  <a href="#empreendimentos" data-nome="Portfólio"></a>
+  <a href="#presenca-global" data-nome="Presença global"></a>
+  <a href="#villa-gavea" data-nome="Villa Gávea"></a>
+  <a href="#ecossistema" data-nome="Ecossistema"></a>
+  <a href="#anatomia" data-nome="Anatomia"></a>
+  <a href="#epicentro" data-nome="Epicentro"></a>
+  <a href="#esferas" data-nome="Esferas"></a>
+  <a href="#leed" data-nome="LEED"></a>
+  <a href="#matriz-efeito" data-nome="Matriz do efeito"></a>
+  <a href="#nomes-de-peso" data-nome="Nomes de peso"></a>
+  <a href="#assinaturas" data-nome="Assinaturas"></a>
+  <a href="#plantas" data-nome="Plantas e ficha técnica"></a>
+  <a href="#heliponto" data-nome="Heliponto"></a>
+  <a href="#rooftop" data-nome="Rooftop"></a>
+  <a href="#legado" data-nome="Legado"></a>
+  <a href="#comercial" data-nome="Comercial"></a>
+  <a href="#obrigada" data-nome="Obrigada"></a>
+</nav>
+
+<!-- ScrollSmoother precisa deste wrapper: tudo que rola mora dentro de
+     #smooth-content. Nav e dot-nav (position:fixed) ficam FORA de propósito —
+     dentro, o fixed passaria a medir o ancestral transformado em vez da tela. -->
+<div id="smooth-wrapper"><div id="smooth-content">
+<main>
+
+<!-- ============================================================ 0. HERO -->
+<section id="hero" class="slide hero" data-label="Boas-vindas" data-tom="midia">
+  <!-- formas de cena: overlay decorativo, uma linha por seção.
+       Estilo em ./css/formas-cena.css, motor em ./js/formas-cena.js. -->
+  <div class="fmz" data-set="hero"></div>
+  <!-- SEM .slide-media aqui. A foto de fundo saiu: com o vídeo, eram duas
+       imagens da mesma torre uma sobre a outra, e a cortina .scrim-blackout
+       (quase 98% preta) só existia para domar a foto. O fundo agora é o --bg
+       da página, e quem ocupa a tela é o vídeo. As outras seções continuam
+       usando .slide-media normalmente — o primitivo não mudou.
+
+       -->
+
+  <!-- Vídeo da revelação da torre. Quem protege o texto aqui é a própria
+       máscara do vídeo, que é transparente onde o texto mora (à esquerda) e
+       cheia à direita.
+       aria-hidden: é fundo, não conteúdo — quem lê por leitor de tela não perde
+       nada, o título diz o mesmo. -->
+  <div class="hero-video" aria-hidden="true">
+    <!-- Duas camadas, e a divisão importa: .hero-video é a MÁSCARA e tem
+         exatamente o tamanho do hero; .hero-video__quadro é o VÍDEO e é quem
+         se move e se redimensiona.
+
+         Estavam juntos antes, e isso obrigava a escrever a rampa em % da
+         caixa do vídeo — coordenada que muda de significado toda vez que o
+         tamanho muda. Separados, a rampa é escrita em px do hero, que é a
+         mesma régua em que o texto é medido. -->
+    <div class="hero-video__quadro">
+      <video id="heroReveal" muted playsinline preload="auto"
+             poster="./assets/video/wtc-reveal-poster.jpg" width="1440" height="810">
+        <source src="./assets/video/wtc-reveal.mp4" type="video/mp4">
+      </video>
+    </div>
+  </div>
+  <!-- A ABERTURA VIROU TELA DE BOAS-VINDAS (24/08/2026, correção 2 do roteiro).
+       Saiu o lead "O primeiro World Trade Center do interior..." e entrou o
+       "Bem-vindos." em corpo de display — a fala de abertura é do apresentador,
+       não da página; o que a tela precisa fazer é receber.
+
+       AS DUAS MARCAS ASSINAVAM (25/08/2026) e desde 30/09/2026 assina só a
+       Inconew — ver a nota junto das marcas, abaixo. A Boost era `data-boost`,
+       visível só com `?boost=1`, e depois passou a assinar sempre. O gate CONTINUA de pé nas outras duas peças da
+       versão de cliente — o filme de Uberlândia e o mapa da Zona Sul —, que é
+       onde ele carrega conteúdo, e não só uma assinatura.
+
+       Elas ficam sobre o vídeo, que é escuro do lado esquerdo por construção
+       da máscara — por isso a versão BRANCA da Inconew, e não a preta.
+
+       E O CRÉDITO SAIU DE CIMA: o selo "Inconew Construtora apresenta" dizia
+       em texto o que as marcas dizem em marca, no mesmo enquadramento. Com ele
+       fora, a saudação abre a tela e a assinatura fecha — que é a ordem de
+       leitura de um folder. -->
+  <div class="wrap">
+    <p class="hero__saudacao inview">Bem-vindos.</p>
+    <h1 class="title-display inview" style="margin-top:clamp(18px,3.4vh,44px);max-width:16ch;">Mais que um marco urbano, <span class="hl">uma fronteira global.</span></h1>
+
+    <!-- A BOOST SAIU (30/09/2026, pedido do dono): a abertura assina só com a
+         Inconew. O fio entre as duas marcas saiu junto — sem par, ele é um
+         traço solto. -->
+    <div class="hero__marcas inview">
+      <img class="hero__marca" src="./assets/img/marcas/inconew-branco.png"
+           alt="Inconew Construtora" width="1200" height="321">
+    </div>
+
+    <!-- O FILME DE UBERLÂNDIA VIROU OFERTA, E NÃO SEÇÃO (25/08/2026).
+         Ver o cabeçalho de ./css/cartao-filme.css para o porquê — em resumo: a
+         seção #filme-uberlandia não existia no modo apresentação (nunca foi
+         registrada em presentation-mode.js), e um filme de 3min40 como seção
+         obriga a passar por ele. Aqui ele é um convite no canto: o passador
+         abre, toca, e fecha quando acabar.
+
+         SEM `data-boost` (25/08/2026). Ele nasceu preso ao modo da reunião e
+         o dono foi ver na URL genérica: não aparecia. O filme é sobre a
+         CIDADE, não sobre um parceiro — não é conteúdo de cliente como o mapa
+         da Zona Sul. Voltar a prendê-lo é devolver o atributo aqui e no
+         palco, no fim do documento.
+         Fica DENTRO do .wrap de propósito: é o `right:0` da coluna de
+         conteúdo que alinha o cartão com o título e as marcas. -->
+    <div class="cartao-filme">
+      <!-- o anel de luz correndo pela borda. Elemento próprio e não pseudo:
+           a técnica precisa de um QUADRADO GIRANDO dentro de uma máscara, e um
+           pseudo-elemento não tem filho para girar. Estilo em
+           ./css/cartao-filme.css, no bloco "O ANEL DE LUZ". -->
+      <span class="cartao-filme__aro" aria-hidden="true"></span>
+      <button class="cartao-filme__abre" type="button"
+              aria-label="Abrir o vídeo sobre Uberlândia"
+              aria-expanded="false" aria-controls="palco-uberlandia">
+        <span class="cartao-filme__quadro">
+          <img src="./assets/video/uberlandia-poster.jpg" alt=""
+               width="1024" height="576" loading="lazy" decoding="async">
+          <span class="cartao-filme__play">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+          </span>
+        </span>
+        <!-- "Vídeo Uberlândia" (25/08/2026, pedido do dono).
+
+             Passou por três nomes, e o caminho explica o destino. Era "Assista
+             ao filme sobre Uberlândia" — descrevia o assunto e mandava a
+             pessoa agir. Virou "Vídeo institucional", que nomeia a PEÇA, que é
+             como quem apresenta chama isto na frente do cliente.
+
+             E aí ficou AMBÍGUO, porque o deck tem DOIS institucionais: este,
+             que é a cidade, e a seção 9 (`#filme-wtc`), rotulada "Filme
+             institucional", que é a 2ª fase do WTC. Dois cartões com o mesmo
+             nome numa apresentação de 22 lâminas é o tipo de coisa que só
+             atrapalha ao vivo, na hora de dizer "abre o institucional".
+
+             "Vídeo Uberlândia" resolve: o formato distingue do outro (vídeo
+             contra filme) e o assunto distingue de tudo. O botão continua com
+             nome próprio para o leitor de tela. -->
+        <span class="cartao-filme__rotulo">Vídeo Uberlândia</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== 0b. ROTAS ESTRATÉGICAS
+     O componente veio pronto de components/rotas_interativo/. Ele é uma foto
+     de satélite em cinza sobre a qual três rotas acendem uma por gesto — e
+     cada rota é um CORREDOR DE COR RECUPERADA da própria foto, não um traço
+     desenhado por cima. Folha em ./css/rotas.css, motor em ./js/rotas.js.
+
+     SEM h2 NA SEÇÃO, de propósito. O componente TEM título próprio, e ele é o
+     passo 0 da sequência: a capa. O PROMPT do componente manda escolher um dos
+     dois — ou a seção tem o h2 e a peça perde a capa, ou a peça mantém a capa e
+     a seção não tem título. Tirar a capa mudaria a contagem de passos e o
+     passador junto; manter as duas empilharia dois títulos na mesma tela.
+
+     A SEÇÃO TRAVA ENQUANTO AS ROTAS PASSAM — pedido do dono. Quem prende é
+     ./js/secao-passos.js, o mesmo motor da anatomia e do ecossistema, e não o
+     captador de roda que o componente trazia: este site roda ScrollSmoother, e
+     dois donos do gesto de rolagem não negociam (ver o cabeçalho de
+     ./js/rotas.js). -->
+<!-- RETIRADA em 12/11/2026 a pedido do cliente ("Retirar essa tela da
+     apresentação"). Ver `[data-retirado]` em ./css/site.css. -->
+<section id="rotas" class="slide section" data-tom="grafite" data-retirado
+         data-label="Rotas estratégicas">
+  <div class="rot-pin">
+    <!-- data-mask="off" É DECISÃO, E NÃO FALHA DO TESTE (25/08/2026).
+
+         O componente escolhe sozinho entre dois modos e cai para "off" quando
+         a máscara não funciona no navegador. Aqui ele está fixo, e por outro
+         motivo: a base nova que o dono mandou JÁ VEM EM CINZA — saturação
+         máxima de 2 em 255, medida no arquivo. O modo máscara existe para
+         revelar a cor original da foto dentro do corredor da rota; sem cor na
+         foto, ele revelaria cinza sobre cinza.
+
+         Em "off" as rotas são traços nas cores dos tokens sobre o mapa cinza,
+         que é exatamente o que `mapa-rotas linhas.png` mostra — a referência
+         que veio junto. Os traçados são os mesmos e estão no mesmo viewBox. -->
+    <div class="rot" id="rot" data-mask="off" tabindex="0" aria-roledescription="apresentação"
+         aria-labelledby="rot-titulo">
+      <div class="rot__mapa" id="rot-mapa" aria-hidden="true"></div>
+      <div class="rot__veu" aria-hidden="true"></div>
+
+      <div class="rot__cabeca">
+        <p class="rot__eyebrow" id="rot-eyebrow"></p>
+        <h2 class="rot__titulo" id="rot-titulo"></h2>
+        <div class="rot__chamada" aria-hidden="true">
+          <p id="rot-sub"></p>
+          <span class="rot__convite"><i></i>Toque para percorrer</span>
+        </div>
+      </div>
+
+      <div class="rot__legenda" id="rot-legenda" aria-live="polite"></div>
+
+      <div class="rot__nav">
+        <div class="rot__pista" id="rot-pista" role="slider" tabindex="0"
+             aria-label="Passar entre as rotas" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0">
+          <span class="rot__trilho" aria-hidden="true"></span>
+          <span class="rot__cheio" aria-hidden="true"></span>
+          <span class="rot__thumb" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================== 0c. MOBILIDADE ZONA SUL
+     SÓ NO MODO BOOST (correção 3): "E depois inserir essa imagem com o mapa da
+     zona sul?" É uma prancha do Google Earth com legenda própria — entra
+     inteira, sem recorte, porque o traçado viário é o conteúdo. -->
+<section id="mobilidade-zona-sul" class="slide section prancha" data-boost
+         data-label="Mobilidade Zona Sul" aria-labelledby="mzs-titulo">
+  <div class="wrap">
+    <div class="shead">
+      <p class="kicker inview">Mobilidade urbana</p>
+      <h2 class="title-section inview" id="mzs-titulo">O eixo viário que <span class="hl">chega até aqui.</span></h2>
+    </div>
+  </div>
+  <figure class="prancha__quadro inview">
+    <img src="./assets/img/mobilidade-zona-sul.webp" width="2400" height="1350"
+         alt="Mapa da Zona Sul de Uberlândia com as obras viárias existentes, em andamento e a realizar"
+         loading="lazy" decoding="async">
+  </figure>
+</section>
+
+<!-- ============================================================ 1. INCONEW -->
+<section id="inconew" class="slide section" data-label="Inconew Construtora">
+  <!-- formas de cena: overlay decorativo, uma linha por seção.
+       Estilo em ./css/formas-cena.css, motor em ./js/formas-cena.js. -->
+  <div class="fmz" data-set="apoio"></div>
+  <!-- O KICKER "QUEM CONSTRÓI" SAIU (correção 3 do roteiro) e no lugar dele
+       entrou a marca da Inconew, à direita do bloco de texto: quem constrói
+       passa a ser dito pela assinatura, que é como o folder impresso faz.
+       O texto complementar é o do cliente, palavra por palavra. -->
+  <div class="wrap">
+    <div class="shead shead--assinado">
+      <div>
+        <h2 class="title-section inview">Uma trajetória construída em <span class="hl">escala e solidez.</span></h2>
+        <p class="lead inview">A Inconew Construtora atua de forma abrangente e estratégica em diversos segmentos dos mercados de construção civil e imobiliário e chega ao WTC Uberlândia com quase uma década de mercado. Diversificada geograficamente, oferece soluções completas que alinham qualidade, equipe de alta expertise e compromisso com a excelência.</p>
+      </div>
+    </div>
+    <!-- A HISTÓRIA. O roteiro pede, no slide 2: "Dados + história + produtos até
+         chegar WTC Uberlândia". Aqui os dados SÃO a história: os quatro números
+         viraram os quatro marcos da linha do tempo, em vez de ficarem numa grade
+         de cards separada.
+
+         SEM FOTO, de propósito: as fotos dos empreendimentos já são a seção
+         seguinte (#empreendimentos, a galeria de obras). Repeti-las aqui seria a
+         mesma imagem duas vezes em telas seguidas. Por isso nenhum .jphoto —
+         e as classes .jp1..jp5 do CSS ficam ociosas.
+
+         Os `data-count-to` seguem valendo: o contador de ./js/site.js observa o
+         atributo onde ele estiver, então o número sobe quando o marco entra em
+         vista, como fazia no card.
+
+         O lado alterna .jl / .jr. Estilo em ./css/trajetoria.css, motor em
+         ./js/trajetoria.js. -->
+    <div class="jwrap">
+      <svg class="jsvg" aria-hidden="true"><path class="jtrackp"/><path class="jfillp" pathLength="1"/></svg><div class="jspark"></div>
+
+      <!-- A ASSINATURA MORA AQUI, E NÃO NO CABEÇALHO (25/08/2026).
+
+           O dono posicionou a marca com a ferramenta `?marca` e mandou os
+           números: 84px de altura, deslocada -186 / +213 a partir do canto do
+           cabeçalho. Medindo onde isso cai, o lugar tem nome: é a COLUNA
+           DIREITA DO PRIMEIRO MARCO da trilha — o primeiro item é `.jl`, então
+           o lado direito ali está vazio, e a marca ocupa exatamente esse vão.
+
+           Por isso ela saiu do grid do `.shead` e entrou no `.jwrap`. Um
+           `translate` de 213px é a foto de UMA largura: em 1024 ou em 2560 a
+           marca cairia noutro lugar da página, porque a trilha se move e o
+           deslocamento não. Ancorada na trilha, ela acompanha.
+
+           Posição e tamanho em ./css/site.css, no bloco .shead__marca. -->
+      <img class="shead__marca inview" src="./assets/img/marcas/inconew-preto.png"
+           alt="Inconew Construtora" width="1200" height="320" loading="lazy" decoding="async">
+      <ol class="jitems">
+
+        <li class="jitem jl"><span class="jdot"></span><div class="jcard">
+          <span class="jyear"><span data-count-to="9" data-count-suffix=" anos">0</span></span>
+          <span class="jname">De mercado consolidado</span>
+          <span class="jdesc">Quase uma década de execução em incorporação, construção e Built-to-suit.</span>
+        </div></li>
+
+        <li class="jitem jr"><span class="jdot"></span><div class="jcard">
+          <span class="jyear">R$ <span data-count-to="4" data-count-suffix=" bi">0</span></span>
+          <span class="jname">Em empreendimentos contratados</span>
+          <span class="jdesc">O volume que comprova a capacidade de execução em escala.</span>
+        </div></li>
+
+        <li class="jitem jl"><span class="jdot"></span><div class="jcard">
+          <span class="jyear"><span data-count-to="11">0</span></span>
+          <span class="jname">Obras em andamento</span>
+          <span class="jdesc">Incorporação e construção, tocadas ao mesmo tempo.</span>
+        </div></li>
+
+        <li class="jitem jr"><span class="jdot"></span><div class="jcard">
+          <span class="jyear"><span data-count-to="4">0</span></span>
+          <span class="jname">Obras entregues</span>
+          <span class="jdesc">Incorporação e loteamento: a régua que agora sobe para a escala corporativa vertical.</span>
+        </div></li>
+
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 2. EMPREENDIMENTOS -->
+<section id="empreendimentos" class="slide section" data-label="Portfólio Inconew">
+  <!-- .emp__pin — o que fica TRAVADO na tela enquanto a rolagem passa as obras.
+       Envolve o cabeçalho E a galeria de propósito: o texto explica o que se
+       está vendo, e vê-lo sair enquanto as obras desfilam deixaria o carrossel
+       sem legenda. É o mesmo desenho da seção Ecossistema da referência, onde
+       a seção inteira é pinada.
+
+       Div sem estilo próprio fora do bloco de pin em ./css/galeria-obras.css:
+       ela não interfere no `container-type:inline-size` da .gal (o cqw dos
+       filhos continua resolvendo contra a .gal, que é o container mais
+       próximo) nem no fluxo, que segue sendo bloco de largura total.
+
+       Motor em ./js/galeria-pin.js. Sem ele — ou no celular, ou em modo
+       apresentação — este div é um invólucro inerte. -->
+  <div class="emp__pin">
+  <!-- Saíram o kicker "Portfólio Inconew" e o lead "Antes do WTC, a régua…"
+       (correções 5 e 7 do roteiro). O título sozinho já diz as duas coisas, e
+       a seção passou a mostrar as quatro obras ao mesmo tempo — o que sobrar
+       de texto compete com elas. -->
+  <div class="wrap">
+    <div class="shead">
+      <h2 class="title-section inview">Um portfólio que já transforma <span class="hl">Uberlândia.</span></h2>
+    </div>
+  </div>
+
+  <!-- Galeria de Obras: componente de components/GaleriaObras. Substituiu a
+       pagina do deck (ppt-05-obras-andamento.jpg) E os quatro card-feature que
+       vinham abaixo dela — os tres traziam a MESMA informacao (nome da obra +
+       data de entrega), agora uma vez so e com a foto em tamanho de leitura.
+       Estilo em ./css/galeria-obras.css, motor em ./js/galeria-obras.js.
+
+       FICA FORA DO .wrap DE PROPOSITO: componente ocupa a largura da TELA,
+       borda a borda, nao a caixa de conteudo. Os textos da secao (kicker,
+       titulo e lead) continuam dentro do .wrap, na margem normal — e o
+       cabecalho da galeria pousa na mesma margem via --pad-conteudo. -->
+  <!-- VITRINE, E NÃO CARROSSEL (correção 6 do roteiro): "deixar todos em uma
+       página só, para que a pessoa fale de todos sem precisar mudar de tela e
+       deixar as imagens coloridas como são reais".
+
+       `gal--vitrine` é uma variação do MESMO componente, não um componente
+       novo: o CSS fixa --gal-foco e --gal-acesa em 1 para todos (é o que
+       acende a cor, ver o bloco da variável única) e troca a fila de flex por
+       grade. O motor de arrasto e o pin de rolagem continuam no arquivo,
+       desligados por este seletor — se um dia a seção voltar a ser percorrida,
+       basta tirar a classe. -->
+  <section class="gal gal--vitrine" id="gal" aria-label="Obras em andamento">
+    <div class="gal__luz" aria-hidden="true"></div>
+
+    <div class="gal__topo">
+      <div>
+        <p class="gal__kicker">Inconew Construtora</p>
+        <h3 class="gal__titulo" id="gal-titulo">Obras em andamento</h3>
+      </div>
+      <p class="gal__contador" aria-live="polite">
+        <span class="gal__num" id="gal-num">01</span>
+        <span class="gal__den">/ <span id="gal-den">04</span></span>
+      </p>
+    </div>
+
+    <div class="gal__trilho" id="gal-trilho" tabindex="0"
+         role="group" aria-roledescription="galeria"
+         aria-label="Obras em andamento. Use as setas do teclado para passar.">
+      <ul class="gal__fila" id="gal-fila"></ul>
+    </div>
+
+    <div class="gal__controles">
+      <button class="gal__seta" id="gal-ant" type="button" aria-label="Obra anterior">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="gal__seta" id="gal-prox" type="button" aria-label="Próxima obra">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <p class="gal__dica" aria-hidden="true">Arraste ou use as setas</p>
+    </div>
+  </section>
+  </div><!-- /.emp__pin -->
+</section>
+
+<!-- ============================================================ 3. PRESENÇA GLOBAL -->
+<section id="presenca-global" class="slide section" data-label="Presença local, negócios globais">
+
+  <!-- Mapa Presença Global: componente de components/Mapa Mundo. Substituiu a
+       página do deck (inv-04-presenca-local.jpg), os dois selos e a legenda —
+       os três números que eles traziam (1946, +300 localidades, top 12 do
+       Brasil) são exatamente os três cards do componente.
+       Estilo em ./css/mapa-mundo.css, motor em ./js/mapa-mundo.js.
+
+       FORA DO .wrap: componente ocupa a largura da tela (regra do DESIGN.md).
+       O <h2> próprio dele foi removido — repetia o título da seção acima. -->
+  <section class="wtc" id="wtc" aria-label="Presença local, negócios globais">
+    <div class="wtc__pin">
+    <!-- FORMAS DE CENA — DENTRO DO PIN, e é aqui que ela tem de estar.
+
+         Estava como filha da <section>, e a seção é o CURSO DA ROLAGEM: (n+1) × 74svh.
+         O overlay é `inset:0`, então a caixa dele era o curso inteiro — mas a
+         cena fica presa e varre esse curso de ponta a ponta. As formas pousavam
+         no espaço que estava livre NO INSTANTE DA MEDIÇÃO, e a cena passava por
+         cima delas depois. Ver ./css/formas-cena.css.
+
+         Estilo em ./css/formas-cena.css, motor em ./js/formas-cena.js. -->
+    <div class="fmz" data-set="apoio"></div>
+
+      <!-- O CABEÇALHO ENTROU NO PIN (25/08/2026).
+
+           Ele morava no `.wrap` da seção, ACIMA do `.wtc` — e como o pin é
+           `sticky`, o texto subia e sumia atrás da navbar enquanto o mapa
+           ficava preso. O dono: "ajuste para que fique visível numa seção só,
+           suba mais o mapa".
+
+           Dentro do pin, cabeçalho e mapa são duas linhas do mesmo grid
+           centrado: nada sobe, nada some, e a seção passa a medir exatamente
+           uma tela. É o mesmo desenho do portfólio e da anatomia. -->
+      <div class="wrap wtc__cabeca-secao">
+        <div class="shead">
+          <h2 class="title-section inview">Presença local, <span class="hl">negócios globais.</span></h2>
+          <p class="lead inview">A marca World Trade Center nasce de uma ideia que atravessou o século e chegou até Uberlândia.</p>
+        </div>
+      </div>
+
+      <div class="wtc__cena">
+        <div class="wtc__luzfundo" aria-hidden="true"></div>
+
+        <div class="wtc__mapa">
+          <svg class="wtc__svg" id="wtc-svg" viewBox="0 0 1000 503"
+               preserveAspectRatio="xMidYMid meet" role="img"
+               aria-label="Mapa-múndi com as localidades da rede.">
+            <defs>
+              <radialGradient id="wtc-halo">
+                <stop offset="0"   stop-color="var(--wtc-acc)" stop-opacity=".55"/>
+                <stop offset=".45" stop-color="var(--wtc-acc)" stop-opacity=".16"/>
+                <stop offset="1"   stop-color="var(--wtc-acc)" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <path class="wtc__terra" id="wtc-terra" d=""/>
+            <g id="wtc-halos" aria-hidden="true"></g>
+            <g id="wtc-luzes" aria-hidden="true"></g>
+            <!-- A REDE SAINDO DE NOVA YORK (25/08/2026). Preenchida por
+                 ./js/mapa-mundo.js; ver o bloco "A REDE" lá. Fica ANTES dos
+                 fios dos cards porque desenha por baixo deles. -->
+            <g id="wtc-rede"  aria-hidden="true"></g>
+            <g id="wtc-fios"  aria-hidden="true"></g>
+            <g id="wtc-ancoras"></g>
+          </svg>
+        </div>
+
+        <!-- OS DOIS MARCOS SUBIRAM PARA CIMA DO MAPA (25/08/2026).
+
+             Eles moravam no `.wrap`, entre o lead e o mapa, e empurravam a
+             figura para baixo — a seção precisava de duas telas para mostrar
+             um título, dois parágrafos e um mapa. O dono pediu os cards sobre
+             a figura e mais estreitos.
+
+             AQUI DENTRO E NÃO NO `.wrap` porque é a `.wtc__cena` que carrega a
+             proporção do mapa (1000/503): ancorados nela, os cards ficam no
+             MESMO ponto da figura em qualquer largura de tela. Ancorados na
+             seção, eles derivariam sobre os continentes conforme o mapa
+             mudasse de tamanho.
+
+             Entram DEPOIS do `.wtc__mapa` de propósito: a ordem do documento é
+             o desempate quando o z-index empata, e card sobre mapa é a leitura
+             pedida.
+
+             OS DOIS ENTRAM JUNTOS (correção 9 do roteiro). Eram revelados um
+             por rolagem — `data-tempo` era lido por ./js/secao-passos.js, que
+             punha um gatilho por card. Os atributos saíram; sem eles o motor
+             não enxerga os cards e o `inview` do grid entrega os dois de uma
+             vez, que é como a seção já se comportava sem JS. -->
+        <div class="grid-2 wtc-tempo inview">
+          <div class="card">
+            <span class="eyebrow-num">1939</span>
+            <p class="body-sm">Nasce o conceito World Trade Center durante a Feira Mundial de Nova York, em Queens (NY), onde o local do evento recebeu esse nome pela primeira vez.</p>
+          </div>
+          <div class="card">
+            <span class="eyebrow-num">1959</span>
+            <p class="body-sm">David Rockefeller idealiza a construção de um edifício permanente em Nova York que se tornaria o ponto de encontro do comércio internacional.</p>
+          </div>
+        </div>
+
+        <!-- OS TRÊS CARTÕES SAÍRAM (correção 10 do roteiro: "podemos excluir
+             essa parte"). Eram "Desde 1946", "300 localidades" e "Uberlândia",
+             revelados um por rolagem sobre o mapa, mais o botão "Conheça a
+             sede". O que fica é o mapa com as localidades acesas — a figura
+             que a seção precisa mostrar — e os dois marcos históricos, que
+             desde 25/08/2026 flutuam sobre ele (bloco logo acima).
+
+             Os contêineres continuam no DOM e VAZIOS de propósito:
+             ./js/mapa-mundo.js escreve neles e sairia com erro se sumissem. O
+             array de cartões foi esvaziado lá, que é o lugar onde esse
+             conteúdo de fato vive. -->
+        <div class="wtc__cards" id="wtc-cards"></div>
+        <ol class="wtc__passos" id="wtc-passos" aria-hidden="true"></ol>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============================================================ 4. VILLA GÁVEA -->
+<!-- data-tom="midia" ENTROU EM 25/08/2026, e faltava desde a virada para o
+     papel. A seção é vídeo de borda a borda — a definição do tom de mídia —,
+     mas ficou de fora porque o cabeçalho dela era tinta de papel sobre uma
+     placa branca. Com a placa fora, três coisas se consertam de uma vez: a
+     faixa acima e abaixo do vídeo deixa de ser branca e passa a ser o grafite
+     da casa, o cabeçalho vira marfim, e os NOMES DOS CARDS param de ser
+     #333333 sobre vidro escuro — que era o que estavam sendo, a 1,15:1. -->
+<section id="villa-gavea" class="slide section" data-tom="midia" data-cena data-label="Villa Gávea">
+  <!-- .vg-pin — cabeçalho + cena presos na tela enquanto a rolagem revela um
+       empreendimento por vez. Motor em ./js/secao-passos.js; sem ele (celular,
+       apresentação) é invólucro inerte. -->
+  <div class="vg-pin">
+  <div class="wrap">
+    <div class="shead center">
+      <p class="kicker center inview">O ecossistema Villa Gávea</p>
+      <h2 class="title-section inview">O novo marco de <span class="hl">Uberlândia.</span></h2>
+      <p class="lead inview">Um ecossistema de negócios, moradia e lazer reunido em um só endereço.</p>
+    </div>
+  </div>
+
+  <!-- Villa Gávea: componente de components/VillaGavea. Substituiu a página do
+       deck (inv-05-novo-marco.jpg) — a implantação estática virou a mesma
+       cena com os quatro empreendimentos revelados um a um.
+
+       FORA DO .wrap: componente ocupa a largura da tela (regra do DESIGN.md).
+       O <h2> próprio dele é só leitor de tela e continua ali, porque o título
+       visível da seção está no .wrap acima e o componente é uma <section>
+       aninhada — sem rótulo ela entra sem nome na árvore de acessibilidade.
+
+       Estilo em ./css/villa-gavea.css, motor em ./js/villa-gavea.js. -->
+  <section class="vg" id="vg" data-tom="midia" aria-labelledby="vg-titulo">
+    <h2 id="vg-titulo" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">
+      O complexo Villa Gávea
+    </h2>
+
+    <!-- A FOTO VIROU FILME (23/08/2026): uma aproximação lenta que TERMINA no
+         enquadramento do complexo. `data-cena` + ./js/cena-video.js — toca uma
+         vez ao entrar em foco e trava no último quadro. `data-fps` é o passo
+         que o motor usa para saber quando falta menos de um quadro.
+
+         O <video> mora AQUI e não é montado pelo ./js/villa-gavea.js como a foto
+         era: o cena-video recolhe os `[data-cena]` no carregamento, e um vídeo
+         injetado depois chegaria tarde e nunca tocaria. -->
+    <div class="vg__foto" id="vg-foto" aria-hidden="true">
+      <video id="vg-video" muted playsinline preload="none"
+             width="1280" height="720" data-fps="24"
+             poster="./assets/video/villa-gavea-poster.jpg"
+             data-src="./assets/video/villa-gavea.mp4"></video>
+    </div>
+
+    <!-- 516,75 é a altura do palco em unidades (864 × 1000/1672) e PRECISA bater
+         com o `--vg-palco-h` de ./css/villa-gavea.css: os fios são desenhados
+         nesta viewBox e os cards/bulbos são posicionados por aquela variável.
+         Se os dois discordarem, o traço chega num lugar e o bulbo aparece
+         noutro — sem erro, só desalinhado. -->
+    <svg class="vg__svg" id="vg-svg" viewBox="0 0 1000 516.75"
+         preserveAspectRatio="none" aria-hidden="true"></svg>
+
+    <div class="vg__cards" id="vg-cards"></div>
+
+    <div class="vg__barra">
+      <ol class="vg__passos" id="vg-passos" aria-hidden="true"></ol>
+      <button class="vg__acao" id="vg-acao" type="button">Avançar</button>
+    </div>
+  </section>
+  </div><!-- /.vg-pin -->
+</section>
+
+<!-- ============================================================ 5. ECOSSISTEMA DE VALORIZAÇÃO -->
+<section id="ecossistema" class="slide section" data-tom="grafite" data-label="Ecossistema de valorização contínua">
+  <!-- .hub-pin — mesma ideia do Villa Gávea: a seção trava e cada rolagem
+       acende um ícone ao redor do núcleo. Motor em ./js/secao-passos.js. -->
+  <div class="hub-pin">
+  <div class="wrap">
+    <div class="shead center">
+      <!-- Saíram o kicker "Localização" e o lead "Cada rota ao redor da torre
+           é também…" (correção 12 do roteiro). -->
+      <h2 class="title-section inview">O ecossistema de <span class="hl">valorização contínua.</span></h2>
+    </div>
+  </div>
+
+  <!-- Hub WTC Tower: componente de components/hub-wtc. Substituiu a página do
+       deck (inv-13-ecossistema-valorizacao.jpg), que é literalmente a
+       referência de onde o componente nasceu — o mesmo núcleo dourado, os
+       mesmos cinco cards, os mesmos feixes. Ali estavam achatados no JPEG;
+       aqui a energia sai do centro e abre um card por vez.
+
+       FORA DO .wrap: componente ocupa a largura da tela (regra do DESIGN.md).
+
+       Estilo em ./css/hub-wtc.css, motor em ./js/hub-wtc.js. -->
+  <section class="hub" id="hub" aria-labelledby="hub-marca">
+    <div class="hub__fundo" id="hub-fundo" aria-hidden="true"></div>
+    <div class="hub__veu" aria-hidden="true"></div>
+
+    <svg class="hub__svg" id="hub-svg" viewBox="0 0 1000 498"
+         preserveAspectRatio="none" aria-hidden="true"></svg>
+
+    <div class="hub__pontos" id="hub-pontos"></div>
+
+    <button class="hub__nucleo" id="hub-nucleo" type="button" aria-describedby="hub-dica">
+      <span class="hub__halo" aria-hidden="true"></span>
+      <span class="hub__aro" aria-hidden="true"></span>
+      <span class="hub__onda" aria-hidden="true"></span>
+      <!-- A MARCA QUADRADA SUBSTITUIU O ÍCONE + "WTC Tower" (correção 11 do
+           roteiro: "inserir a marca quadrada"). O arquivo veio como PDF
+           (WTC_Quadrada.pdf), com fundo cinza chapado; aqui é PNG com alfa e
+           em DUAS polaridades — a negativa (tipografia branca) para quando o
+           disco é escuro, a positiva (tipografia #333333) para o disco claro
+           de hoje. O globo azul-e-laranja é o mesmo nas duas.
+           Ver o par da navbar em ./css/site.css, "TOM DO CROMO". -->
+      <span class="hub__disco">
+        <img class="hub__quadrada hub__quadrada--positiva" src="./assets/img/marcas/wtc-quadrada-positiva.png"
+             alt="World Trade Center Uberlândia" width="1100" height="1100" loading="lazy" decoding="async">
+        <img class="hub__quadrada hub__quadrada--negativa" src="./assets/img/marcas/wtc-quadrada.png"
+             alt="" aria-hidden="true" width="1100" height="1100" loading="lazy" decoding="async">
+      </span>
+    </button>
+
+    <p class="hub__dica" id="hub-dica">Toque no centro para revelar</p>
+  </section>
+  </div><!-- /.hub-pin -->
+</section>
+
+<!-- ======================================================== 5b. FILME INSTITUCIONAL
+     Correção 14 do roteiro: "Após esta parte, conseguimos passar o vídeo
+     institucional do WTC Uberlândia?" — entra logo depois do ecossistema e
+     antes da anatomia, que é onde a fala passa do entorno para o edifício.
+
+     Mesmo desenho do filme de Uberlândia: abre parado, toca no clique. O
+     original tem 1920x840 a 19 Mbps (182 MB); aqui são 1600 de largura a
+     ~1,5 Mbps, 16,7 MB, e ainda assim só baixam se alguém clicar. -->
+<section id="filme-wtc" class="slide section filme" data-tom="midia"
+         data-label="Filme institucional" aria-labelledby="filme-wtc-titulo">
+  <figure class="filme__quadro filme__quadro--largo">
+    <video class="filme__video" id="filme-wtc-video" playsinline preload="none"
+           poster="./assets/video/wtc-2a-fase-poster.jpg" width="1600" height="700">
+      <source src="./assets/video/wtc-2a-fase.mp4" type="video/mp4">
+    </video>
+    <div class="filme__veu" aria-hidden="true"></div>
+    <figcaption class="filme__legenda">
+      <p class="kicker">Filme institucional</p>
+      <!-- "WTC Uberlândia." e não "WTC Uberlândia, 2ª fase." (25/08/2026,
+           pedido do dono), com o WTC em laranja.
+
+           O DESTAQUE MUDOU DE LADO, e é o que a troca faz de verdade. Antes o
+           `.hl` caía em "2ª fase" — a lâmina anunciava a ETAPA. Agora cai na
+           marca, e ela anuncia o EMPREENDIMENTO. O kicker logo acima já diz
+           "filme institucional"; a etapa era informação de cronograma num
+           lugar reservado para o nome. -->
+      <h2 class="title-section" id="filme-wtc-titulo"><span class="hl">WTC</span> Uberlândia.</h2>
+    </figcaption>
+    <button class="filme__play" type="button" aria-label="Reproduzir o filme institucional do WTC Uberlândia">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+      <span class="filme__dur">1 min 15 s</span>
+    </button>
+  </figure>
+</section>
+
+<!-- ============================================================ 6. ANATOMIA DA CIDADE VERTICAL -->
+<section id="anatomia" class="slide section" data-label="Anatomia da cidade vertical">
+  <!-- ANATOMIA DA CIDADE VERTICAL: componente de components/sec-arquitetura
+       (TorreWTC.zip). Entrou INTEIRO no lugar do split que havia aqui — o
+       texto em lista + a página do deck (road-10-anatomia-cidade-vertical.jpg)
+       traziam exatamente os mesmos sete itens, achatados num JPEG. Agora a
+       torre é a peça e cada item é revelado sobre a arquitetura que descreve.
+
+       .an-pin — cabeçalho e cena presos na tela enquanto a rolagem revela um
+       ponto por vez. O componente vinha com captador de roda PRÓPRIO; ele foi
+       desligado aqui (ver o bloco SITE_PIN em ./js/anatomia.js) porque o site
+       roda ScrollSmoother, que é a colisão que o próprio PROMPT do componente
+       previu na seção 9a.
+
+       Não há .wrap: o componente ocupa a tela, borda a borda (regra da casa).
+       O <h2> dele é o título da capa e já é o título da seção — por isso não
+       há .shead aqui em cima, ao contrário das outras seções.
+
+       Estilo em ./css/anatomia.css, motor em ./js/anatomia.js. -->
+  <div class="an-pin">
+    <!-- FORMAS DE CENA — DENTRO DO PIN, e é aqui que ela tem de estar.
+
+         Estava como filha da <section>, e a seção é o CURSO DA ROLAGEM: 100svh + 7 × 46svh.
+         O overlay é `inset:0`, então a caixa dele era o curso inteiro — mas a
+         cena fica presa e varre esse curso de ponta a ponta. As formas pousavam
+         no espaço que estava livre NO INSTANTE DA MEDIÇÃO, e a cena passava por
+         cima delas depois. Ver ./css/formas-cena.css.
+
+         Estilo em ./css/formas-cena.css, motor em ./js/formas-cena.js. -->
+    <div class="fmz" data-set="pontual"></div>
+    <!-- PRANCHA, E NÃO PERCURSO (24/08/2026 — correções 13 e 15 do roteiro).
+
+         Duas frases do cliente comandam esta seção agora: "excluir esta parte"
+         (a capa, com o título grande e o "toque para percorrer") e "já pode
+         entrar direto nesta imagem com todas as informações". Os sete pontos
+         eram revelados um por rolagem; passam a estar todos na tela.
+
+         E A FOTO MUDOU, com consequência. A arte antiga era um RECORTE da
+         torre com fundo transparente, e os sete conectores apontavam para
+         coordenadas medidas nela — heliponto no topo, passarela na altura
+         certa. A nova (WTC_FACHADA_IMAGEM_GOLDEN_HOUR) é uma cena aérea em
+         três quartos: a mesma torre, em outro ângulo e outra escala. Os fios
+         não sobrevivem à troca — apontariam para pontos que não existem mais.
+         Por isso eles saem e a lista assume, à esquerda, que é exatamente a
+         liberdade que o pedido dá ("se for preciso colocar as informações no
+         canto esquerdo para diagramar melhor, fica a vontade").
+
+         O componente continua inteiro: `an--prancha` é uma variação, e tirar
+         a classe devolve o percurso com os fios. -->
+    <section class="an an--prancha" id="an" aria-label="Anatomia da cidade vertical">
+      <div class="an__planta" aria-hidden="true"></div>
+      <div class="an__torre" id="an-torre" aria-hidden="true"></div>
+
+      <svg class="an__svg" id="an-svg" viewBox="0 0 1000 562.5"
+           preserveAspectRatio="none" aria-hidden="true"></svg>
+
+      <div class="an__cabeca">
+        <h2 class="an__titulo" id="an-titulo"></h2>
+      </div>
+      <div class="an__lista" id="an-lista"></div>
+
+      <!-- A PISTA CONTINUA NO DOM, ESCONDIDA PELO CSS. ./js/anatomia.js a usa em
+           catorze pontos sem guarda (medida, arrasto, teclado, ResizeObserver);
+           tirá-la do HTML custaria catorze `if` para desligar um controle que a
+           `an--prancha` já não mostra. `aria-hidden` + `display:none` tiram-na
+           da árvore de acessibilidade e do foco, que é o que importa. -->
+      <div class="an__nav" aria-hidden="true">
+        <div class="an__pista" id="an-pista" role="slider" tabindex="-1"
+             aria-label="Passar entre os pontos" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0">
+          <span class="an__trilho" aria-hidden="true"></span>
+          <span class="an__cheio" aria-hidden="true"></span>
+          <span class="an__thumb" aria-hidden="true"></span>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>
+
+<!-- ============================================================ 7. EPICENTRO DO NEGÓCIO -->
+<section id="epicentro" class="slide section" data-label="O epicentro do seu negócio">
+  <!-- EPICENTRO — card wireframe: componente de components/Epicentro
+       (Epicentro-wireframe-card.zip). Entrou INTEIRO no lugar do split que
+       havia aqui — o texto em quatro cards + a página do deck
+       (inv-10-epicentro-negocio.jpg) traziam exatamente os mesmos quatro
+       itens, achatados num JPEG. Agora o render é o fundo em movimento e a
+       moldura de planta se desenha por cima dele.
+
+       .ep-pin — cena presa na tela enquanto a rolagem revela um item por vez.
+       Motor em ./js/secao-passos.js.
+
+       Não há .wrap nem .shead: o título e o subtítulo são da própria peça,
+       como na anatomia. O componente ocupa a tela, borda a borda.
+
+       Estilo em ./css/epicentro-card.css, motor em ./js/epicentro-card.js. -->
+  <div class="ep-pin">
+    <!-- `wf--tudo`: os quatro itens de uma vez (correção 15 do roteiro).
+         Ver o bloco no fim de ./css/epicentro-card.css. -->
+    <section class="wf wf--tudo" id="wf" data-tom="midia" aria-labelledby="wf-titulo">
+      <div class="wf__foto" id="wf-foto" aria-hidden="true"></div>
+      <div class="wf__veu" aria-hidden="true"></div>
+      <div class="wf__linhas" id="wf-linhas" aria-hidden="true"></div>
+
+      <div class="wf__card" id="wf-card">
+        <span class="wf__borda" aria-hidden="true"></span>
+        <h2 class="wf__titulo" id="wf-titulo"></h2>
+        <p class="wf__sub" id="wf-sub"></p>
+        <ul class="wf__lista" id="wf-lista"></ul>
+      </div>
+
+      <div class="wf__barra">
+        <button class="wf__seta" id="wf-ant" type="button" aria-label="Item anterior">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <ol class="wf__passos" id="wf-passos" aria-hidden="true"></ol>
+        <button class="wf__seta" id="wf-prox" type="button" aria-label="Próximo item">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </section>
+  </div>
+</section>
+
+<!-- ============================================================ 8. ESFERAS / ECOSSISTEMA DE MARCAS -->
+<section id="esferas" class="slide section" data-label="Marcas no ecossistema WTC">
+  <!-- formas de cena: overlay decorativo, uma linha por seção.
+       Estilo em ./css/formas-cena.css, motor em ./js/formas-cena.js. -->
+  <div class="fmz" data-set="pontual"></div>
+  <div class="wrap">
+    <!-- Saiu o kicker "Rede de relacionamento" (correção 16 do roteiro). -->
+    <div class="shead center">
+      <h2 class="title-section inview">O efeito ímã:<br>O ecossistema de <span class="hl">confiança.</span></h2>
+      <p class="lead inview">Marcas locais, nacionais e multinacionais orbitando o mesmo endereço. Onde as gigantes globais ancoram, o mercado inteiro segue.</p>
+    </div>
+    <!-- PAINEL DE MARCAS (12/11/2026) — substituiu a órbita giratória.
+
+         Pedido do cliente na revisão da TV: "colocar a logo real da empresa de
+         forma mais visual (...) ta meio feio essa parte". A órbita não tinha
+         como crescer: girando, a varredura de colisão trava o selo em ~90
+         unidades do viewBox, e era esse selo escuro pequeno, com logo branca
+         de 46% da altura, que lia como "feio" de longe.
+
+         Agora são cartões claros grandes, as mesmas doze marcas e a mesma
+         leitura em três alcances (global, nacional, local). As logos vêm de
+         ./assets/img/esferas/grafite/: o MESMO desenho dos negativos, com o
+         branco trocado pelo grafite da casa e as partes coloridas mantidas
+         (o vermelho da TQI, o Mickey) — arquivo, e não filtro.
+
+         A órbita antiga está no commit adcf5bd (index.html, ./css/site.css
+         bloco .orb-*, ./js/orbita.js). Estilo novo em ./css/marcas.css. -->
+    <div class="mrc">
+      <div class="mrc__grupo mrc__grupo--global inview">
+        <p class="mrc__rotulo">Multinacionais</p>
+        <ul class="mrc__lista">
+          <li class="mrc__card" data-marca="zurich"><img src="./assets/img/esferas/grafite/zurich.png" alt="Zurich Insurance" width="133" height="83" loading="lazy" decoding="async"></li>
+          <li class="mrc__card" data-marca="novelis"><img src="./assets/img/esferas/grafite/novelis.png" alt="Novelis Group" width="190" height="40" loading="lazy" decoding="async"></li>
+          <li class="mrc__card" data-marca="mi"><img src="./assets/img/esferas/grafite/mi.png" alt="MI &#8212; Xiaomi" width="412" height="268" loading="lazy" decoding="async"></li>
+          <li class="mrc__card" data-marca="disney"><img src="./assets/img/esferas/grafite/walt-disney.png" alt="The Walt Disney Company Brasil" width="179" height="40" loading="lazy" decoding="async"></li>
+          <li class="mrc__card" data-marca="milliken"><img src="./assets/img/esferas/grafite/milliken.png" alt="Milliken &amp; Company" width="185" height="49" loading="lazy" decoding="async"></li>
+          <li class="mrc__card" data-marca="astrazeneca"><img src="./assets/img/esferas/grafite/astrazeneca.png" alt="AstraZeneca" width="189" height="48" loading="lazy" decoding="async"></li>
+        </ul>
+      </div>
+      <div class="mrc__linha">
+        <div class="mrc__grupo inview">
+          <p class="mrc__rotulo">Nacionais</p>
+          <ul class="mrc__lista">
+            <li class="mrc__card" data-marca="tqi"><img src="./assets/img/esferas/grafite/tqi.png" alt="TQI Inova&#231;&#227;o" width="193" height="75" loading="lazy" decoding="async"></li>
+            <li class="mrc__card" data-marca="ibgc"><img src="./assets/img/esferas/grafite/ibgc.png" alt="IBGC &#8212; Instituto Brasileiro de Governan&#231;a Corporativa" width="184" height="67" loading="lazy" decoding="async"></li>
+            <li class="mrc__card" data-marca="newsun"><img src="./assets/img/esferas/grafite/newsun.png" alt="NewSun Energy Group" width="184" height="55" loading="lazy" decoding="async"></li>
+          </ul>
+        </div>
+        <div class="mrc__grupo inview">
+          <p class="mrc__rotulo">Locais</p>
+          <ul class="mrc__lista">
+            <li class="mrc__card" data-marca="tv-integracao"><img src="./assets/img/esferas/grafite/tv-integracao.png" alt="TV Integra&#231;&#227;o" width="177" height="28" loading="lazy" decoding="async"></li>
+            <li class="mrc__card" data-marca="unifatra"><img src="./assets/img/esferas/grafite/unifatra.png" alt="UniFatra &#8212; Centro Universit&#225;rio" width="380" height="118" loading="lazy" decoding="async"></li>
+            <li class="mrc__card" data-marca="futura"><img src="./assets/img/esferas/grafite/futura-agronegocios.png" alt="Futura Agroneg&#243;cios" width="171" height="48" loading="lazy" decoding="async"></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 9. LEED / TRIPLE A
+     O SPLIT (foto + lista) VIROU O COMPONENTE em 23/08/2026. O conteúdo é o
+     mesmo — as três decisões e o remate —, mas agora o prédio é DESENHADO:
+     478 elementos SVG gerados a partir de doze números de geometria, que se
+     constroem traço a traço na entrada. Não há imagem nesta seção.
+
+     Estilo em ./css/triple-a.css, motor em ./js/triple-a.js.
+     O componente traz o próprio título, então não há `.shead` aqui — mesmo
+     arranjo de #anatomia e #epicentro. -->
+<section id="leed" class="slide section" data-tom="grafite" data-label="Certificação LEED">
+  <div class="tri-pin">
+    <!-- PRANCHA, pelas mesmas razões da anatomia (correções 18-20 do roteiro).
+         A seção ganhou dois itens que não têm ponto na torre para onde apontar
+         (Custo Operacional Otimizado e Premium Rent são consequência econômica,
+         não peça de engenharia) e trocou a máscara de traço pela FOTOGRAFIA da
+         fachada à noite. Com foto no lugar da máscara e cinco itens no lugar de
+         três, os fios não têm mais o que ligar. Ver ./js/triple-a.js. -->
+    <section class="tri tri--prancha" id="tri" tabindex="0" aria-roledescription="apresentação"
+             aria-label="Padrão Triple A: inteligência e sustentabilidade">
+      <!-- A FACHADA COMO ELEMENTO, E NÃO COMO `background` (25/08/2026).
+           Ela era uma camada de `background-image` com um véu de gradiente por
+           cima; virou <img> para poder ser recortada por máscara, deslocada e
+           ampliada — e para a ferramenta de autor (`?torre`) alcançar as duas
+           fotos do deck pelo mesmo painel. Ver ./css/triple-a.css. -->
+      <div class="tri__foto" aria-hidden="true">
+        <img src="./assets/img/fachada-noite.webp" alt="" width="1920" height="2400"
+             loading="lazy" decoding="async">
+      </div>
+
+      <div class="tri__halo" aria-hidden="true"></div>
+
+      <svg class="tri__svg" id="tri-svg" viewBox="0 0 1920 1080" aria-hidden="true">
+        <defs>
+          <!-- face esquerda quente (luz) → face direita fria (sombra) -->
+          <linearGradient id="tri-pele" x1="1273" y1="0" x2="1767" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0%"   stop-color="var(--tri-p1)"/>
+            <stop offset="34%"  stop-color="var(--tri-p2)"/>
+            <stop offset="58%"  stop-color="var(--tri-p3)"/>
+            <stop offset="100%" stop-color="var(--tri-p4)"/>
+          </linearGradient>
+          <linearGradient id="tri-pele-dim" x1="1273" y1="0" x2="1767" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0%"   stop-color="var(--tri-d1)"/>
+            <stop offset="34%"  stop-color="var(--tri-d2)"/>
+            <stop offset="58%"  stop-color="var(--tri-d3)"/>
+            <stop offset="100%" stop-color="var(--tri-d4)"/>
+          </linearGradient>
+          <!-- queda VERTICAL da banda: nove paradas em curva, e não três.
+               Com três a interpolação é linear e o joelho da reta lê como
+               duas arestas horizontais viajando, em vez de uma faixa de luz. -->
+          <linearGradient id="tri-sweep" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%"   stop-color="var(--tri-luz)" stop-opacity="0"/>
+            <stop offset="14%"  stop-color="var(--tri-luz)" stop-opacity=".035"/>
+            <stop offset="28%"  stop-color="var(--tri-luz)" stop-opacity=".105"/>
+            <stop offset="40%"  stop-color="var(--tri-luz)" stop-opacity=".195"/>
+            <stop offset="50%"  stop-color="var(--tri-luz)" stop-opacity=".24"/>
+            <stop offset="60%"  stop-color="var(--tri-luz)" stop-opacity=".195"/>
+            <stop offset="72%"  stop-color="var(--tri-luz)" stop-opacity=".105"/>
+            <stop offset="86%"  stop-color="var(--tri-luz)" stop-opacity=".035"/>
+            <stop offset="100%" stop-color="var(--tri-luz)" stop-opacity="0"/>
+          </linearGradient>
+          <!-- queda HORIZONTAL: a luz é forte na face esquerda, que é a
+               iluminada, e some antes da direita, que está em sombra.
+               Sem isto a banda acende a largura inteira por igual —
+               inclusive os montantes de canto — e é isso que se lê como
+               as bordas piscando quando ela passa. -->
+          <linearGradient id="tri-sweep-x" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%"   stop-color="#fff" stop-opacity=".15"/>
+            <stop offset="22%"  stop-color="#fff" stop-opacity="1"/>
+            <stop offset="52%"  stop-color="#fff" stop-opacity=".55"/>
+            <stop offset="78%"  stop-color="#fff" stop-opacity=".14"/>
+            <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+          </linearGradient>
+          <mask id="tri-sweep-m">
+            <rect id="tri-sweep-mr" fill="url(#tri-sweep-x)"/>
+          </mask>
+          <clipPath id="tri-clip"><rect id="tri-clip-r"/></clipPath>
+        </defs>
+        <g id="tri-fills"></g>
+        <g id="tri-torre"></g>
+        <g id="tri-sw" clip-path="url(#tri-clip)"></g>
+        <g id="tri-lead"></g>
+      </svg>
+
+      <div class="tri__cabeca">
+        <!-- O SELO LEED (correção 18). Veio como PNG preto sobre branco
+             (Logos-4.png); aqui é preto com alfa, e a seção é escura — por
+             isso o `filter:invert(1)` do CSS, que numa marca MONOCROMÁTICA é
+             a versão negativa legítima, e não uma alteração de cor. -->
+        <img class="tri__selo" src="./assets/img/marcas/selo-leed.png"
+             alt="Proudly Pursuing LEED Certification" width="1599" height="799"
+             loading="lazy" decoding="async">
+        <h1 class="tri__titulo" id="tri-titulo"></h1>
+        <div class="tri__chamada" aria-hidden="true">
+          <p id="tri-sub"></p>
+        </div>
+      </div>
+
+      <div class="tri__lista" id="tri-lista"></div>
+      <div class="tri__box" id="tri-box" style="--i:3"><p id="tri-box-t"></p></div>
+
+      <div class="tri__nav">
+        <div class="tri__pista" id="tri-pista" role="slider" tabindex="0"
+             aria-label="Passar entre os pontos" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0">
+          <span class="tri__trilho" aria-hidden="true"></span>
+          <span class="tri__cheio" aria-hidden="true"></span>
+          <span class="tri__thumb" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <div class="tri__vinheta" aria-hidden="true"></div>
+    </section>
+  </div>
+</section>
+
+<!-- ============================================================ 10. MATRIZ DO EFEITO WTC
+
+     TABELA, E NÃO BARALHO (24/08/2026 — correção 20 do roteiro): "pode deixar
+     como tabela mesmo igual o slide 11 da apresentação WTC Uberlândia
+     investidor, em uma tela só".
+
+     O componente anterior era um baralho de oito cards que a rolagem virava
+     dois a dois — quatro pares, quatro telas. O conteúdo é o mesmo; o que
+     muda é que uma comparação lado a lado só funciona quando os dois lados
+     estão à vista ao mesmo tempo, e era justamente isso que o baralho impedia.
+
+     Fui conferir a referência antes de desenhar: o slide 11 do
+     WTC_Uberlândia_Investor.pdf é uma tabela de quatro linhas, com a coluna
+     do WTC destacada em azul-marinho e a dos edifícios comuns em cinza. É
+     essa hierarquia que a coluna `.mtz__col--wtc` reproduz.
+
+     ./css/comparativo.css e ./js/comparativo.js continuam no repositório e
+     deixaram de ser carregados — o baralho volta trocando esta seção pela
+     versão do commit anterior. -->
+<section id="matriz-efeito" class="slide section" data-tom="laranja" data-label="A matriz do efeito WTC">
+  <div class="wrap">
+    <div class="shead">
+      <p class="kicker inview">Comparativo de mercado</p>
+      <h2 class="title-section inview">A matriz do <span class="hl">efeito WTC.</span></h2>
+      <p class="lead inview">O mesmo endereço, dois patamares de negócio.</p>
+    </div>
+
+    <div class="mtz inview" role="table" aria-label="Comparativo entre edifícios comerciais comuns e o padrão Triple A do WTC">
+      <div class="mtz__cabeca" role="row">
+        <!-- a célula do canto é vazia por desenho (a referência não rotula a
+             coluna dos temas), mas PRECISA de classe: é ela que carrega o
+             trecho de cima do fio vertical que separa os temas dos valores. -->
+        <span class="mtz__canto" role="columnheader"></span>
+        <span class="mtz__th" role="columnheader">Edifícios Comerciais Comuns</span>
+        <!-- "PADRÃO WTC" E NÃO "PADRÃO TRIPLE A WTC" (25/08/2026, pedido do dono:
+               "tirar as palavras Triple A WTC").
+
+               Só "Padrão" não servia: a coluna da esquerda diz "Edifícios
+               Comerciais Comuns", e um cabeçalho que responde "Padrão" não diz
+               padrão DE QUÊ. O que a tabela compara é o comum contra o WTC, e é
+               esse o par que precisa aparecer.
+
+               "Triple A" saiu do deck pela segunda vez — a primeira foi do
+               título do #leed, na correção 19 do roteiro (ver ./js/triple-a.js).
+               O termo é do mercado imobiliário corporativo e não do cliente. -->
+          <span class="mtz__th mtz__th--wtc" role="columnheader">Padrão <span class="hl">WTC</span></span>
+      </div>
+
+      <div class="mtz__linha" role="row">
+        <span class="mtz__rot" role="rowheader">Status de Marca</span>
+        <span class="mtz__cel" role="cell">Local, sem reconhecimento.</span>
+        <span class="mtz__cel mtz__cel--wtc" role="cell">Credibilidade instantânea e reconhecimento global.</span>
+      </div>
+      <div class="mtz__linha" role="row">
+        <span class="mtz__rot" role="rowheader">Perfil do Inquilino</span>
+        <span class="mtz__cel" role="cell">Empresas e negócios estritamente locais.</span>
+        <span class="mtz__cel mtz__cel--wtc" role="cell">Atrai inquilinos de prestígio, corporações e multinacionais.</span>
+      </div>
+      <div class="mtz__linha" role="row">
+        <span class="mtz__rot" role="rowheader">Valor de Locação</span>
+        <span class="mtz__cel" role="cell">Preço ditado exclusivamente pelo metro quadrado da região.</span>
+        <span class="mtz__cel mtz__cel--wtc" role="cell">Comanda aluguéis Premium pelo fascínio e reputação internacional da marca.</span>
+      </div>
+      <div class="mtz__linha" role="row">
+        <span class="mtz__rot" role="rowheader">Networking</span>
+        <span class="mtz__cel" role="cell">Restrito aos vizinhos de porta.</span>
+        <span class="mtz__cel mtz__cel--wtc" role="cell">Business Club e presença virtual e física global.</span>
+      </div>
+
+      <!-- O ARO DA COLUNA DESTACADA. Irmão das células e não filho de nenhuma
+           linha: ele ocupa a coluna 3 inteira, da primeira à última fileira, e
+           por isso precisa ser item direto da grade. `aria-hidden` porque é
+           decoração — a hierarquia da coluna já está dita pelo cabeçalho.
+           Estilo em ./css/matriz.css. -->
+      <span class="mtz__aro" aria-hidden="true"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 11. NOMES DE PESO -->
+<!-- ============================================================ 12. NOMES DE PESO
+     A LÂMINA EXPORTADA VIROU GALERIA em 23/08/2026: três cards com os
+     retratos reais (recortados da própria lâmina 47), realce por hover, por
+     rolagem e pelo passador, e vista de detalhe no clique. O texto de cada
+     detalhe é o mesmo já aprovado em #assinaturas — nada inventado.
+
+     Estilo em ./css/nomes-de-peso.css, motor em ./js/nomes-de-peso.js.
+     O componente traz o próprio cabeçalho, como #anatomia, #epicentro,
+     #leed e #matriz-efeito. -->
+<section id="nomes-de-peso" class="slide section" data-label="Nomes de peso">
+  <div class="lx-pin">
+    <div class="lx" id="lx">
+
+      <header class="lx__cabeca">
+        <div>
+          <p class="lx__eyebrow">Assinaturas</p>
+          <h2 class="lx__titulo">Arte, design e <span class="hl">engenharia.</span></h2>
+        </div>
+        <p class="lx__copy">Um empreendimento assinado por nomes de peso.</p>
+      </header>
+
+      <div class="lx__grade" id="lx-grade">
+          <article class="lx__card" tabindex="0" role="button"
+                   aria-label="Fernando Rivaben — Arquitetura. Abrir detalhe."
+                   data-nome="Fernando Rivaben" data-papel="Arquitetura"
+                   data-desc="Design de fachadas ativas, permeabilidade visual e excelência estrutural: a assinatura que dá à torre sua identidade no horizonte de Uberlândia.">
+            <img class="lx__foto" src="./assets/img/assinaturas/rivaben.jpg" width="414" height="483"
+                 alt="Fernando Rivaben" loading="lazy" decoding="async">
+            <div class="lx__veu" aria-hidden="true"></div>
+            <button class="lx__abre" type="button" tabindex="-1" aria-hidden="true">&#8599;</button>
+            <div class="lx__texto">
+              <h3 class="lx__nome">Fernando Rivaben</h3>
+              <p class="lx__papel">Arquitetura</p>
+            </div>
+          </article>
+          <article class="lx__card" tabindex="0" role="button"
+                   aria-label="Escritório Burle Marx — Paisagismo. Abrir detalhe."
+                   data-nome="Escritório Burle Marx" data-papel="Paisagismo"
+                   data-desc="Integração exuberante com a natureza local e os espaços de convivência: o paisagismo assinado pelo escritório que redefiniu a relação entre arquitetura e vegetação tropical.">
+            <img class="lx__foto" src="./assets/img/assinaturas/burle-marx.jpg" width="414" height="483"
+                 alt="Escritório Burle Marx" loading="lazy" decoding="async">
+            <div class="lx__veu" aria-hidden="true"></div>
+            <button class="lx__abre" type="button" tabindex="-1" aria-hidden="true">&#8599;</button>
+            <div class="lx__texto">
+              <h3 class="lx__nome">Escritório Burle Marx</h3>
+              <p class="lx__papel">Paisagismo</p>
+            </div>
+          </article>
+          <article class="lx__card" tabindex="0" role="button"
+                   aria-label="Léo Shehtman — Interiores. Abrir detalhe."
+                   data-nome="Léo Shehtman" data-papel="Interiores"
+                   data-desc="Sofisticação, modernidade e design contemporâneo nas áreas comuns: interiores que traduzem o padrão Triple A em experiência sensível, do saguão ao rooftop.">
+            <img class="lx__foto" src="./assets/img/assinaturas/shehtman.jpg" width="414" height="483"
+                 alt="Léo Shehtman" loading="lazy" decoding="async">
+            <div class="lx__veu" aria-hidden="true"></div>
+            <button class="lx__abre" type="button" tabindex="-1" aria-hidden="true">&#8599;</button>
+            <div class="lx__texto">
+              <h3 class="lx__nome">Léo Shehtman</h3>
+              <p class="lx__papel">Interiores</p>
+            </div>
+          </article>
+      </div>
+
+      <div class="lx__nav">
+        <button class="lx__seta" type="button" data-dir="-1" aria-label="Assinatura anterior">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <button class="lx__seta" type="button" data-dir="1" aria-label="Próxima assinatura">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <p class="lx__conta" aria-live="polite"><b>01</b> / 03</p>
+        <span class="lx__barra" aria-hidden="true"><i></i></span>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 12. ASSINATURAS
+     As três assinaturas (Rivaben, Burle Marx, Shehtman) numa seção só, com
+     pixel swap entre elas. Eram três seções irmãs; o padrão visual de cada
+     uma está mantido — mesma .slide-media com .scrim-heavy, mesmo kicker,
+     título e lead, mesmo botão. O que mudou é que só um conjunto está em cena
+     por vez.
+
+     Estilo em ./css/assinaturas.css, motor em ./js/assinaturas.js.
+     O aria-live no bloco de textos existe porque o conteúdo troca sem
+     navegação: sem ele, quem usa leitor de tela clica no botão e não é
+     avisado de que a seção inteira mudou de assunto. -->
+<section id="assinaturas" class="slide hero asn" data-label="Assinaturas do projeto" data-tom="midia">
+  <!-- O PIN. Tudo o que era filho direto da seção mora aqui dentro desde
+       23/08/2026, porque a seção passou a ter curso de rolagem: ela mede
+       100svh + 56svh por assinatura, e o que fica preso na tela é este
+       bloco. O `.slide-media` precisa estar DENTRO dele — é `inset:0`
+       absoluto, então acompanha quem for o bloco continente, e do lado de
+       fora ele cobriria as três telas de curso em vez de uma. -->
+  <div class="asn-pin">
+    <div class="slide-media scrim-heavy" aria-hidden="true">
+      <div class="asn__palco">
+        <video class="asn__v" data-i="0" muted playsinline preload="none" width="1440" height="810"
+               data-fps="24" poster="./assets/video/cena-rivaben-poster.jpg"
+               data-src="./assets/video/cena-rivaben.mp4"></video>
+        <video class="asn__v" data-i="1" muted playsinline preload="none" width="1440" height="810"
+               data-fps="24" poster="./assets/video/cena-burle-marx-poster.jpg"
+               data-src="./assets/video/cena-burle-marx.mp4"></video>
+        <video class="asn__v" data-i="2" muted playsinline preload="none" width="1440" height="686"
+               data-fps="30" poster="./assets/video/cena-shehtman-poster.jpg"
+               data-src="./assets/video/cena-shehtman.mp4"></video>
+        <canvas class="asn__canvas"></canvas>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="asn__textos inview" aria-live="polite">
+        <div class="asn__texto" data-i="0" data-rotulo="Arquitetura, por Fernando Rivaben">
+          <p class="kicker">Arquitetura</p>
+          <h2 class="title-hero">Fernando <span class="hl">Rivaben.</span></h2>
+          <p class="lead-hero">Design de fachadas ativas, permeabilidade visual e excelência estrutural: a assinatura que dá à torre sua identidade no horizonte de Uberlândia.</p>
+        </div>
+        <div class="asn__texto" data-i="1" data-rotulo="Paisagismo, por Escritório Burle Marx">
+          <p class="kicker">Paisagismo</p>
+          <h2 class="title-hero">Escritório <span class="hl">Burle Marx.</span></h2>
+          <p class="lead-hero">Integração exuberante com a natureza local e os espaços de convivência: o paisagismo assinado pelo escritório que redefiniu a relação entre arquitetura e vegetação tropical.</p>
+        </div>
+        <div class="asn__texto" data-i="2" data-rotulo="Interiores, por Léo Shehtman">
+          <p class="kicker">Interiores</p>
+          <h2 class="title-hero">Léo <span class="hl">Shehtman.</span></h2>
+          <p class="lead-hero">Sofisticação, modernidade e design contemporâneo nas áreas comuns: interiores que traduzem o padrão Triple A em experiência sensível, do saguão ao rooftop.</p>
+        </div>
+      </div>
+      <div class="asn__barra inview">
+        <ol class="asn__passos">
+          <li><button class="asn__passo" type="button" aria-label="Ver Fernando Rivaben"></button></li>
+          <li><button class="asn__passo" type="button" aria-label="Ver Escritório Burle Marx"></button></li>
+          <li><button class="asn__passo" type="button" aria-label="Ver Léo Shehtman"></button></li>
+        </ol>
+        <button class="cena-prox asn__prox" type="button">
+          <span class="asn__prox-txt">Paisagismo, por Escritório Burle Marx</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 15. FICHA TÉCNICA -->
+<!-- ============================================================ 16-19. PLANTAS
+     QUATRO SEÇÕES VIRARAM UMA em 23/08/2026. #ficha-tecnica, #loja-1,
+     #loja-4 e #salas-comerciais são agora os quatro estados internos desta —
+     e continuam sendo quatro paradas no modo apresentação, uma por lâmina do
+     roteiro (16 a 19). Nenhum dado saiu; entrou o pavimento 26º ao 30º, que
+     a lâmina antiga mostrava na foto mas não nomeava.
+
+     Estilo em ./css/plantas.css, motor em ./js/plantas.js.
+     Cada isométrico é clicável e abre o próprio popup. -->
+<section id="plantas" class="slide section" data-fundo-video data-label="Plantas e ficha técnica" data-tom="midia">
+  <div class="px-pin">
+
+    <!-- FUNDO EM VÍDEO (23/08/2026) — a fachada ao pôr do sol, atrás do
+         PRIMEIRO estado. Fica no `.px-pin` e não no `.px`: o `.px` é uma caixa
+         16:9 centrada e mais estreita que a seção em telas largas e baixas, e
+         o vídeo tem de pegar a seção de borda a borda.
+
+         `.slide-media` é o primitivo da casa para mídia de fundo, e traz de
+         graça o `::after` onde a cortina é pintada — a mesma cortina de quatro
+         paradas (`--sc-*`) do hero, das assinaturas e do rooftop, e portanto a
+         mesma que a ferramenta de ajuste (`?ajuste`) sabe mexer.
+
+         O `src` entra tarde (data-src) pelo ./js/video-inview.js. -->
+    <div class="slide-media px__midia" aria-hidden="true">
+      <video class="px__video" data-src="./assets/video/fachada.mp4"
+             poster="./assets/video/fachada-poster.jpg"
+             muted loop playsinline preload="none" tabindex="-1"></video>
+    </div>
+
+    <div class="px" id="px">
+      <div class="px__pilha">
+
+        <!-- 01 — FICHA TÉCNICA -->
+        <section class="px__est px__e1 active" data-index="0" aria-label="Ficha técnica">
+          <div class="px__tcopy">
+            <div class="px__eyebrow">Ficha técnica</div>
+            <h2>Espaço comercial:<br><em>números que sustentam a visão.</em></h2>
+            <div class="px__metricas">
+              <div class="px__metrica"><strong>22.898,90 m²</strong><span>Área privativa</span></div>
+              <div class="px__metrica"><strong>46.630,87 m²</strong><span>Área construída</span></div>
+              <div class="px__metrica"><strong>5.395,63 m²</strong><span>Área do terreno</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- LOJA 1 E LOJA 4 RETIRADAS em 12/11/2026, a pedido do cliente
+             ("Tirar esse slide", duas fotos). Ficam comentadas, e não apagadas:
+             ./js/plantas.js conta os estados pelo que está no DOM, então devolver
+             é só descomentar os dois blocos, os dois pontos lá embaixo e
+             renumerar o data-index das plantas para 3.
+
+        02 — LOJA 1
+        <section class="px__est px__e23" data-index="1" aria-label="Loja 1">
+          <aside class="px__painel">
+            <div class="px__eyebrow">Pavimento térreo</div>
+            <h2>Loja 1: o rosto comercial do <em>WTC.</em></h2>
+            <div class="px__dados">
+              <div class="px__dado"><span>Metragem total</span><strong>330,13 m²</strong></div>
+              <div class="px__dado"><span>Piso térreo</span><strong>201,18 m²</strong></div>
+              <div class="px__dado"><span>Mezanino</span><strong>128,95 m²</strong></div>
+              <div class="px__dado"><span>Vagas de garagem</span><strong>5</strong></div>
+            </div>
+          </aside>
+          <div class="px__palco">
+            <div class="px__iso">
+              <img src="./assets/img/plantas/loja-1.webp" width="810" height="755"
+                   alt="Isométrico da Loja 1 — piso térreo e mezanino" loading="lazy" decoding="async">
+            </div>
+          </div>
+        </section>
+
+        03 — LOJA 4
+        <section class="px__est px__e23" data-index="2" aria-label="Loja 4">
+          <aside class="px__painel">
+            <div class="px__eyebrow">Pavimento térreo</div>
+            <h2>Loja 4: continuidade e <em>fluxo.</em></h2>
+            <div class="px__dados">
+              <div class="px__dado"><span>Metragem total</span><strong>185,52 m²</strong></div>
+              <div class="px__dado"><span>Piso térreo</span><strong>105,26 m²</strong></div>
+              <div class="px__dado"><span>Mezanino</span><strong>80,26 m²</strong></div>
+              <div class="px__dado"><span>Vagas de garagem</span><strong>3</strong></div>
+            </div>
+          </aside>
+          <div class="px__palco">
+            <div class="px__iso">
+              <img src="./assets/img/plantas/loja-4.webp" width="695" height="605"
+                   alt="Isométrico da Loja 4 — piso térreo e mezanino" loading="lazy" decoding="async">
+            </div>
+          </div>
+        </section>
+        -->
+
+        <!-- 04 — PLANTAS: DOIS ISOMÉTRICOS -->
+        <section class="px__est px__e4" data-index="1" aria-label="Plantas dos pavimentos">
+          <div class="px__pcopy">
+            <div class="px__eyebrow">Plantas</div>
+            <h2>102 salas comerciais, do <em>2º ao 24º pavimento.</em></h2>
+            <p>Todas as salas com sanitário, copa e laje técnica. Layout livre para o seu negócio crescer.</p>
+            <div class="px__tipos">
+              <div class="px__tipo"><span>Tipo 1</span><strong>172,14 m²</strong></div>
+              <div class="px__tipo"><span>Tipo 2</span><strong>300,81 m²</strong></div>
+              <div class="px__tipo"><span>Tipo 3</span><strong>190,03 m²</strong></div>
+              <div class="px__tipo"><span>Tipo 4</span><strong>168,19 m²</strong></div>
+            </div>
+          </div>
+          <div class="px__par">
+            <!-- SEM POPUP (23/08/2026). Eram dois <button data-amplia> que
+                 abriam a planta ampliada. Viraram <figure>: sem `data-amplia`
+                 o motor não os enxerga, e deixá-los como botão anunciaria ao
+                 leitor de tela — e ao cursor — uma ação que não existe mais.
+                 As duas plantas já são mostradas grandes aqui na lâmina. -->
+            <figure class="px__pc">
+              <div class="px__pcimg">
+                <img src="./assets/img/plantas/pav-02-24.webp" width="677" height="668"
+                     alt="Planta do 2º ao 24º pavimento" loading="lazy" decoding="async">
+              </div>
+              <figcaption>2º ao 24º pavimento.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+      </div>
+
+      <div class="px__dots" role="tablist" aria-label="Estados da seção">
+        <button class="px__dot active" type="button" aria-label="Ficha técnica"></button>
+        <!-- pontos da Loja 1 e da Loja 4 retirados em 12/11/2026 (ver acima)
+        <button class="px__dot" type="button" aria-label="Loja 1"></button>
+        <button class="px__dot" type="button" aria-label="Loja 4"></button>
+        -->
+        <button class="px__dot" type="button" aria-label="Plantas dos pavimentos"></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 19. HELIPONTO -->
+<!-- ============================================================ 20. HELIPONTO
+     A FOTO VIROU VÍDEO em 23/08/2026, e a seção ganhou o tratamento de
+     #assinaturas: `secao-mobilidade.mp4` de borda a borda, texto por cima,
+     seção travada e um item revelado por gesto.
+
+     O vídeo é a mesma cena da lâmina `inv-08`, animada e SEM o bloco de texto
+     que estava queimado dentro da imagem — o texto agora é HTML, selecionável
+     e legível por leitor de tela.
+
+     DOIS ATRIBUTOS, E ELES SÃO DE DONOS DIFERENTES. `data-cena` é do
+     ./js/cena-video.js (toca o vídeo uma vez quando a seção entra em foco);
+     `data-cena-passos` é do ./js/cena-passos.js (revela um item por gesto).
+     O segundo faltava até 25/08/2026, e o estrago está contado no cabeçalho
+     de ./js/cena-passos.js.
+
+     Estilo em ./css/cena-passos.css, motor em ./js/cena-passos.js (a revelação) e
+     ./js/cena-video.js (o vídeo, que toca uma vez e trava no último quadro). -->
+<section id="heliponto" class="slide section" data-cena data-cena-passos data-label="Heliponto" data-tom="midia">
+  <div class="cn-pin cn--tudo">
+    <div class="slide-media cn__fundo" aria-hidden="true">
+      <video muted playsinline preload="none" width="1280" height="720" data-fps="24"
+             poster="./assets/video/secao-mobilidade-poster.jpg"
+             data-src="./assets/video/secao-mobilidade.mp4"></video>
+    </div>
+    <div class="cn__veu" aria-hidden="true"></div>
+    <div class="wrap cn__copy">
+      <p class="kicker inview">Mobilidade sem fronteiras</p>
+      <h2 class="title-section inview">O topo do mundo <span class="hl">aterrissa aqui.</span></h2>
+      <ul class="cn__lista">
+        <li class="cn__item"><span class="cn__marca" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7"/></svg></span><span><b>Heliponto homologado</b> para aeronaves de até 5 toneladas.</span></li>
+        <li class="cn__item"><span class="cn__marca" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7"/></svg></span><span>Operação exclusiva da <b>GLP Táxi Aéreo</b>.</span></li>
+        <li class="cn__item"><span class="cn__marca" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17.5 19 7"/></svg></span><span><b>Sala de espera VIP</b> projetada para conforto extremo e privacidade total antes das viagens de negócios.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 20. ROOFTOP -->
+<!-- ============================================================ 21. ROOFTOP
+     Mesmo tratamento do heliponto (23/08/2026): o vídeo já era de fundo, mas
+     numa seção de altura normal e com os três cards aparecendo de uma vez.
+     Agora a seção trava e cada gesto revela um. -->
+<section id="rooftop" class="slide section" data-cena data-cena-passos data-label="Rooftop" data-tom="midia">
+  <div class="cn-pin cn--tudo">
+    <div class="slide-media cn__fundo" aria-hidden="true">
+      <video muted playsinline preload="none" width="1440" height="810" data-fps="24"
+             poster="./assets/video/cena-rooftop-poster.jpg"
+             data-src="./assets/video/cena-rooftop.mp4"></video>
+    </div>
+    <div class="cn__veu" aria-hidden="true"></div>
+    <div class="wrap cn__copy">
+      <p class="kicker inview">Lifestyle corporativo</p>
+      <h2 class="title-section inview" style="max-width:16ch;">Onde grandes acordos <span class="hl">acontecem.</span></h2>
+      <div class="cn__cards">
+        <div class="card-glass cn__item"><b style="color:var(--ink)">Restaurante Rooftop</b><p class="body-sm" style="margin-top:8px;">Com mirante e visão 180º da cidade.</p></div>
+        <div class="card-glass cn__item"><b style="color:var(--ink)">Business Club</b><p class="body-sm" style="margin-top:8px;">Plataforma exclusiva de networking internacional.</p></div>
+        <div class="card-glass cn__item"><b style="color:var(--ink)">Curadoria</b><p class="body-sm" style="margin-top:8px;">Para parcerias globais, comitês especiais e missões comerciais.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 21. CONSTRUINDO LEGADO -->
+<!-- ============================================================ 22. LEGADO
+     A FOTO DE BLUEPRINT VIROU VÍDEO em 23/08/2026, e o vídeo trocou duas
+     vezes no mesmo dia: primeiro filamentos dourados em laço, depois o
+     `secao-legado.mp4` — sobrevoo FPV da torre e da cidade.
+
+     Não é cena, é fundo: toca em laço e para fora da tela
+     (./js/video-inview.js), ao contrário das cenas de arquitetura, que tocam
+     uma vez e travam (./js/cena-video.js).
+
+     O laço não vem do arquivo — ele não fechava. Os últimos 45 quadros
+     dissolvem sobre os 45 primeiros, e o vídeo publicado já sai emendado.
+     Toda a conta (a dissolvência, a gradação e a cortina) está em
+     ./css/legado.css. -->
+<section id="legado" class="slide hero" data-fundo-video data-label="Construindo um legado" data-tom="midia">
+  <div class="slide-media" aria-hidden="true">
+    <video muted loop playsinline preload="none" width="1280" height="720"
+           poster="./assets/video/legado-poster.jpg"
+           data-src="./assets/video/legado.mp4"></video>
+  </div>
+  <div class="lg__veu" aria-hidden="true"></div>
+  <div class="wrap lg__copy">
+    <h2 class="title-hero inview measure-tight">Construindo um <span class="hl">legado.</span></h2>
+    <p class="lead-hero inview" style="margin-bottom:30px;">Descubra o poder da marca WTC para se conectar globalmente, prosperar localmente e se destacar no mundo do comércio.</p>
+    <div class="grid-2 inview" style="max-width:var(--container-wide);">
+      <div class="card-glass"><b style="color:var(--gold)">Diferencie-se com uma marca de destaque</b><p class="body-sm" style="margin-top:8px;">O WTC fornece credibilidade instantânea e reconhecimento global de nome que distingue seu empreendimento de todos os outros de sua comunidade.</p></div>
+      <div class="card-glass"><b style="color:var(--gold)">Atraia inquilinos de prestígio</b><p class="body-sm" style="margin-top:8px;">Marcas de alto perfil e organizações multinacionais apreciarão o estimado endereço e símbolo do World Trade Center.</p></div>
+      <div class="card-glass"><b style="color:var(--gold)">Comande aluguéis premium</b><p class="body-sm" style="margin-top:8px;">Pelo fascínio e reputação internacional da marca, e pela presença de grandes empresas globais em seus edifícios icônicos.</p></div>
+      <div class="card-glass"><b style="color:var(--gold)">Maiores taxas de ocupação</b><p class="body-sm" style="margin-top:8px;">Alugue a sua unidade mais rápido que seus vizinhos.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 22. INFORMAÇÕES COMERCIAIS -->
+<!-- ============================================================ 23. INFORMAÇÕES COMERCIAIS
+     A LISTA DE CARDS VIROU UMA GRADE BENTO em 23/08/2026: oito blocos que se
+     acendem um por gesto, com uma luz correndo pela borda do que está em
+     foco. Conteúdo idêntico ao que estava aqui — os mesmos oito assuntos,
+     palavra por palavra.
+
+     Estilo em ./css/bento.css, motor em ./js/bento.js.
+     O componente traz o próprio cabeçalho (o card "hero"), então não há
+     `.shead` — mesmo arranjo das outras seções de borda a borda. -->
+<section id="comercial" class="slide section" data-label="Informações comerciais">
+  <div class="bt-pin">
+    <!-- FORMAS DE CENA — DENTRO DO PIN, e é aqui que ela tem de estar.
+
+         Estava como filha da <section>, e a seção é o CURSO DA ROLAGEM: 100svh + 8 × 38svh.
+         O overlay é `inset:0`, então a caixa dele era o curso inteiro — mas a
+         cena fica presa e varre esse curso de ponta a ponta. As formas pousavam
+         no espaço que estava livre NO INSTANTE DA MEDIÇÃO, e a cena passava por
+         cima delas depois. Ver ./css/formas-cena.css.
+
+         Estilo em ./css/formas-cena.css, motor em ./js/formas-cena.js. -->
+    <div class="fmz" data-set="apoio"></div>
+    <section class="bt" id="bt" tabindex="0" aria-roledescription="apresentação"
+             aria-label="Investimento inteligente no WTC Uberlândia">
+      <div class="bt__grade" id="bt-grade"></div>
+      <!-- O `</div>` órfão que vinha aqui no arquivo de origem foi removido:
+           não havia div aberta correspondente. Provável resto do passador que
+           o próprio PROMPT descreve mas que não chegou no arquivo — ver a nota
+           em ./js/bento.js. -->
+      <ol class="bt__pontos" id="bt-pontos" aria-label="Blocos da apresentação"></ol>
+    </section>
+  </div>
+</section>
+
+<!-- ============================================================ 23. OBRIGADA
+     A FOTO VIROU FILME em 23/08/2026: `encerramento.mp4`, 33,5s que terminam
+     na assinatura do World Trade Center Uberlândia.
+
+     É CENA, e não fundo: toca uma vez quando a seção entra e trava no último
+     quadro (./js/cena-video.js, `data-cena` + `data-fps`). Um filme de
+     encerramento em laço desfaria o próprio encerramento.
+
+     E POR ISSO O CONTEÚDO SE ABRIU AO MEIO. O último quadro tem o logotipo
+     entre 43% e 57% da altura, e é ali que o filme quer terminar. A copy, que
+     ficava toda no rodapé, subiu em duas faixas — título em cima, palavras de
+     fecho e QR embaixo — deixando a faixa central livre. A cortina segue a
+     mesma divisão: densa nas duas faixas, aberta no meio.
+
+     Medidas e contas em ./css/encerramento.css. -->
+<section id="obrigada" class="slide hero enc" data-cena data-assina="29.6" data-label="Obrigada" data-tom="midia">
+  <div class="slide-media enc__midia" aria-hidden="true">
+    <video muted playsinline preload="none" width="1920" height="1080" data-fps="30"
+           poster="./assets/video/encerramento-poster.jpg"
+           data-src="./assets/video/encerramento.mp4"></video>
+  </div>
+  <div class="enc__veu" aria-hidden="true"></div>
+
+  <div class="wrap enc__wrap">
+    <div class="enc__topo">
+      <h2 class="title-display inview"><span class="hl">Obrigado.</span></h2>
+    </div>
+
+    <div class="enc__base">
+      <div class="enc__palavras">
+        <p class="lead-hero inview" style="font-style:italic;">"As melhores oportunidades têm endereço certo."</p>
+        <p class="lead inview">WTC Uberlândia. Onde a visão encontra seu verdadeiro lastro.</p>
+      </div>
+      <div class="enc__qr inview paiva-contact">
+        <div class="card-glass">
+          <p class="paiva-eyebrow">Fale comigo</p>
+          <a class="paiva-phone" href="tel:+5534984091866" aria-label="Ligar para 34 98409-1866">34 98409-1866</a>
+          <a href="https://wa.me/5534984091866?text=Ol%C3%A1%2C%20gostaria%20de%20saber%20mais%20sobre%20o%20WTC%20Uberl%C3%A2ndia." target="_blank" rel="noopener noreferrer" class="btn btn-primary paiva-whatsapp">Conversar pelo WhatsApp</a>
+          <a href="https://www.paivanegociosimobiliarios.com.br" target="_blank" rel="noopener noreferrer" class="paiva-site">paivanegociosimobiliarios.com.br</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============================================================ FOOTER -->
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-row">
+      <img class="logo" src="./assets/img/logo-wtc-positiva.svg" alt="World Trade Center Uberlândia" width="328" height="46" style="height:22px;width:auto;">
+      <p class="foot-kicker">WTC Uberlândia · Paiva Negócios Imobiliários</p>
+      <!-- A MARCA NO LUGAR DO ENDEREÇO (25/08/2026, pedido do dono). O link
+           continua sendo o mesmo e continua indo ao mesmo lugar — o que muda é
+           que ele mostra a assinatura de quem incorpora em vez de digitar o
+           domínio. O `aria-label` carrega o que o texto dizia, senão o link
+           passa a ser anunciado só como "Inconew Construtora" e a pessoa que
+           usa leitor de tela perde o destino.
+           `inconew-preto` porque o rodapé é papel; a versão branca está ao
+           lado, para o dia em que ele virar escuro. -->
+      <a href="https://www.paivanegociosimobiliarios.com.br" target="_blank" rel="noopener"
+         class="foot-marca" aria-label="paivanegociosimobiliarios.com.br — site da Paiva Negócios Imobiliários">
+        <span class="paiva-footer-name">Paiva Negócios Imobiliários</span>
+      </a>
+    </div>
+  </div>
+</footer>
+</div></div><!-- /#smooth-content /#smooth-wrapper -->
+
+<!-- ============================================================ PALCO DO FILME
+     FORA DO #smooth-content DE PROPÓSITO. O ScrollSmoother aplica `transform`
+     no #smooth-content, e um `position:fixed` dentro de um ancestral
+     transformado passa a se medir por ele — o palco ficaria preso ao documento
+     rolante em vez de à janela. Fica aqui, ao lado da navbar, que é fixa pelo
+     mesmo motivo. -->
+<div class="filme-palco" id="palco-uberlandia" hidden
+     role="dialog" aria-modal="true" aria-label="Filme sobre Uberlândia">
+  <div class="filme-palco__caixa">
+    <video class="filme-palco__video" id="filme-udi" playsinline preload="none"
+           poster="./assets/video/uberlandia-poster.jpg" width="1024" height="576">
+      <source src="./assets/video/uberlandia.mp4" type="video/mp4">
+    </video>
+    <button class="filme-palco__play" type="button" aria-label="Reproduzir o filme">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+    </button>
+    <p class="filme-palco__nota">Clique para reproduzir</p>
+    <button class="filme-palco__fecha" type="button" aria-label="Fechar o filme">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="./assets/vendor/gsap.min.js"></script>
+<script src="./assets/vendor/ScrollTrigger.min.js"></script>
+<script src="./assets/vendor/ScrollSmoother.min.js"></script>
+<script>
+  /* ScrollSmoother só no desktop — no mobile o scroll nativo (momentum do
+     próprio aparelho) é mais fluido no touch. Mesmo padrão do projeto de
+     referência: gate por matchMedia, sem afetar o layout se não rodar. */
+  if (!window.matchMedia('(max-width:1024px)').matches) {
+    gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
+    window.__smoother = ScrollSmoother.create({
+      wrapper: '#smooth-wrapper',
+      content: '#smooth-content',
+      smooth: 1.15,
+      effects: false
+    });
+  }
+</script>
+<!-- TELA CHEIA: um dono só para os três que a pedem (modo apresentação e os
+     dois filmes). Carrega antes deles porque é quem publica a porta. -->
+<script src="./js/tela-cheia.js?v=20261112a"></script>
+<script src="./js/presentation-mode.js?v=20261112a"></script>
+<script src="./js/site.js?v=20261112a"></script>
+<script src="./js/texto-motion.js?v=20261112a"></script>
+<script src="./js/formas-cena.js?v=20261112a"></script>
+<!-- modo de captura: ?captura=<id> na URL. Prepara a lâmina para o retrato
+     das miniaturas da trilha. Ver o cabeçalho do arquivo. -->
+<script src="./js/captura.js?v=20261112a"></script>
+<script src="./js/preloader.js?v=20261112a"></script>
+<script src="./js/orbita.js?v=20261112a"></script>
+<script src="./js/galeria-obras.js?v=20261112a"></script>
+<script src="./js/galeria-lightbox.js?v=20261112a"></script>
+<script src="./js/galeria-pin.js?v=20261112a"></script>
+<script src="./js/mapa-mundo.js?v=20261112a"></script>
+<script src="./js/villa-gavea.js?v=20261112a"></script>
+<script src="./js/hub-wtc.js?v=20261112a"></script>
+<script src="./js/anatomia.js?v=20261112a"></script>
+<script src="./js/epicentro-card.js?v=20261112a"></script>
+<script src="./js/triple-a.js?v=20261112a"></script>
+<script src="./js/nomes-de-peso.js?v=20261112a"></script>
+<script src="./js/plantas.js?v=20261112a"></script>
+<script src="./js/bento.js?v=20261112a"></script>
+<script src="./js/cena-passos.js?v=20261112a"></script>
+<script src="./js/video-inview.js?v=20261112a"></script>
+<!-- SUBIU para cá em 23/08/2026, quando #assinaturas ganhou curso de rolagem:
+     ele publica __assinaturas, e secao-passos.js precisa dessa porta na hora do
+     registro. Estava logo abaixo e o registro passava em branco, em silêncio —
+     exatamente o que o comentário seguinte já avisava. -->
+<script src="./js/assinaturas.js?v=20261112a"></script>
+<script src="./js/mapa-pin.js?v=20261112a"></script>
+<!-- ANTES do secao-passos.js, pela mesma razão do assinaturas.js logo acima:
+     ele publica __rotas, e é essa porta que o motor de pin procura na hora do
+     registro. Carregado depois, o registro passa em branco e a seção deixa de
+     travar — sem erro nenhum no console. -->
+<script src="./js/rotas.js?v=20261112a"></script>
+<!-- DEPOIS dos componentes: ele lê as portas que villa-gavea.js, hub-wtc.js e
+     assinaturas.js publicam (__villaGavea, __hubWtc, __assinaturas). Carregado
+     antes, registra nada e some em silêncio — foi o que aconteceu na primeira
+     tentativa. -->
+<script src="./js/secao-passos.js?v=20261112a"></script>
+<script src="./js/trajetoria.js?v=20261112a"></script>
+<script src="./js/cena-video.js?v=20261112a"></script>
+<script src="./js/encerramento.js?v=20261112a"></script>
+<script src="./js/hero-video.js?v=20261112a"></script>
+<script src="./js/tom-cromo.js?v=20261112a"></script>
+<script src="./js/filme.js?v=20261112a"></script>
+<script src="./js/cartao-filme.js?v=20261112a"></script>
+<!-- Ferramenta de autor, não peça do site: só liga com ?ajuste na URL (ou
+     Ctrl+Shift+V). Sem a flag, o arquivo testa uma string e volta — nada é
+     criado nem observado. Por isso pode ficar aqui sem condicional.
+     Ajusta os três gradientes sobre vídeo: a máscara do hero e as cortinas
+     de #assinaturas e #rooftop. -->
+<script src="./js/gradiente-tune.js?v=20261112a"></script>
+<script src="./js/marca-tune.js?v=20261112a"></script>
+<!-- ferramenta de autor: ?torre na URL, ou Ctrl+Shift+T. Sem a flag ela testa
+     uma string e volta — nada é criado. Ver o cabeçalho do arquivo. -->
+<script src="./js/torre-tune.js?v=20261112a"></script>
+<!-- ferramenta de autor: ?onde na URL, ou Ctrl+Shift+O. Diz qual seção está
+     sob o centro da janela, a altura dela contra a do pin, e se o quadro
+     está vazio. Ver o cabeçalho do arquivo. -->
+<script src="./js/onde-tune.js?v=20261112a"></script>
+<!-- ferramenta de autor: ?pino na URL, ou Ctrl+Shift+P. Crava o pino de
+     Uberlândia clicando no mapa e devolve o bloco `const PINO` pronto para
+     ./js/mapa-mundo.js. Ver o cabeçalho do arquivo. -->
+<script src="./js/pino-tune.js?v=20261112a"></script>
+<!-- ferramenta de autor: ?palco na URL, ou Ctrl+Shift+V. DUAS ABAS — o
+     cartão do hero (tamanho proporcional, botão de play, arredondamento) e o
+     palco que ele abre (largura, arredondamento, play, véu, desfoque). Traz a
+     leitura medida em px e em % da janela, e abre o palco sozinha pelo mesmo
+     caminho do clique no cartão. Ver o cabeçalho do arquivo. -->
+<script src="./js/palco-tune.js?v=20261112a"></script>
+<script>
+(() => {
+  document.querySelectorAll('img[src=""]').forEach(img => img.removeAttribute('src'));
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="#"]');
+    if (!link) return;
+    const hash = link.getAttribute('href');
+    if (!hash || hash === '#') return;
+    let target;
+    try { target = document.getElementById(decodeURIComponent(hash.slice(1))); } catch (_) {}
+    if (target) { event.preventDefault(); target.scrollIntoView({behavior:'smooth', block:'start'}); }
+  }, true);
+})();
+</script>
+
+</body>
+</html>

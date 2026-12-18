@@ -1,0 +1,167 @@
+/* ==========================================================================
+   PRÉ-CARREGADOR — a pilha de lâminas
+
+   Referência: o "Image Stack Pre-loader" do marketplace do Framer. A ideia que
+   se aproveita é uma só e é boa: em vez de um spinner, mostrar o CONTEÚDO que
+   está chegando. O resto foi escrito aqui, porque o componente de lá é React
+   dentro do Framer e este deck é HTML servido de uma pasta.
+
+   ── MINIMAL, NA SEGUNDA VERSÃO ───────────────────────────────────────────
+
+   A primeira versão era a pilha de 21 miniaturas do próprio deck. Saiu por
+   pedido do dono, que apontou o "Minimal Preloader" do mesmo marketplace.
+
+   E a troca é coerente com o resto: aquela pilha MOSTRAVA A APRESENTAÇÃO ANTES
+   DA APRESENTAÇÃO. Numa peça que existe para ser revelada ao vivo — a torre sob
+   o pano laranja, o helicóptero levantando —, entregar dezesseis lâminas em
+   dois segundos e meio é gastar o efeito antes da primeira palavra.
+
+   Fica a marca, a conta e o fio. Três coisas, e a única que se move é a que
+   informa.
+
+   ── O FUNDO É `--grafite` E O FIO É `--gold` ─────────────────────────────
+
+   Pedido do dono ("a linha deve ser laranja e o fundo cinza"), e ele fecha com
+   o sistema: `--grafite` (#22252A) é o mesmo cinza das lâminas de mídia, então
+   a passagem do pré-carregador para a abertura não troca de família de cor. Um
+   preto puro aqui daria um degrau visível no instante em que ele sai.
+
+   ── POR QUE ELE MORA NO HTML E NÃO É INJETADO POR JS ─────────────────────
+
+   Precisa estar pintado no PRIMEIRO quadro. Injetado por script, haveria uma
+   fração de segundo com o deck cru na tela — fontes de fallback, imagens sem
+   carregar, seções empilhadas antes do ScrollSmoother assumir. É exatamente o
+   que o pré-carregador existe para não deixar ver.
+
+   A pilha de imagens, essa sim, é montada por JS: são 22 `<img>` que só
+   importam depois do primeiro quadro.
+   ========================================================================== */
+.pre{
+  --pre-fundo: var(--grafite);
+  --pre-fio:   var(--gold);
+  --pre-tinta: var(--marfim);
+
+  /* ── O PISO DE PERMANÊNCIA, em ms ──────────────────────────────────────
+
+     Quanto tempo o pré-carregador fica na tela NO MÍNIMO, mesmo quando o deck
+     já está em cache e carrega em 200ms. Ele é lido por js/preloader.js.
+
+     Mora aqui e não lá porque é o único número da peça que é GOSTO: o resto
+     sai de eventos do navegador. Um dia alguém vai querer 2s ou 4s, e trocar
+     um número numa folha é mais fácil de achar do que uma constante no meio de
+     um motor.
+
+     2800ms: com as 21 lâminas e o piso de 170ms por imagem, dá para ver umas
+     dezesseis. Abaixo de 2s a peça pisca e lê como falha de renderização —
+     que é pior que não ter pré-carregador. */
+  --pre-piso: 2800;
+
+  position:fixed; inset:0; z-index:9990;
+  /* coluna centrada: a marca e a conta. O fio não entra no fluxo — ele é
+     absoluto no pé da tela, ver o bloco dele. */
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  gap:clamp(16px,2.6vh,28px);
+  padding:clamp(28px,6vh,72px) clamp(20px,5vw,80px);
+  background:var(--pre-fundo);
+  color:var(--pre-tinta);
+  /* a saída é só opacidade: mover ou escalar a tela inteira num momento em que
+     o navegador ainda está montando o deck atrás é pedir engasgo justamente no
+     quadro que o dono vai ver primeiro. */
+  transition:opacity .55s ease;
+}
+/* `visibility` junto de `display` no fim: enquanto a opacidade cai, o elemento
+   ainda intercepta clique, e um clique perdido no primeiro segundo é um clique
+   que o apresentador acha que a página ignorou. */
+.pre[data-fim]{ opacity:0; pointer-events:none; }
+.pre[hidden]{ display:none; }
+
+/* ==========================================================================
+   A MARCA
+
+   `width` em `min()` com três termos: ela cede à largura em janela estreita, à
+   altura em janela baixa, e trava em 268px no desktop. Um logotipo que ocupa
+   metade de um monitor grande não lê como espera — lê como capa.
+
+   Sem animação própria. O impulso é dar um pulso ou um brilho a ela; seria a
+   quarta coisa se movendo numa tela que tem duas, e "minimal" é exatamente a
+   decisão de não fazer isso.
+   ========================================================================== */
+.pre__marca{
+  width:min(268px, 46vw, 34vh);
+  height:auto; display:block;
+  /* a marca entra por opacidade: o SVG são 43 KB e pode chegar um quadro depois
+     do fundo. Sem isto, o primeiro quadro do pré-carregador é um salto. */
+  animation:pre-marca .6s ease both;
+}
+@keyframes pre-marca{ from{ opacity:0 } to{ opacity:1 } }
+
+/* ==========================================================================
+   A CONTA E O FIO
+
+   O NÚMERO É TABULAR. Sem `tabular-nums` os dígitos têm larguras diferentes e o
+   contador treme lateralmente enquanto sobe — de 0 a 100 são cem tremidas num
+   elemento que a pessoa está olhando fixo.
+
+   E ELE ENCOLHEU em relação à primeira versão: 58px de display davam ao número
+   o peso de um título. Aqui ele é legenda de uma marca, não o assunto.
+   ========================================================================== */
+.pre__conta{
+  margin:0;
+  display:flex; align-items:baseline; gap:.14em;
+  font-family:var(--font-d);
+  font-size:clamp(13px,1.15vw,17px); font-weight:500; line-height:1;
+  letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;
+  color:rgba(246,241,231,.62);
+}
+.pre__conta i{
+  font-style:normal;
+  font-size:.78em;
+  color:var(--pre-fio);
+}
+
+/* ==========================================================================
+   O FIO ATRAVESSA O PÉ DA TELA
+
+   Na primeira versão ele era um trilho curto embaixo do número. Aqui vai de
+   borda a borda, colado no rodapé — é a leitura de "a página inteira está
+   carregando", e não "esta caixinha está carregando".
+
+   Dois elementos e não um gradiente animado: `scaleX` num filho vai para o
+   compositor; largura animada repinta a cada quadro.
+   ========================================================================== */
+.pre__trilho{
+  position:absolute; left:0; right:0; bottom:0;
+  height:2px;
+  background:rgba(246,241,231,.10);
+  overflow:hidden;
+}
+.pre__fio{
+  position:absolute; inset:0;
+  transform-origin:left center;
+  transform:scaleX(0);
+  background:var(--pre-fio);
+  /* a transição existe para o caso do salto: quando um marco cumpre de uma vez,
+     o fio ALCANÇA em vez de teleportar. */
+  transition:transform .28s linear;
+}
+
+/* ==========================================================================
+   SEM MOVIMENTO
+
+   A marca aparece sem fade. O contador e o fio CONTINUAM: eles não são enfeite,
+   são a informação de que a página está viva. Tirar os dois deixaria uma tela
+   cinza parada, que é a definição de site travado.
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce){
+  .pre__marca{ animation:none; }
+  .pre__fio{ transition:none; }
+}
+
+/* ==========================================================================
+   TELAS ESTREITAS — a pilha cede a largura, não a proporção
+   ========================================================================== */
+@media (max-width:640px){
+  .pre{ gap:clamp(14px,2.4vh,22px); }
+}

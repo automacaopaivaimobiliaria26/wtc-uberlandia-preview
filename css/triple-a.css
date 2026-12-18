@@ -1,0 +1,1120 @@
+/* ==========================================================================
+   Padrão Triple A (#leed) — o edifício DESENHADO.
+
+   Componente pronto, vindo de components/TripleA/triple-a.html. Não foi
+   reescrito: o que mudou foi (a) os 30 tokens, traduzidos para a paleta do
+   site num bloco só, (b) a fonte, (c) os pesos 400 → 300, porque a Urbane não
+   tem 400 e o CSS cairia sozinho para 500, e (d) o bloco de integração no fim
+   deste arquivo, que põe a peça de borda a borda.
+
+   NÃO EXISTE IMAGEM AQUI. São 478 elementos SVG gerados a partir de doze
+   números de geometria em js/triple-a.js. Se parecer que falta uma foto do
+   prédio, o desenho É o prédio.
+
+   O que o PROMPT proíbe mexer está anotado no próprio arquivo, item a item.
+   ========================================================================== */
+
+/* ============================================================
+   AS CORES — troque só isto.
+
+   Os tokens vivem em .tri, NÃO em :root: a peça é embutida em página
+   alheia por definição, e declarar --acc ali sequestraria o site.
+
+   A torre é desenhada com DOIS gradientes de pele: o quente na face
+   esquerda (onde a luz bate) e o frio na direita (sombra). É essa
+   divisão que dá volume a um desenho feito só de linhas — sem ela a
+   silhueta lê como planta, não como edifício.
+   ============================================================ */
+.tri{
+  /* ── OS 30 TOKENS, TRADUZIDOS PARA O SITE (23/08/2026) ──────────────
+     Único ponto de tradução, como o PROMPT pede: em `.tri` e não em
+     `:root`, para a peça não vazar cor para o resto da página.
+     A régua foi css/tokens.css: --bg #0A0B0F · --ink #F6F1E7 ·
+     --ink-dim rgba(246,241,231,.64) · --gold #F09F54 ·
+     --gold-light #FFD9A8 · --gold-deep #C97D3A.
+     ------------------------------------------------------------------ */
+  --tri-ink:      var(--ink);            /* era #F4F2EE */
+  /* .78 e não os .64 do --ink-dim da casa, e o motivo é FIDELIDADE, não
+     contraste: os dois passam com folga (medido sobre o pior pixel debaixo
+     dos cards, rgb(17,19,24) — .78 dá 10,26 e .64 daria 7,21). O que decide
+     é o brilho. O #C9CBD0 do original compõe em rgb(201,203,208) sobre a
+     placa; marfim a .78 dá (196,192,185), praticamente o mesmo peso. A .64
+     cairia para (164,161,157) — mais apagado do que o autor desenhou. */
+  --tri-dim:      rgba(246,241,231,.78);  /* era #C9CBD0 */
+  --tri-acc:      var(--gold);           /* era #C9A45A */
+  --tri-acc-rgb:  240,159,84;            /* era 201,164,90 — MESMA cor do acima */
+  --tri-luz:      var(--gold-light);     /* era #FFF1CD */
+  --tri-brilho:   255,217,168;           /* era 232,194,116 — canais do --gold-light */
+  --tri-fio:      rgba(255,217,168,.58); /* era #D8CDB4 */
+  --tri-ponto:    var(--gold-light);     /* era #EFE6D2 */
+
+  /* O FUNDO. As quatro paradas do original iam para o azul (#191F2E no
+     pico); aqui vão para o grafite da casa. A ÚLTIMA é o --bg exato:
+     a seção é de borda a borda, e é esse canto que encontra a página. */
+  --tri-bg-a:     #08090D;               /* era #080B14 */
+  --tri-bg-b:     #0E1015;               /* era #0F141F */
+  --tri-bg-c:     #181A21;               /* era #191F2E */
+  --tri-bg-d:     #0A0B0F;               /* era #0A0F19 — é o --bg */
+  --tri-nebulosa: 30,31,38;              /* era 34,39,57 */
+  --tri-nucleo:   #0D0F16;               /* era #0D1220 */
+
+  --tri-card:     rgba(14,16,21,.66);    /* era rgba(14,18,26,.62) — cor do --surface-glass */
+  --tri-line:     var(--line-glass);     /* era rgba(255,255,255,.10) — a casa tem .11 */
+  --tri-vinheta:  4,4,6;                 /* era 3,5,10 */
+  --tri-sombra:   rgba(0,0,0,.45);       /* preto é preto; não traduz */
+
+  /* AS DUAS PELES — o que dá volume. Quente à esquerda (p), fria à
+     direita (d), e a direção foi mantida. p1/p2 viraram o par
+     --gold-light/--gold; p3/p4 são o lado em sombra e continuam
+     neutros, porque não há token de cinza na casa e tingi-los de
+     dourado apagaria a diferença entre as duas faces.
+     d1..d4 saíram das MESMAS razões do original (d/p canal a canal:
+     .759/.727/.629 no primeiro par, .736/.738/.700 no segundo),
+     aplicadas às cores novas — não foram escolhidas a olho. */
+  --tri-p1:       #FFD9A8;   /* era #E8C274 */
+  --tri-p2:       #F09F54;   /* era #C9A45A */
+  --tri-p3:       #8E9099;   /* mantido */
+  --tri-p4:       #7C828F;   /* mantido */
+  --tri-d1:       #C29E6A;   /* era #B08D49 */
+  --tri-d2:       #B1753B;   /* era #94793F */
+  --tri-d3:       #666B76;   /* mantido */
+  --tri-d4:       #565C68;   /* mantido */
+
+  --tri-giro:     5.4s;
+  --tri-halo:     9s;
+  --tri-sweep-dur: 12s;
+  /* o --ease-standard da casa é cubic-bezier(.16,1.1,.3,1): a MESMA
+     curva que o componente trouxe. Nada a traduzir — só a fonte. */
+  --tri-curva:    var(--ease-standard);
+}
+
+
+/* ============================================================
+   PALCO — 16:9 com aspect-ratio, e não largura fixa + scale().
+
+   O original usava width:1920px com transform:scale() calculado no
+   resize. Funciona, mas obriga o JS a medir e escrever no layout a
+   cada mudança de janela, e cria um segundo sistema de coordenadas
+   entre o CSS e o SVG.
+   Com aspect-ratio + viewBox, o SVG escala sozinho e todo o resto
+   fica em cqw: um sistema só, zero JS de layout.
+   ============================================================ */
+.tri{
+  position:relative;
+  container-type:inline-size;
+  width:min(1920px,100%);
+  margin-inline:auto;
+  aspect-ratio:16/9;
+  overflow:clip;              /* clip, não hidden: hidden cria contexto de scroll */
+  isolation:isolate;
+  /* SEM FUNDO PROPRIO. A nebulosa que existia aqui saiu junto com o halo e a
+     vinheta — ver o bloco "AS TRES CAMADAS DE FUNDO SAIRAM", logo abaixo. */
+  color:var(--tri-ink);
+  /* Urbane, a fonte da marca. As duas @font-face de 'Inter Display' que
+     vinham no demo saíram — o PROMPT manda apontar para a fonte do site. */
+  font-family:var(--font-d);
+  -webkit-font-smoothing:antialiased;
+  touch-action:pan-y;   /* o dedo na vertical é lido pelo modo apresentação */
+  cursor:pointer;       /* a cena inteira avança */
+}
+/* ==========================================================================
+   AS TRES CAMADAS DE FUNDO SAIRAM (23/08/2026)
+
+   Esta cena pintava tres fundos proprios, um sobre o outro, e o dono pediu que
+   ficasse so o da pagina:
+
+     1. a NEBULOSA — elipse de rgb(30,31,38) centrada em 79,2%/48,3%
+     2. o HALO     — clarao dourado de 40cqw atras da torre, opacidade .82
+     3. a VINHETA  — escurecimento das bordas, mirando 72%/48,3%
+
+   Empilhadas sobre o fundo grafite-marinho da pagina, as tres desenhavam
+   faixas verticais de tom diferente ao longo da lamina — cada radial termina
+   onde termina, e tres bordas invisiveis somadas viram um degrau visivel.
+
+   O QUE SE PERDE, dito em voz alta: a torre era desenhada em fio dourado
+   fino SOBRE um contraluz. Sem o halo ela passa a ser fio dourado sobre o
+   fundo da pagina. Se ficar chapada demais, o halo e a peca que vale a pena
+   trazer de volta sozinha — ele e luz do OBJETO, e nao do palco. As nove
+   paradas gaussianas dele e as oito da vinheta ficam registradas nas regras
+   abaixo, desligadas, porque foram calibradas com medicao e refaze-las do
+   zero seria trabalho perdido.
+   ========================================================================== */
+.tri__halo, .tri__vinheta{ display:none; }
+
+.tri *{box-sizing:border-box}
+.tri:focus{outline:none}
+.tri:focus-visible{outline:2px solid var(--tri-acc); outline-offset:4px}
+
+/* ---------- o clarão quente ----------
+   RADIAL-GRADIENT PURO, sem filter:blur.
+   O original tinha blur(30px) num bloco de 760×760 com scale em
+   keyframe — e escalar um elemento filtrado RECOMPUTA o blur a cada
+   quadro, porque muda o tamanho da fonte do filtro. São 577.600px²
+   de desfoque por quadro.
+   Um gradiente radial já é suave por natureza e custa zero; animar
+   só a opacity dele dá a mesma respiração. */
+.tri__halo{
+  position:absolute; z-index:1; pointer-events:none;
+  /* 79,2% e 48,3%: o CENTRO DA TORRE, não um ponto qualquer.
+     Estava em 66%/44% — 253px à esquerda em 1920. A luz que deveria
+     vir de trás caía no vazio ao lado, e a torre ficava na aresta do
+     clarão em vez de no meio dele. Um contraluz fora de eixo não lê
+     como contraluz, lê como mancha. */
+  left:79.2%; top:48.3%;
+  width:40cqw; aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  /* NOVE PARADAS SEGUINDO UMA GAUSSIANA, e uma cor só.
+     O gradiente tinha três paradas e mudava de matiz no meio
+     (230,180,96 -> 190,135,58). Duas coisas erravam ali:
+     · entre paradas a interpolação é LINEAR, e a reta se afasta da
+       gaussiana em até 0,05 de alfa em r=0,3. É esse joelho que o
+       olho lê como um aro em volta do halo.
+     · trocar o matiz no meio cria uma banda de cor onde não deveria
+       haver transição nenhuma. Luz não muda de cor ao se espalhar,
+       muda de intensidade.
+     Agora a cor é fixa e só o alfa cai — na curva que a luz cai. */
+  background:radial-gradient(circle,
+    rgba(var(--tri-brilho),.210)   0%,
+    rgba(var(--tri-brilho),.200)  13%,
+    rgba(var(--tri-brilho),.173)  25%,
+    rgba(var(--tri-brilho),.135)  38%,
+    rgba(var(--tri-brilho),.096)  50%,
+    rgba(var(--tri-brilho),.062)  63%,
+    rgba(var(--tri-brilho),.036)  75%,
+    rgba(var(--tri-brilho),.019)  88%,
+    rgba(var(--tri-brilho),0)    100%);
+  animation:tri-halo var(--tri-halo) ease-in-out infinite;
+}
+/* A CAUDA — segunda escala do bloom.
+   Uma camada só nunca desaparece de verdade: por mais suave que a
+   curva seja, ela termina em algum raio e ali há uma borda. Duas
+   escalas resolvem — a de perto define o núcleo, a de longe estende
+   a cauda quase o dobro do raio, com um sexto da intensidade.
+   É o mesmo princípio do bloom em duas passadas, feito com
+   gradiente em vez de blur: custo zero por quadro. */
+.tri__halo::after{
+  content:''; position:absolute; left:50%; top:50%;
+  width:190%; aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(circle,
+    rgba(var(--tri-brilho),.060)   0%,
+    rgba(var(--tri-brilho),.058)  17%,
+    rgba(var(--tri-brilho),.052)  33%,
+    rgba(var(--tri-brilho),.043)  50%,
+    rgba(var(--tri-brilho),.034)  67%,
+    rgba(var(--tri-brilho),.024)  83%,
+    rgba(var(--tri-brilho),0)    100%);
+  pointer-events:none;
+}
+/* 0,82 a 1 em vez de 0,7 a 1. A variação de 43% fazia a respiração
+   ser PERCEBIDA como piscada lenta; 22% é sentida sem ser vista. */
+@keyframes tri-halo{0%,100%{opacity:.82} 50%{opacity:1}}
+
+.tri__vinheta{
+  position:absolute; inset:0; z-index:6; pointer-events:none;
+  /* oito paradas seguindo (1 − gaussiana). Antes eram duas —
+     transparent em 58% e a cor cheia em 100% — e os 42% de curso
+     linear no meio faziam a escuridão entrar como um aro, visível
+     justamente onde ela deveria ser imperceptível. */
+  /* a vinheta também mira a torre: centrada na cena ela escurecia
+     mais de um lado do edifício que do outro */
+  background:radial-gradient(ellipse 88% 88% at 72% 48.3%,
+    transparent            42%,
+    rgba(var(--tri-vinheta),.035)      50%,
+    rgba(var(--tri-vinheta),.128)      59%,
+    rgba(var(--tri-vinheta),.252)      67%,
+    rgba(var(--tri-vinheta),.374)      75%,
+    rgba(var(--tri-vinheta),.474)      83%,
+    rgba(var(--tri-vinheta),.543)      92%,
+    rgba(var(--tri-vinheta),.584)     100%);
+}
+.tri__svg{position:absolute; inset:0; z-index:2; width:100%; height:100%; display:block}
+
+/* ============================================================
+   A VARIÁVEL ÚNICA
+   O JS escreve --tri-passo (inteiro, 0..N) e nada mais por gesto.
+   Tudo deriva dela:
+
+     --acesa : já foi revelado   clamp(0, passo - i, 1)
+     --foco  : é o atual         1 quando passo = i+1
+     --capa  : é o passo 0       max(0, 1 - passo)
+
+   Como passo é inteiro, clamp devolve exatamente 0 ou 1, e o abs por
+   max(x,-x) evita abs(), que só existe no Chrome 133+ e some em
+   silêncio em navegador atrasado.
+   ============================================================ */
+.tri__c,.tri__fio,.tri__pt{
+  --acesa: clamp(0, calc(var(--tri-passo,0) - var(--i)), 1);
+  --d: calc(var(--tri-passo,0) - var(--i) - 1);
+  --foco: max(0, calc(1 - max(var(--d), calc(var(--d) * -1))));
+}
+
+/* ---------- a torre se desenha ----------
+   pathLength=1 em cada traço: o dashoffset vai de 1 a 0 e o
+   comprimento real não importa. É o que permite desenhar 300 linhas
+   de tamanhos diferentes com o mesmo par de números. */
+.tri__d{
+  stroke-dasharray:1; stroke-dashoffset:1;
+  transition:stroke-dashoffset .9s cubic-bezier(.4,0,.2,1);
+  transition-delay:calc(var(--t) * 1s);
+}
+.tri--vivo .tri__d{stroke-dashoffset:0}
+
+/* ---------- a torre-foto se levanta ----------
+   O equivalente do traçado, para um PNG. A máscara é um retângulo do dobro
+   da altura da torre — branco em cima, transparente embaixo — parado uma
+   altura acima. Descendo essa mesma altura, o branco varre a fachada de
+   cima para baixo.
+
+   3,3s é o mesmo tempo que os 466 traços levavam, e é o mesmo que o
+   `setTimeout` do `tri--pronta` espera antes de soltar a varredura de luz.
+   Mexeu num, mexa nos dois: luz correndo por cima de uma torre ainda
+   subindo apaga a leitura de "está sendo construída".
+
+   `forwards` porque a animação é finita: sem ele a torre volta ao zero no
+   último quadro e some. */
+.tri__ergue{ transform:translateY(0); }
+.tri--vivo .tri__ergue{
+  animation:tri-ergue 3.3s cubic-bezier(.4,0,.2,1) forwards;
+}
+@keyframes tri-ergue{ to{ transform:translateY(var(--erguer,908px)); } }
+
+/* a foto entra pelo levantamento, não por opacity: a opacidade fica fixa e
+   é ela que faz o papel dos alfas variados que cada traço tinha (.3 a .8).
+   .86 e não 1: com o traço chapado a fachada fica densa demais e o poço de
+   elevadores, que é a parte com mais linha, vira um bloco. */
+.tri__foto{ opacity:.86; }
+/* os montantes da pele não se desenham: são centenas de traços de
+   12px e desenhar cada um seria ruído. Eles entram por opacity. */
+.tri__f{opacity:0; transition:opacity .9s ease; transition-delay:calc(var(--t) * 1s)}
+.tri--vivo .tri__f{opacity:var(--o)}
+
+/* ---------- os fios das chamadas ---------- */
+.tri__fio{
+  stroke:var(--tri-fio); stroke-width:1;
+  stroke-dasharray:var(--len,300);
+  stroke-dashoffset:calc(var(--len,300) * (1 - var(--acesa)));
+  opacity:calc(var(--acesa) * .55);
+  transition:stroke-dashoffset .7s var(--tri-curva), opacity .45s ease;
+}
+.tri__pt{
+  fill:var(--tri-ponto);
+  transform-box:fill-box; transform-origin:center;
+  transform:scale(var(--acesa));
+  transition:transform .5s var(--tri-curva) .42s;
+}
+.tri__anel{
+  fill:none; stroke:var(--tri-ponto); stroke-width:1;
+  transform-box:fill-box; transform-origin:center;
+  opacity:0;
+  /* duração 0 quando não está em foco: a animação não roda, e não há
+     três anéis vivos de pontos que ninguém está olhando */
+  animation:tri-anel 2.4s ease-out infinite;
+  animation-duration:calc(2.4s * var(--foco));
+}
+@keyframes tri-anel{
+  from{opacity:calc(var(--foco) * .5); transform:scale(1)}
+  to  {opacity:0; transform:scale(3.5)}
+}
+
+/* ============================================================
+   A VARREDURA DE LUZ
+
+   Um bloco com gradiente vertical subindo pela torre, recortado pela
+   silhueta.
+
+   O feGaussianBlur saiu e não volta: o gradiente já tem fade nas
+   duas pontas, e filtro em elemento que se move recomputa por
+   quadro.
+
+   O mix-blend-mode:screen SAIU E VOLTOU, e eu estava errado ao
+   tirá-lo. Ele não era decoração: é o que faz luz ser luz.
+   Sem screen o retângulo é pintado POR CIMA — fundo 37 mais uma
+   banda branca a .5 dá 146 de luminância, e o desenho SOME debaixo
+   de uma mancha leitosa. Foi exatamente o que apareceu na tela.
+   Com screen a luz SOMA: um traço de 200 sob a banda vira 215, e
+   continua mais claro que o fundo, que vira 98. O desenho sobrevive
+   à passagem da luz, que é o ponto do efeito.
+   Custo: 480×210 unidades = 4,9% da cena. A regra fala de camadas de
+   TELA CHEIA; 4,9% cabe.
+
+   Ela só existe DEPOIS que a torre terminou de se desenhar: luz
+   correndo por cima da construção apaga a leitura de "está sendo
+   construído".
+   ============================================================ */
+.tri__sweep{
+  opacity:0; transition:opacity .8s ease;
+  mix-blend-mode:screen;   /* ver o bloco acima: sem isto vira mancha */
+}
+.tri--pronta .tri__sweep{
+  opacity:1;
+  animation:tri-sweep var(--tri-sweep-dur) linear infinite;
+}
+/* nenhuma opacity no keyframe: só translate. A banda entra por baixo
+   já invisível (fora do clip) e sai por cima do mesmo jeito. */
+@keyframes tri-sweep{ to{ transform:translateY(calc(var(--curso,1476) * -1px)) } }
+
+/* fora da tela TUDO PARA. São as únicas animações infinitas da peça. */
+.tri--pausa .tri__sweep,.tri--pausa .tri__halo,
+.tri--pausa .tri__anel,.tri--pausa .tri__aro::before{animation-play-state:paused}
+
+/* ============================================================
+   A CAPA — o passo 0.
+
+   O título ocupa a cena, grande, à esquerda. No primeiro gesto ele
+   ENCOLHE e SOBE, e as chamadas entram. Não é um título que aparece
+   e some: é o mesmo elemento mudando de papel.
+
+   Título e chamada num BLOCO SÓ, em fluxo normal. Dois absolutos com
+   o mesmo `top` e um padding fixo separando quebram assim que o
+   título passa de uma linha — a chamada entra por cima do texto.
+   ============================================================ */
+.tri__cabeca{
+  --capa: max(0, calc(1 - var(--tri-passo,0)));
+  position:absolute; z-index:5;
+  left:5cqw;
+  /* 3,5% e não 9,6%, e 30cqw e não 42cqw.
+     O título tem TRÊS linhas (dois <br>) de 74px no teto = 253
+     unidades de altura. Com o topo em 9,6% ele terminava em 357, e o
+     primeiro card começa em 300 — 57 unidades de TEXTO SOBRE TEXTO,
+     numa faixa de 528 unidades de largura. Subindo para 3,5% ele
+     termina em 291 e sobram 9 unidades de folga.
+     A largura menor tira o título de baixo do card também na
+     horizontal, e o texto não perde nada: ele quebra nos <br>, não
+     na borda. */
+  top:calc(3.5% + var(--capa) * 20%);
+  width:calc(30cqw + var(--capa) * 12cqw);
+  display:flex; flex-direction:column; align-items:flex-start;
+  opacity:0; transform:translateY(24px);
+  transition:opacity .9s ease, transform 1s var(--tri-curva),
+             top .8s var(--tri-curva), width .8s var(--tri-curva);
+}
+.tri--vivo .tri__cabeca{opacity:1; transform:none}
+.tri__titulo{
+  margin:0; font-weight:300;   /* 400 no original: Urbane não tem 400 — ver tokens.css */
+  /* 3,85cqw é o tamanho de trabalho (74px em 1920, o do original);
+     na capa ganha mais 1,7cqw e vai a 107px. A diferença precisa ser
+     grande o bastante para o encolhimento LER como mudança de papel,
+     e não como reajuste de layout. */
+  font-size:calc(clamp(22px,3.85cqw,74px) + var(--capa) * clamp(9px,1.7cqw,33px));
+  line-height:1.14; letter-spacing:-.008em;
+  transition:font-size .8s var(--tri-curva);
+}
+.tri__titulo b{font-weight:500; color:var(--tri-acc)}
+.tri__chamada{
+  overflow:hidden;
+  max-height:calc(var(--capa) * 30cqw);
+  opacity:var(--capa);
+  transition:max-height .8s var(--tri-curva), opacity .5s ease;
+}
+.tri__chamada p{
+  margin:clamp(10px,1.15cqw,22px) 0 0;
+  font-size:clamp(11px,1.15cqw,22px); line-height:1.42;
+  color:var(--tri-dim); max-width:38ch;   /* medida de linha em ch */
+}
+.tri__convite{
+  display:inline-flex; align-items:center; gap:.6em;
+  margin-top:clamp(12px,1.35cqw,26px);
+  font-size:clamp(8px,.73cqw,14px); font-weight:500;
+  letter-spacing:.2em; text-transform:uppercase; color:var(--tri-acc);
+}
+.tri__convite i{
+  width:clamp(16px,1.56cqw,30px); height:1px; background:var(--tri-acc);
+  transform-origin:left center;
+  animation:tri-convite 2.4s ease-in-out infinite;
+}
+@keyframes tri-convite{0%,100%{transform:scaleX(.4)} 50%{transform:scaleX(1)}}
+.tri--pausa .tri__convite i{animation-play-state:paused}
+
+/* ============================================================
+   AS CHAMADAS
+   ============================================================ */
+.tri__lista{position:absolute; inset:0; z-index:5; pointer-events:none}
+.tri__c{
+  position:absolute; right:calc(100% - var(--tx) / 19.2 * 1%);
+  top:calc(var(--cy) / 10.8 * 1%);
+  transform:translateY(-50%) translateX(calc((1 - var(--acesa)) * -20px));
+  /* 44cqw e não 38: card mais largo = menos linhas = card mais
+     baixo, e é a altura que compete com o espaçamento dos fios (174
+     unidades entre as duas âncoras mais próximas). */
+  width:44cqw; text-align:right;
+  padding:clamp(8px,.94cqw,18px) clamp(10px,1.15cqw,22px);
+  border-radius:clamp(5px,.52cqw,10px);
+  border:1px solid var(--tri-line);
+  background:var(--tri-card);
+  /* O VIDRO SÓ EXISTE QUANDO O CARD EXISTE (23/08/2026).
+
+     `backdrop-filter` num elemento com `opacity:0` continua REVELANDO o
+     retângulo dele: o Chrome compõe o desfoque do fundo e a borda da caixa
+     aparece como uma placa fantasma — foi o que o dono viu no fundo do Triple
+     A, três retângulos de canto arredondado pairando sobre o desenho da torre.
+
+     A correção usa a MESMA variável que já governa a entrada do card: com
+     `--acesa` em 0 o raio vira 0 e a saturação vira neutra, ou seja, o filtro
+     não tem o que mostrar. Quando o card acende, o vidro acende junto — de
+     brinde, a transição fica melhor do que era.
+
+     Gatear só o `blur` não bastaria: `saturate` sozinho também repinta o
+     retângulo, com outra cor em vez de outro foco. */
+  backdrop-filter:blur(calc(var(--acesa) * 9px));
+  -webkit-backdrop-filter:blur(calc(var(--acesa) * 9px));
+  /* sombra preta = distância física; glow = ESTADO. Só o card em
+     foco tem glow. */
+  box-shadow:
+    0 clamp(4px,.62cqw,12px) clamp(14px,2.08cqw,40px) var(--tri-sombra),
+    0 0 clamp(10px,1.56cqw,30px) rgba(var(--tri-acc-rgb), calc(var(--foco) * .13));
+  opacity:var(--acesa);
+  transition:opacity .5s ease, transform .62s var(--tri-curva),
+             border-color .5s ease, box-shadow .5s ease;
+  pointer-events:auto;
+}
+.tri__c h3{
+  margin:0 0 clamp(4px,.52cqw,10px);
+  /* piso 14px e não 11: abaixo de ~1000cqw o clamp caía para 13,6px
+     no título e 9,8px no texto — ilegível. O piso segura, e o modo
+     estreito assume antes de o card ficar sem espaço (ver 1080cqw). */
+  font-size:clamp(14px,1.51cqw,29px); font-weight:500; line-height:1.14;
+  letter-spacing:-.012em;
+}
+.tri__c p{
+  margin:0; font-size:clamp(12px,1.09cqw,21px); font-weight:300;
+  line-height:1.42; color:var(--tri-dim);
+}
+/* ---------- chasing gradient border no card em foco ----------
+   conic-gradient girando atrás de uma máscara que deixa só o anel de
+   1px. Marca "este está vivo agora" melhor que uma borda que muda de
+   cor.
+   O quadrado cobre a DIAGONAL: o card tem 38cqw × ~7cqw, ou 730×134
+   unidades, diagonal 742. 200% da largura dá 1.460 e cobre com
+   folga.
+   A máscara SUBTRAI, não tampa: tampar o miolo com bloco opaco
+   mataria o vidro. -webkit-mask-composite:xor é o mesmo que
+   composite:exclude, para Safari.
+   E a duração sai da variável única — calc(giro × foco) — com foco 0
+   a duração é 0s e o keyframe não roda. Só um card gira por vez. */
+.tri__aro{
+  position:absolute; inset:0; z-index:2; pointer-events:none;
+  border-radius:inherit; padding:1px; overflow:hidden;
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+          mask-composite:exclude;
+  opacity:var(--foco);
+  transition:opacity .5s ease;
+}
+.tri__aro::before{
+  content:''; position:absolute; left:50%; top:50%;
+  width:200%; aspect-ratio:1;
+  transform:translate(-50%,-50%) rotate(0deg);
+  background:conic-gradient(from 0deg,
+    transparent 0 56%,
+    rgba(var(--tri-acc-rgb),.26) 68%,
+    rgba(var(--tri-acc-rgb),.85) 77%,
+    var(--tri-luz) 80%,
+    rgba(var(--tri-acc-rgb),.85) 83%,
+    rgba(var(--tri-acc-rgb),.26) 92%,
+    transparent 100%);
+  animation:tri-gira calc(var(--tri-giro) * var(--foco)) linear infinite;
+}
+@keyframes tri-gira{to{transform:translate(-50%,-50%) rotate(360deg)}}
+
+/* ---------- o remate ---------- */
+.tri__box{
+  --acesa: clamp(0, calc(var(--tri-passo,0) - var(--i)), 1);
+  position:absolute; z-index:5; left:5cqw; bottom:8.9%;
+  padding:clamp(12px,1.77cqw,34px) clamp(16px,2.29cqw,44px);
+  border:1px solid rgba(var(--tri-acc-rgb),.65);
+  opacity:var(--acesa);
+  transform:translateY(calc((1 - var(--acesa)) * 16px));
+  transition:opacity .6s ease, transform .7s var(--tri-curva);
+}
+.tri__box p{
+  margin:0; font-size:clamp(13px,1.87cqw,36px); font-weight:300;
+  line-height:1.4;
+}
+
+/* ============================================================
+   O PASSADOR — sem setas, por decisão de padrão.
+   Setas dizem "há mais coisa" e nada sobre ONDE se está.
+   ============================================================ */
+.tri__nav{
+  position:absolute; z-index:7; right:5cqw; bottom:clamp(10px,1.56cqw,30px);
+  display:flex; align-items:center;
+  padding:clamp(4px,.42cqw,8px) clamp(8px,.83cqw,16px);
+  border-radius:999px;
+  background:rgba(5,7,13,.6);
+  border:1px solid var(--tri-line);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  opacity:0; transition:opacity .6s ease .6s;
+}
+.tri--vivo .tri__nav{opacity:1}
+.tri__pista{
+  position:relative; width:clamp(110px,13cqw,250px); height:24px;
+  display:flex; align-items:center; cursor:grab; touch-action:none;
+}
+.tri__pista[data-arrasto="1"]{cursor:grabbing}
+.tri__trilho,.tri__cheio{position:absolute; left:0; right:0; height:2px; border-radius:999px}
+.tri__trilho{background:rgba(255,255,255,.14)}
+.tri__cheio{
+  background:var(--tri-acc); transform-origin:left center;
+  transform:scaleX(var(--p,0));    /* scaleX, nunca width */
+  transition:transform .45s var(--tri-curva);
+}
+.tri__thumb{
+  position:absolute; left:0; width:clamp(24px,2.08cqw,40px); height:9px;
+  border-radius:999px; background:var(--tri-acc);
+  /* --curso é a pista útil em px, escrita só no resize: porcentagem
+     em translateX se refere ao próprio elemento, então não dá para
+     expressar "pista menos thumb" sem medir uma vez. */
+  transform:translateX(calc(var(--p,0) * var(--curso,0px)));
+  box-shadow:0 0 clamp(6px,.83cqw,16px) rgba(var(--tri-acc-rgb),.5);
+  transition:transform .45s var(--tri-curva);
+}
+.tri__pista[data-arrasto="1"] .tri__cheio,
+.tri__pista[data-arrasto="1"] .tri__thumb{transition:none}
+.tri__pista:focus{outline:none}
+.tri__pista:focus-visible{outline:2px solid var(--tri-acc); outline-offset:6px; border-radius:999px}
+
+/* ---------- modo estreito ----------
+   CONTAINER query, não media. Abaixo de 860cqw a torre ocupa a
+   metade direita e sobra menos de 400px para chamadas de duas
+   linhas com título — elas se sobrepõem entre si. Aqui a torre vira
+   um bloco no topo e as chamadas descem em coluna; os fios somem,
+   porque fio sem destino é ruído. */
+/* 1080 e não 860. Medi a altura do card contra o espaçamento dos
+   fios em várias larguras: com os pisos de 14/12px, em 900cqw sobram
+   3 unidades de folga entre um card e o vizinho, e em 1000cqw sobram
+   9 — margem que qualquer texto um pouco mais longo consome. Em
+   1080cqw sobram 12 e o layout largo ainda funciona; abaixo disso a
+   coluna é mais honesta que um empilhamento apertado. */
+@container (max-width: 1080px){
+  .tri{aspect-ratio:auto; cursor:default; padding-bottom:clamp(46px,12cqw,64px)}
+
+  /* A TORRE É REENQUADRADA, não encolhida.
+     Ela vive a 79,2% da largura do viewBox, não no centro. Com
+     aspect-ratio 16/13 sobre um viewBox 16/9, o preserveAspectRatio
+     encolhia tudo para caber e a torre ficava com 24,2% do
+     container — 94px em 390. Alargando o SVG para 180% e puxando
+     -92,5% à esquerda, a torre cai exatamente no centro e passa a
+     43,5% do container: 170px em 390, 1,8x maior. O que sobra do
+     viewBox é cortado pelo overflow:clip do palco, e o que se corta
+     é céu vazio. */
+  .tri__svg{position:relative; width:180%; margin-left:-92.5%;
+            aspect-ratio:16/9; height:auto}
+  .tri__halo{left:50%; top:26%; width:74cqw}
+
+  .tri__cabeca{position:static; width:auto; padding:clamp(14px,4cqw,26px) clamp(12px,3.4cqw,22px) 0}
+  .tri__titulo{font-size:calc(clamp(20px,6cqw,32px) + var(--capa) * clamp(4px,1.6cqw,10px))}
+  .tri__chamada p{font-size:clamp(12px,3.4cqw,16px)}
+
+  .tri__lista{position:static; display:grid; gap:clamp(6px,1.6cqw,10px);
+              padding:clamp(12px,3.4cqw,22px) clamp(12px,3.4cqw,22px) 0}
+  .tri__c{position:static; width:100%; text-align:left; right:auto; top:auto;
+          transform:translateY(calc((1 - var(--acesa)) * 12px))}
+  /* na coluna a largura é a do container, então a fonte pode voltar
+     a crescer com ele em vez de ficar presa no piso de 14/12 */
+  .tri__c h3{font-size:clamp(14px,4.2cqw,20px)}
+  .tri__c p {font-size:clamp(12px,3.5cqw,17px)}
+
+  .tri__box{position:static; margin:clamp(12px,3.4cqw,22px) clamp(12px,3.4cqw,22px) 0}
+  .tri__box p{font-size:clamp(13px,4cqw,19px)}
+  .tri__nav{position:static; margin:clamp(12px,3.4cqw,22px) auto 0; width:max-content; right:auto}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .tri__d{transition:none; stroke-dashoffset:0}
+  /* a torre-foto já de pé, sem varrer */
+  .tri__ergue{ animation:none; transform:translateY(var(--erguer,908px)); }
+  .tri__f{transition:none}
+  .tri__c,.tri__fio,.tri__pt,.tri__box,.tri__cabeca,.tri__titulo,
+  .tri__chamada,.tri__cheio,.tri__thumb,.tri__nav{
+    transition-duration:.01ms !important; transition-delay:0s !important;
+  }
+  /* o sweep, o halo e o chasing SOMEM, não ficam parados: parados
+     eles viram manchas estáticas no meio da cena */
+  .tri--pronta .tri__sweep{animation:none; opacity:0}
+  .tri__halo{animation:none}
+  .tri__anel{animation:none; opacity:0}
+  .tri__aro{display:none}
+  .tri__c{border-color:color-mix(in srgb, var(--tri-line), var(--tri-acc) calc(var(--foco) * 62%))}
+  .tri__convite i{animation:none}
+}
+
+/* ==========================================================================
+   INTEGRAÇÃO — a peça de borda a borda em #leed (23/08/2026)
+
+   Mesmo enquadramento de #anatomia e #epicentro, e pelo mesmo motivo: a cena
+   é 16:9 e o slide é 16:9. Qualquer moldura em volta rouba altura, e altura
+   perdida vira largura perdida ao quadrado — 12px a menos de altura são 21 a
+   menos de largura numa cena 16:9.
+
+   `--sp-livre` é escrito por js/secao-passos.js: a altura que sobra na janela
+   depois do que estiver no fluxo. Aqui não há cabeçalho no fluxo (o
+   componente traz o próprio título), então sobra a tela inteira — e
+   `--sp-folga:0` tira até os 12px de respiro que o motor reserva por padrão
+   para cenas que dividem a tela com outra coisa.
+   ========================================================================== */
+/* TUDO DENTRO DO @media, e isso custou um bug. Fora dele, o
+   `width:min(100%, calc(--sp-livre * 16/9))` vazava para o celular — e num
+   `display:grid` de trilha automática a porcentagem entra em ciclo: durante a
+   medição intrínseca o `100%` é indefinido, a trilha cresce até o max-content
+   do item (o outro termo do min(), 812svh × 16/9 = 1444px), e aí o `100%`
+   passa a valer 1444. Resultado medido em 375px de largura: a cena com
+   1.444px, começando em x=207. O #anatomia e o #epicentro já fechavam o bloco
+   inteiro no media query; este não fechava. */
+@media (min-width:1025px){
+  #leed{ padding-block:0; --sp-folga:0; }
+
+  #leed .tri-pin{
+    position:relative;
+    min-height:100svh;
+    display:grid; align-content:center;
+    overflow:clip;  /* colisão 9g do PROMPT: o modo estreito usa
+                       margin-left:-92,5% no SVG e precisa de quem clipe */
+  }
+
+  /* o `width:min(1920px,100%)` do componente vira largura derivada da ALTURA:
+     é a altura o recurso escasso numa apresentação. `max-width:none` porque o
+     teto de 1920 impediria a cena de crescer num monitor mais largo, e aqui
+     ela é limitada pela janela, não por um número. */
+  #leed .tri-pin .tri{
+    width:min(100%, calc(var(--sp-livre, 100svh) * 16 / 9));
+    max-width:none;
+    margin-inline:auto;
+  }
+
+  /* A CENA PREENCHE O QUADRO INTEIRO (25/08/2026). O bloco que explica o
+     defeito e a correção está em css/bento.css — resumo: `min(100%, altura ×
+     16/9)` faz a largura derivar da altura, e em qualquer janela que não seja
+     16:9 exata sobra faixa de página nas laterais.
+
+     A prancha do LEED é o caso mais simples do grupo: uma coluna de texto à
+     esquerda e uma foto com `object-fit:cover` à direita. Nada aqui é medido
+     contra 16:9 — o `.tri__svg`, o `.tri__halo` e o `.tri__box`, que eram,
+     estão todos em `display:none`.
+
+     DE QUEBRA, A FOTO MELHORA. `--foto-fim-col` soma `--pad-conteudo`, que sai
+     de `100vw`, com uma porcentagem da CENA. Enquanto a cena era mais estreita
+     que a janela, os dois termos falavam de larguras diferentes (era por isso
+     que a rampa precisava nascer amarrada à coluna). Agora a cena É a janela e
+     os dois coincidem — a amarração continua de pé, e passa a ser exata em vez
+     de só suficiente.
+
+     O NÚMERO QUE DENUNCIA ESTA REGRA, se um dia ela deixar de valer: numa
+     janela de 1920×963 a caixa da foto tem de medir 1468px. Com a cena presa
+     em 16:9 ela mede 1260 — 1712 de cena menos os 452 do recuo —, e a foto
+     para 104px antes da borda direita. A ferramenta (`?torre`) imprime os dois
+     números lado a lado justamente para esta pergunta. */
+  #leed .tri-pin .tri--prancha{
+    width:100%;
+    aspect-ratio:auto;
+    height:var(--sp-livre, 100svh);
+    margin-inline:0;
+  }
+
+  /* --- só o modo site: o curso da rolagem ---
+     52svh por passo, o mesmo ritmo do #epicentro (que também tem 4).
+     `--sp-n` é escrito pelo JS a partir do total real do componente.
+
+     E SÓ QUANDO HÁ CURSO. A PRANCHA ACENDE TUDO DE UMA VEZ (`--tri-passo: 9
+     !important`), então o `escreve()` que a rolagem chama não muda nada — o
+     passo é sobrescrito antes de chegar à tela. O curso continuava reservado
+     e virava várias telas de rolagem em que a cena fica parada.
+
+     É o MESMO defeito que deixou 186svh de branco no portfólio, e a mesma
+     pergunta conserta os dois: `:has()` no elemento que carrega a variante.
+     Ver o bloco correspondente em css/galeria-obras.css. */
+  html:not(.pmode-active) #leed:not(:has(.tri--prancha)){
+    min-height:calc(100svh + var(--sp-n,4) * 52svh);
+  }
+  html:not(.pmode-active) #leed:not(:has(.tri--prancha)) .tri-pin{ position:sticky; top:0; }
+
+  /* O PASSADOR SAI NO DESKTOP. Com o pin de pé quem percorre é a rolagem, e o
+     slider arrastável seria um segundo dono da mesma variável — o passo
+     aconteceria e o quadro seguinte de rolagem o desfaria. `visibility` e não
+     `display:none`: o ResizeObserver que mede o curso do thumb continua
+     recebendo uma caixa, e o `--curso` segue válido se a janela encolher para
+     o modo celular. No celular ele volta, que é onde de fato serve. */
+  #leed .tri__nav{ visibility:hidden; }
+
+  /* o `touch-action:pan-y` do componente não pode barrar a rolagem da página,
+     que é quem manda agora. */
+  #leed .tri{ touch-action:auto; }
+}
+
+/* ==========================================================================
+   PRANCHA — cinco itens sobre a fachada noturna (24/08/2026)
+
+   Correções 18 a 20 do roteiro. Três mudanças que se somam e derrubam o
+   percurso original:
+
+     · o título deixou de ser "Padrão Triple A" e virou "Certificação Global
+       LEED", com o selo oficial ao lado;
+     · entraram dois itens que NÃO têm ponto no prédio para onde apontar —
+       Custo Operacional Otimizado e Premium Rent são efeito econômico;
+     · a torre de traço (uma máscara branca recolorida pelos tokens) deu lugar
+       à FOTOGRAFIA da fachada à noite.
+
+   Qualquer uma das três já tiraria os fios do lugar; as três juntas fazem do
+   percurso uma ficção. A seção passa a mostrar tudo de uma vez, que é o que o
+   cliente pediu para as outras telas equivalentes.
+
+   `--tri-passo: 9` acende todos os itens pelas derivadas que já existiam.
+   ========================================================================== */
+.tri--prancha{ --tri-passo: 9 !important; }
+
+.tri--prancha .tri__svg,
+.tri--prancha .tri__nav,
+.tri--prancha .tri__halo,
+.tri--prancha .tri__vinheta,
+.tri--prancha .tri__box{ display:none; }
+
+/* ==========================================================================
+   A FACHADA VAI PARA A DIREITA E DISSOLVE PARA A ESQUERDA  (25/08/2026)
+
+   O pedido é o mesmo que a anatomia recebeu: "a imagem mais à direita
+   preenchendo toda seção, e gradiente opacity da esquerda para a direita".
+
+   O QUE HAVIA. A foto era `background-image` com um véu de quatro paradas por
+   cima — `rgba(18,20,24,.96)` até 42%, caindo a `.10` no fim. Dois defeitos:
+
+   1. O VÉU ERA UM NÚMERO CRAVADO CONTRA UM TOM QUE MUDOU. Ele foi calibrado
+      quando a página era preta; hoje a seção é `--grafite`, e o que se via à
+      esquerda era um quase-preto que não é a cor de nenhuma outra seção. É a
+      mesma armadilha que a placa do hub já tinha dado.
+   2. O JOELHO. Entre 62% e 100% a interpolação é linear, e alfa linear sobre
+      foto lê como uma ARESTA VERTICAL viajando — aparece uma emenda no céu
+      onde não há emenda nenhuma. Dissolver a própria foto por máscara não tem
+      esse problema: cortina tem emenda, dissolução não tem.
+
+   A RAMPA NASCE ONDE A COLUNA DE TEXTO TERMINA, e é isto que faz a garantia
+   valer em qualquer largura. Ela NÃO é uma porcentagem da caixa da foto (foi
+   assim que comecei, e a conta muda quando a seção é mais estreita que a
+   janela — o que acontece o tempo todo aqui, porque `#leed .tri` é
+   `width:min(100%, altura × 16/9)`: numa janela de 1915×964 a cena tem 1714px
+   e o `--pad-conteudo`, que sai de `100vw`, continua valendo 346).
+
+   Em vez disso a caixa da foto NASCE `--foto-recuo` pixels à esquerda do fim
+   da coluna, e a máscara é transparente por exatamente esses mesmos pixels.
+   Os dois termos são o MESMO número, então a foto é invisível sob o texto por
+   construção, e não por medida que dá certo numa largura.
+
+   O QUE A CONTA DEVOLVE, e devolve igual nas três geometrias que testei
+   (site 1920, apresentação 1915×964 com cena de 1714, site 1440):
+
+     título sobre o fundo ......... marfim 11,59:1 · laranja 5,87:1
+     h3 do card sobre o vidro ..... 15,65:1
+     texto do card ................ 9,62:1
+
+   São exatamente os valores dos tokens sobre `#333333` puro — ou seja, ZERO
+   contaminação da foto atrás do texto. O recuo cresce com a cena
+   (`clamp(360px, 29cqw, 620px)`), o que mantém a caixa entre 74% e 84% da
+   largura em tudo que medi, e a torre com 415 a 505px na tela.
+
+   `@property` NAS DUAS MEDIDAS, e não é enfeite: sem registrar,
+   `getComputedStyle().getPropertyValue('--foto-recuo')` devolve o TEXTO
+   `clamp(360px, 29cqw, 620px)`, e a ferramenta de autor não teria de onde
+   partir. Registrado como `<length>`, ele computa para px. Em navegador que
+   ignora `@property` nada muda: a variável continua funcionando como token
+   comum, e só a leitura da ferramenta fica sem valor de partida.
+   ========================================================================== */
+@property --foto-recuo{    syntax:'<length>'; inherits:false; initial-value:120px; }
+@property --foto-dissolve{ syntax:'<length>'; inherits:false; initial-value:235px; }
+
+.tri:not(.tri--prancha) .tri__foto{ display:none; }
+
+.tri--prancha .tri__foto{
+  /* MEDIDO PELO DONO NA FERRAMENTA, em janela de 1920×963 (25/08/2026).
+
+     O que mudou em relação ao primeiro ajuste: a caixa caiu de 80% para 57% da
+     largura e a rampa encurtou de 480 para 235px. A foto deixa de ser um chão
+     que atravessa a cena e vira a lâmina da direita, com uma dissolução curta
+     e firme na borda — em 1920 ela some em 951px e está inteira em 1.186.
+
+     PIXEL FIXO E NÃO `clamp()`, e aqui isso é o certo: `--foto-recuo` não é
+     uma medida da tela, é a distância entre a caixa e o FIM DA COLUNA DE
+     TEXTO, e a coluna já acompanha a janela sozinha (ela sai de
+     `--pad-conteudo`). A caixa medida nas quatro larguras que testei fica
+     entre 55% e 63% — o número fixo já escala porque a âncora dele escala.
+
+     A GARANTIA CONTINUA VALENDO, e continua sendo estrutural e não medida: a
+     máscara é transparente pelos mesmos 120px que separam a caixa da coluna,
+     então não há foto atrás do texto em largura nenhuma. Conferido em quatro
+     geometrias (1440, 1600, 1920, 2560) — os quatro contrastes voltam
+     idênticos, que é o sinal de que o número parou de depender da tela:
+
+       título, marfim ....... 11,59:1
+       título, laranja ....... 5,87:1
+       h3 do card ........... 15,65:1
+       texto do card ......... 9,62:1 */
+  --foto-recuo:    120px;   /* quanto a caixa avança à esquerda da coluna */
+  --foto-dissolve: 235px;   /* comprimento da rampa, a partir da coluna */
+  --foto-fx: 50%;      /* ponto de foco — também a origem do zoom */
+  --foto-fy: 26%;
+  --foto-escala: 1.00;
+  /* os 3px empurram a caixa para a direita. A borda direita passa a sobrar
+     3px além da seção e o `overflow:clip` do pin apara — e a rampa anda os
+     mesmos 3px, ou seja, afasta a foto do texto em vez de aproximar. */
+  --foto-dx: 3px;
+  --foto-dy: 0px;
+  --foto-op: 1.00;
+
+  /* o fim da coluna de texto, medido da borda esquerda da cena. As duas
+     parcelas são as MESMAS que `.tri__cabeca` e `.tri__lista` usam — mudar a
+     largura da coluna lá e não aqui descola a foto do texto. O `%` resolve
+     contra o bloco continente (a cena), porque está dentro de `left`. */
+  --foto-fim-col: calc(var(--pad-conteudo) + min(38%, 600px));
+
+  /* Z-INDEX NEGATIVO, e a razão é ordem de pintura e não gosto.
+
+     Na prancha o cabeçalho e a lista voltam a ser ESTÁTICOS (`position:static`
+     nas regras abaixo), e com isso os `z-index:5` que eles carregam da cena
+     original deixam de valer — z-index não se aplica a elemento estático.
+     Dentro de um contexto de empilhamento, um posicionado com `z-index:0`
+     pinta DEPOIS de todo descendente estático: a foto cobriria o texto.
+
+     O negativo pinta entre o fundo do próprio `.tri` e o conteúdo em fluxo,
+     que é exatamente onde um chão de cena mora. E ele não escapa da seção
+     porque `.tri` tem `isolation:isolate` — o contexto já existia. */
+  position:absolute; z-index:-2;
+  top:0; bottom:0; right:0;
+  left:calc(var(--foto-fim-col) - var(--foto-recuo));
+  translate:var(--foto-dx) var(--foto-dy);
+  opacity:var(--foto-op);
+  overflow:hidden;   /* contém o zoom da <img>; a máscara não recorta */
+
+  -webkit-mask-image:linear-gradient(90deg,
+    transparent var(--foto-recuo),
+    rgba(0,0,0,.28) calc(var(--foto-recuo) + var(--foto-dissolve) * .4545),
+    #000 calc(var(--foto-recuo) + var(--foto-dissolve)));
+          mask-image:linear-gradient(90deg,
+    transparent var(--foto-recuo),
+    rgba(0,0,0,.28) calc(var(--foto-recuo) + var(--foto-dissolve) * .4545),
+    #000 calc(var(--foto-recuo) + var(--foto-dissolve)));
+  -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
+  -webkit-mask-size:100% 100%;   mask-size:100% 100%;
+}
+.tri--prancha .tri__foto img{
+  width:100%; height:100%; max-width:none; display:block;
+  object-fit:cover;
+  object-position:var(--foto-fx) var(--foto-fy);
+  transform:scale(var(--foto-escala));
+  transform-origin:var(--foto-fx) var(--foto-fy);
+}
+
+.tri--prancha{
+  background:var(--grafite);
+
+  /* COLUNA EM FLUXO, e não duas caixas absolutas. A tentativa anterior
+     posicionava cabeçalho e lista com `top` fixo, e bastou o título ocupar
+     três linhas para ele passar por cima do primeiro card. Aqui o cabeçalho
+     empurra a lista, que é o comportamento que qualquer altura de título
+     precisa ter. */
+  display:grid;
+  /* ── A COLUNA DESCEU PARA O MEIO (25/08/2026: "descer todos componentes
+     mais") ──
+
+     Era `auto 1fr` com `align-content:start`. O `1fr` fazia a segunda faixa
+     ocupar toda a altura que sobrava, e a lista ficava no topo dela: medido em
+     1920×1080, o selo começava a 8% da altura e o último card terminava a 72%
+     — 20 pontos de vazio embaixo contra 8 em cima. A lâmina lia como conteúdo
+     encostado no teto.
+
+     `auto auto` tira a faixa elástica: as duas passam a medir o que o conteúdo
+     pede, e sobra folga de verdade para `align-content` distribuir.
+
+     `safe center` E NÃO `center`: em janela baixa a coluna é mais alta que o
+     quadro, e centrar conteúdo que transborda corta as DUAS pontas — some o
+     selo em cima e o último card embaixo. Com `safe`, o navegador volta a
+     alinhar no início quando não cabe, que é a degradação certa: perde-se o
+     fim da lista, nunca o título. */
+  grid-template-rows:auto auto;
+  align-content:safe center;
+  padding:clamp(66px,8cqh,100px) 0 clamp(20px,3cqh,42px);
+}
+
+/* A COLUNA DA ESQUERDA — mesma correção que a anatomia recebeu (25/08/2026).
+
+   `padding-inline:var(--pad-conteudo) ...` num bloco de `min(52%,760px)`
+   deixava 380px de largura útil em 1920: os títulos quebravam e os cards
+   cresciam em altura sem necessidade. Recuo de coluna é MARGEM, não padding —
+   padding tira largura do conteúdo, e largura é o que falta aqui.
+
+   Com margem, o card fica com 600px e o texto respira nas mesmas cinco linhas
+   de sempre. */
+.tri--prancha .tri__cabeca{
+  position:static; transform:none; text-align:left;
+  width:min(38%, 600px);
+  padding-inline:0;
+  margin:0 0 clamp(16px,2.4cqh,30px) var(--pad-conteudo);
+}
+.tri--prancha .tri__titulo{
+  font-size:clamp(18px, 2.1cqw, 32px); line-height:1.08; letter-spacing:-.02em;
+}
+/* A CHAMADA SAI NO MODO PRANCHA. Ela era a legenda da CAPA — "cinco decisões
+   de engenharia que aparecem no custo operacional" — e sem capa ela só repete
+   em prosa o que os cinco cards logo abaixo dizem em lista. São ~60px de
+   altura, que é exatamente o que faltava para o quinto card caber na tela. */
+.tri--prancha .tri__chamada{ display:none; }
+
+/* O SELO É MONOCROMÁTICO, então inverter é dar a versão negativa dele — não é
+   recolorir uma marca. O arquivo veio preto sobre branco; a seção é escura. */
+.tri__selo{
+  height:clamp(26px,3cqw,46px); width:auto; display:block;
+  margin:0 0 clamp(10px,1.4cqw,20px);
+  filter:invert(1); opacity:.94;
+}
+
+.tri--prancha .tri__lista{
+  position:static; width:min(38%, 600px);
+  padding-inline:0;
+  margin-inline-start:var(--pad-conteudo);
+  display:flex; flex-direction:column;
+  gap:clamp(4px,.55cqh,10px);
+  min-height:0; overflow:auto;
+}
+.tri--prancha .tri__c{
+  position:static; width:auto; left:auto; top:auto;
+  transform:none; opacity:1; transition:none;
+  text-align:left;
+  padding:clamp(7px,.85cqh,13px) clamp(12px,1.4cqw,22px);
+}
+.tri--prancha .tri__c h3{ font-size:clamp(13px,1.28cqw,20px); line-height:1.2; }
+.tri--prancha .tri__c p{ font-size:clamp(11px,1.02cqw,15px); line-height:1.5; margin-top:.28em; }
+.tri--prancha .tri__c h3,
+.tri--prancha .tri__c p{ text-align:left; }
+
+@media (max-width:1024px){
+  .tri--prancha .tri__cabeca,
+  .tri--prancha .tri__lista{ width:auto; padding-inline:var(--gutter); }
+
+  /* O SELO DO LEED CRESCE  (25/08/2026, pedido do dono: "a logo do LEED
+     aumenta ela bem mais").
+
+     Ele é `clamp(26px,3cqw,46px)`, e `3cqw` numa tela de 390 dá 11,7 — ou seja,
+     no celular ele fica travado no PISO de 26px o tempo todo. Vinte e seis
+     pixels de altura para uma marca que tem duas linhas de texto minúsculo
+     dentro do brasão: no papel do desktop ela é um selo, aqui virava um
+     carimbo ilegível.
+
+     A escala nova é do celular, e por isso `11cqw` em vez de `3`: em 390 dá
+     44px, em 720 dá 72. Perto do dobro em todas as larguras da faixa. */
+  .tri__selo{
+    height:clamp(44px,11cqw,72px);
+    margin-bottom:clamp(14px,3.4cqw,24px);
+  }
+
+  /* ── E A FAIXA CINZA ACIMA DELE ENCOLHE  (mesmo pedido) ────────────────
+
+     Medido em 390×844, do topo da seção até o selo: 168px de cinza chapado,
+     sem nada dentro. Vinham de duas somas que ninguém vê juntas:
+
+         84,4  o `--sec-y` da seção
+         67,5  o `padding-top` de `.tri--prancha` (linha 934)
+         15,6  o `padding-top` do próprio cabeçalho
+
+     Os 67,5 são `8cqh`. E `cqh` aqui é uma medida que não existe: o
+     `container-type` desta cena é `inline-size`, que não contém ALTURA — então
+     a unidade cai para a altura da JANELA. Num desktop de 1080 dá 86px e é o ar
+     que o cabeçalho precisa para flutuar sobre a foto; num celular de 844 dá 67
+     para um cabeçalho que já está em fluxo, encostado no alto. O número foi
+     escrito para um palco que aqui não existe.
+
+     No estreito ele vira `cqw` — largura, que é a medida que a cena de fato
+     tem — e a seção passa ao respiro comum das lâminas de mídia. */
+  .tri--prancha{ padding-top:clamp(18px,5cqw,34px); }
+
+  /* ── O CORPO DOS CARDS NO CELULAR  (25/08/2026) ────────────────────────
+
+     Relato do dono: "os textos dentro dos cards estão pequenos". Medido, todo
+     texto abaixo de 14px numa tela de 390:
+
+         `.tri__c h3` 13px · `.tri__c p` 11px (corpo do card do LEED)
+
+     A causa é a de sempre, e esta é a quinta vez: o tamanho é `cqw`, e numa
+     tela de 390 a fração cai abaixo do piso do `clamp` — o que chega à tela é
+     SEMPRE o piso, que foi escrito pensando no palco grande.
+
+     E o agravante: a folha JÁ TINHA tamanhos de celular. Eles moram num bloco
+     de `@container` e perdem por especificidade para as regras `--prancha`,
+     que vêm depois com um seletor a mais. O conserto certo escrito, e sem
+     efeito nenhum. */
+  .tri--prancha .tri__c h3{ font-size:clamp(15px, 3.9cqw, 20px); line-height:1.28; }
+  .tri--prancha .tri__c p { font-size:clamp(13px, 3.4cqw, 17px); line-height:1.45; }
+
+  /* ====================================================================
+     A LÂMINA ESTAVA PRESA EM 16:9 NO CELULAR  (25/08/2026)
+
+     O relato do dono: seções que "travam". Esta era a pior. Medido em 390px:
+     a seção tinha 219px de altura — 390 × 9/16 — para um conteúdo que começa
+     em 379 e termina em 826. Sobrava o selo LEED e o título; os quatro cards
+     do Triple A ficavam inteiros abaixo do corte. Uma faixa escura de 219px
+     entre as esferas e a matriz, sem nada dentro.
+
+     A CAUSA É UM `@container` QUE NUNCA CASA, e é a mesma armadilha que a
+     matriz já documentou nesta casa: `container-type:inline-size` está na
+     PRÓPRIA `.tri` (linha 104), e um elemento não é contêiner de si mesmo — a
+     consulta sobe para o ancestral, e não há nenhum. Então o bloco
+     `@container (max-width:1080px){ .tri{aspect-ratio:auto; …} }` é código
+     morto desde que foi escrito.
+
+     E ELE MORRE PELA METADE, que é o que despistou: as regras do MESMO bloco
+     que miram os FILHOS (`.tri__svg`, `.tri__c`) casam normalmente, porque
+     para elas a `.tri` é ancestral. O resultado na tela é um layout meio
+     aplicado — os cards já empilhados em coluna, dentro de uma caixa que
+     continua travada em 16:9.
+
+     Acima de 1024 nada disto importa: `#leed .tri-pin .tri--prancha` já dá
+     `aspect-ratio:auto` e uma altura explícita, com peso de ID. A faixa órfã
+     era exatamente esta.
+
+     `@media` e não `@container` porque a pergunta é sobre o ELEMENTO que
+     declara o contêiner, e essa é a única pergunta que `@container` não sabe
+     responder. Abaixo de 1024 a `.tri` ocupa a largura da janela, então as
+     duas medidas são a mesma coisa. */
+  .tri{
+    aspect-ratio:auto;
+    cursor:default;
+    padding-bottom:clamp(46px,12vw,64px);
+  }
+
+  /* E A LISTA DEIXA DE SER UM ROLADOR. `overflow:auto` com `min-height:0` faz
+     sentido enquanto a caixa tem altura fixa — é o que impede a coluna de
+     estourar os 16:9. Sem a proporção, a altura passa a vir do conteúdo e o
+     `auto` só criaria uma segunda barra de rolagem dentro da página. */
+  .tri--prancha .tri__lista{ overflow:visible; }
+
+  /* NO ESTREITO A FOTO VOLTA A SER O CHÃO INTEIRO, e a dissolução gira 90° —
+     a mesma decisão que a anatomia tomou, e pelo mesmo motivo: aqui não há
+     duas colunas, texto e foto ocupam a mesma largura, e empurrar a imagem
+     para a direita não teria contra o que contrastar. O que protege o texto
+     passa a ser a queda VERTICAL.
+
+     O `left` volta a zero e o recuo some da máscara: os dois termos que
+     amarravam a foto à coluna não têm mais coluna a que se amarrar.
+     `translate` e `transform` também caem — foram medidos contra uma caixa de
+     ~78% à direita. */
+  .tri--prancha .tri__foto{
+    left:0; translate:none;
+    -webkit-mask-image:linear-gradient(180deg,
+      transparent 0%, rgba(0,0,0,.30) 22%, #000 52%);
+            mask-image:linear-gradient(180deg,
+      transparent 0%, rgba(0,0,0,.30) 22%, #000 52%);
+  }
+  .tri--prancha .tri__foto img{ object-position:60% 40%; transform:none; }
+
+  /* o véu de leitura continua sendo necessário no estreito, porque o texto
+     passa POR CIMA da foto em vez de ao lado dela. Ele agora nasce do tom da
+     seção — `--grafite` com alfa —, e não de um `rgba(18,20,24)` que ficou
+     para trás quando o tom mudou. */
+  /* -1 e não 1: pelo mesmo motivo do z-index da foto, um posicionado com
+     z-index positivo pintaria por cima do texto estático. O véu tem de ficar
+     ENTRE a foto (-2) e o conteúdo, e é só isso que o -1 diz. */
+  .tri--prancha::after{
+    content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
+    background:linear-gradient(180deg,
+      color-mix(in srgb, var(--grafite) 92%, transparent) 0%,
+      color-mix(in srgb, var(--grafite) 95%, transparent) 100%);
+  }
+}

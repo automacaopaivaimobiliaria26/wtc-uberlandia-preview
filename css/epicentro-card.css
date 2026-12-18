@@ -1,0 +1,623 @@
+/* ==========================================================================
+   Epicentro — card wireframe (#epicentro). CSS do componente de
+   components/Epicentro/Epicentro-wireframe-card, integrado em 23/08/2026.
+
+   O QUE MUDOU em relação ao original, e só isto: os tokens de cor (paleta WTC),
+   a font-family (Urbane no lugar da Inter Display) e a proporção do palco, que
+   passou de 1,66 para 16:9 para a cena preencher a tela de apresentação — com
+   todo `y` dos dados reescalado junto, ver o bloco PALCO abaixo.
+
+   Geometria das linhas, curvas, durações, o período do sweep e a máscara do
+   chasing estão INTOCADOS — ver PROMPT-WIREFRAME.md, seções 2 e 5.
+   ========================================================================== */
+
+/* ============================================================
+   AS CORES — troque só isto.
+
+   Os tokens vivem em .wf, NÃO em :root: a peça é embutida em página
+   alheia por definição, e declarar --acc ali sequestraria o site.
+
+   Medidos na referência (1132×682):
+     título ..... rgb(189,163,114)  o dourado
+     check ...... rgb(172,153,115)  o mesmo dourado, mais apagado
+     texto ...... rgb(240,240,242)
+     card ....... mediana rgb(22,22,24)
+     fora ....... mediana rgb(19,22,34)
+
+   O card e o fundo têm QUASE A MESMA luminância — 22 contra 19. A
+   peça não se separa da foto por contraste de superfície, e sim
+   pelas linhas. Por isso o vidro aqui é discreto e a moldura é o
+   elemento estrutural: inverter isso mata o desenho.
+
+   O dourado é 0,86% dos pixels. Raro, e é por isso que funciona.
+   ============================================================ */
+.wf{
+  --wf-acc:      var(--gold);              /* #F09F54 — o dourado da marca */
+  --wf-acc-rgb:  240,159,84;               /* OS MESMOS canais do --gold. Ver seção 4 do PROMPT */
+  --wf-acc-dim:  rgba(240,159,84,.46);     /* a linha externa, marcação */
+  --wf-luz:      var(--gold-light);        /* #FFD9A8 — o pico do sweep */
+  --wf-ink:      var(--ink);               /* #F6F1E7 */
+  --wf-ink-dim:  rgba(240,240,242,.78);    /* ver a conta no .wf__item */
+  --wf-bg:       var(--bg);                /* #0A0B0F */
+  --wf-ph-alto:  #181B22;                  /* do --surface-raised do site */
+  --wf-ph-baixo: #0E0F14;                  /* idem */
+  --wf-sombra:   rgba(0,0,0,.55);
+
+  /* VIDRO discreto: .50 é o canônico do sistema, e aqui serve porque
+     a foto atrás já é noturna (mediana 19 de luminância). Não suba
+     isto para "melhorar a leitura" — o card virando painel opaco é o
+     que faria a peça deixar de ser wireframe sobre foto. Se precisar
+     de leitura, o caminho é o véu, não o alfa do card. */
+  --wf-card-bg:  rgba(12,14,17,.50);
+  --wf-vidro:    9px;                      /* o padrão do sistema. 0 desliga */
+
+  /* O SWEEP — velocidade em unidades do palco por segundo. A duração
+     de cada linha é DERIVADA dela: comprimento dividido por
+     velocidade. Assim todas correm no mesmo ritmo, e não no mesmo
+     tempo — linha curta e linha longa com a mesma duração andariam a
+     velocidades diferentes, e o olho lê isso como erro. */
+  --wf-vel:      190;
+  --wf-cauda:    9%;    /* meia-largura do brilho, em % do bloco que
+                           corre. O período do padrão é 50% do bloco,
+                           então 9% de cauda ocupa pouco mais de um
+                           terço do período — abaixo de ~4% o pico
+                           volta a parecer traço com ponta; acima de
+                           ~16% as caudas se encontram e a linha
+                           inteira parece pulsar. */
+  --wf-giro:     6s;    /* volta completa do chasing na borda do card */
+
+  --wf-curva:    cubic-bezier(.16,1.1,.3,1);
+}
+
+
+/* ============================================================
+   PALCO — 1000×562,5.
+
+   A PROPORÇÃO MUDOU DE 1,66 PARA 16:9, e isso é integração, não capricho. A
+   medida original (1132/682) veio da referência impressa; aqui a peça precisa
+   preencher a tela de apresentação, que é 1920×1080. Em 1,66 a cena pararia em
+   1793 de largura numa janela de 1920, com duas tiras de página nas laterais.
+
+   A ALTURA DO PALCO VIROU VARIÁVEL (--wf-palco-h). Os 602 estavam cravados em
+   quatro lugares do CSS e nos dados do JS; os quatro precisam concordar, e
+   achar três e esquecer um dá moldura desalinhada do card sem erro nenhum.
+
+   Todo `y` e todo comprimento VERTICAL dos dados foi multiplicado por
+   562,5/602 = 0,934385 — assim a composição ocupa exatamente a mesma FRAÇÃO do
+   palco que ocupava antes, em ambos os eixos. O card continua em 79,2% da
+   largura e 71,9% da altura, como na referência.
+   container-type:inline-size e tudo em cqw: zero media query.
+   ============================================================ */
+.wf{
+  position:relative;
+  container-type:inline-size;
+  width:min(1440px,100%);
+  margin-inline:auto;
+  /* ALTURA DO PALCO EM UNIDADES REAIS (562,5), com `* 100%` no ponto de uso.
+     O original trazia o valor JÁ DIVIDIDO POR CEM (6,02) com `* 1%`, que dá o
+     mesmo resultado e é uma armadilha: ao trocar 6,02 por 562,5 sem trocar o
+     `1%` por `100%`, o card nasce com 104px de altura no lugar de 777 e a
+     moldura fica um risco no topo da tela. Aconteceu aqui. Guardar a medida
+     de verdade e dividir na hora de usar não tem esse modo de falhar. */
+  --wf-palco-h: 562.5;
+  aspect-ratio:16/9;
+  overflow:clip;              /* clip, não hidden: hidden cria contexto de scroll */
+  isolation:isolate;
+  /* FUNDO PRÓPRIO REMOVIDO (23/08/2026): a página já é este preto. Ver a
+     nota "UM PRETO SÓ" em css/site.css. */
+  color:var(--wf-ink);
+  font-family:var(--font-d);   /* Urbane, a fonte da marca */
+  -webkit-font-smoothing:antialiased;
+  cursor:pointer;             /* a cena inteira avança */
+}
+.wf *{box-sizing:border-box}
+
+/* ---------- foto ---------- */
+.wf__foto{position:absolute; inset:0; z-index:0}
+.wf__foto img,.wf__foto svg{
+  position:absolute; inset:0;
+  width:100%; height:100%; object-fit:cover; display:block; max-width:none;
+}
+/* véu, e não opacidade na foto: baixar a opacity da <img> CLAREIA a
+   imagem contra o fundo do palco, porque o que aparece por baixo é
+   --wf-bg. Um gradiente por cima escurece de verdade e ainda permite
+   direcionar.
+
+   O VÉU SUBIU, e é a correção que o PROMPT do componente manda fazer PRIMEIRO
+   (seção 6: "se o texto não se ler sobre a sua foto, o caminho é o véu; só
+   depois de esgotar isso mexa no card"). Ele foi calibrado sobre foto NOTURNA
+   de mediana 19; aqui o fundo é um render de escritório CLARO, e o corredor da
+   direita chega a rgb(248,...). Medido com os valores antigos, sobre o pior
+   pixel debaixo do card:
+
+       título  2,51   ✗      sub  4,78  ✓      itens  3,58  ✗
+
+   E o desenho antigo era DIRECIONAL — forte à esquerda (86%), fraco à direita
+   (20%) — porque na referência o texto vivia só no canto esquerdo. Aqui o card
+   é centrado e ocupa 79% da largura: o lado fraco do véu ficava exatamente sob
+   metade do texto. Por isso a rampa mudou de 86→62→20 para 88→76→58: continua
+   inclinada (a leitura de luz vindo da direita se mantém), mas o pé subiu de
+   20 para 58, que é o mínimo calculado para o dourado do título fechar 4,5:1
+   sobre o pixel mais claro do vídeo.
+
+   O `--wf-card-bg` NÃO foi tocado: continua em .50, o canônico. Subir o card é
+   o que faria a peça deixar de ser wireframe sobre foto — a ordem do PROMPT
+   existe justamente para não começar por aí. */
+.wf__veu{
+  position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:
+    linear-gradient(100deg, rgba(6,8,10,.88) 0%, rgba(6,8,10,.76) 42%, rgba(6,8,10,.58) 100%),
+    radial-gradient(120% 90% at 40% 50%, transparent 38%, rgba(4,6,8,.66) 100%);
+}
+
+/* ============================================================
+   A MOLDURA — linhas de planta, em HTML e não em SVG.
+
+   Medidas na referência, e o que elas revelam:
+     · as linhas NÃO fecham nos cantos. Cada uma ultrapassa o card
+       entre 53 e 104 unidades, e cada ponta tem sobra diferente.
+     · o par paralelo está sempre a ~21 unidades (medi 22,1 · 21,2 ·
+       21,2 — a mesma medida três vezes).
+   Isso não é borda decorada: é marcação de corte, de desenho
+   técnico. Fechar os cantos vira card com moldura e o desenho morre.
+
+   POR QUE SAIU DO SVG: o stroke é cor SÓLIDA. Um dash tem ponta dura
+   nos dois lados, entra e sai com aresta, e aresta aparecendo e
+   sumindo é o que se lê como piscada — não importa a curva nem a
+   duração. Gradiente ao longo de um stroke exige <linearGradient>
+   com gradientTransform animado, que não é animável por CSS de forma
+   confiável.
+   Em HTML a linha é um bloco com overflow:hidden e o sweep é um
+   gradiente deslocado por translate dentro dela: a cauda esmaece
+   sozinha nas duas pontas, e translate é camada composta — zero
+   repaint, contra o repaint do path a cada quadro.
+   ============================================================ */
+.wf__linhas{position:absolute; inset:0; z-index:2; pointer-events:none}
+.wf__l{
+  position:absolute;
+  left:calc(var(--x) / 10 * 1%);
+  top:calc(var(--y) / var(--wf-palco-h) * 100%);
+  overflow:hidden;
+  /* a construção é scaleX/scaleY, não width/height: propriedade de
+     layout animada força reflow da página a cada quadro, transform
+     não força nada. */
+  transform:scale3d(var(--sx,0), var(--sy,0), 1);
+  transition:transform .9s var(--wf-curva);
+  transition-delay:calc(var(--i) * 90ms);   /* ~80ms é a cascata da casa;
+     90 aqui porque são 7 linhas e a última precisa chegar antes do
+     título, que entra em 640ms */
+}
+.wf__l[data-eixo="h"]{
+  width:calc(var(--c) / 10 * 1%); height:1px;
+  transform-origin:left center;
+  --sy:1;
+}
+.wf__l[data-eixo="v"]{
+  width:1px; height:calc(var(--c) / var(--wf-palco-h) * 100%);
+  transform-origin:center top;
+  --sx:1;
+}
+.wf--vivo .wf__l{--sx:1; --sy:1}
+
+.wf__l--forte{background:var(--wf-acc)}
+.wf__l--fraca{background:var(--wf-acc-dim)}
+
+/* ---------- o light sweep ----------
+   Um bloco do dobro do comprimento da linha, com um padrão de luz
+   que SE REPETE a cada 50% dele — ou seja, a cada comprimento de
+   linha. O overflow do pai corta o resto.
+
+   POR QUE repeating- E NÃO UM PICO SÓ:
+   com um pico único no meio de um bloco de 200%, ele percorre DOIS
+   comprimentos de linha por ciclo, e metade disso acontece fora do
+   recorte. Simulei: 30% do ciclo ficava com a linha completamente
+   apagada, e voltar a apagar é voltar a piscar. É o mesmo erro do
+   dasharray com período maior que o caminho, de roupa nova.
+
+   Com o padrão repetindo a cada 100% da linha, quando um pico sai
+   pela direita o seguinte já está entrando pela esquerda. O
+   deslocamento do ciclo é exatamente um período, então o último
+   quadro é idêntico ao primeiro e o loop não tem emenda. */
+.wf__sweep{
+  position:absolute; top:0; bottom:0;
+  left:-100%; width:200%;
+  opacity:0;
+  transition:opacity .8s ease;
+}
+.wf__l[data-eixo="v"] .wf__sweep{
+  left:0; right:0; width:auto;
+  top:-100%; height:200%;
+}
+.wf--pronta .wf__sweep{
+  opacity:1;
+  animation:wf-sweep-x var(--wf-dur,5s) linear infinite;
+}
+.wf--pronta .wf__l[data-eixo="v"] .wf__sweep{
+  animation-name:wf-sweep-y;
+}
+.wf__l[data-eixo="h"] .wf__sweep{
+  background:repeating-linear-gradient(90deg,
+    transparent 0,
+    transparent calc(25% - var(--wf-cauda)),
+    rgba(var(--wf-acc-rgb),.50) calc(25% - var(--wf-cauda) / 2),
+    var(--wf-luz) 25%,
+    rgba(var(--wf-acc-rgb),.50) calc(25% + var(--wf-cauda) / 2),
+    transparent calc(25% + var(--wf-cauda)),
+    transparent 50%);
+}
+.wf__l[data-eixo="v"] .wf__sweep{
+  background:repeating-linear-gradient(180deg,
+    transparent 0,
+    transparent calc(25% - var(--wf-cauda)),
+    rgba(var(--wf-acc-rgb),.50) calc(25% - var(--wf-cauda) / 2),
+    var(--wf-luz) 25%,
+    rgba(var(--wf-acc-rgb),.50) calc(25% + var(--wf-cauda) / 2),
+    transparent calc(25% + var(--wf-cauda)),
+    transparent 50%);
+}
+/* linear e infinite, sem alternate. alternate PARA na ponta do curso
+   e inverte, e parar é o que o olho lê como piscada. Aqui o bloco só
+   anda: quando o pico sai por um lado, o gradiente já está entrando
+   pelo outro, esmaecido. */
+/* um PERÍODO por ciclo — 50% do bloco, que é 100% da linha. Não dois
+   comprimentos: o padrão já se repete, então deslocar um período
+   basta e o loop fecha exato. */
+@keyframes wf-sweep-x{ to{transform:translateX(-50%)} }
+@keyframes wf-sweep-y{ to{transform:translateY(-50%)} }
+
+/* ---------- o card ---------- */
+.wf__card{
+  position:absolute; z-index:3;
+  left:calc(var(--cx) / 10 * 1%);
+  top:calc(var(--cy) / var(--wf-palco-h) * 100%);
+  width:calc(var(--cw) / 10 * 1%);
+  height:calc(var(--ch) / var(--wf-palco-h) * 100%);
+  /* O RESPIRO VERTICAL É MAIS CURTO QUE O LATERAL (3,15 contra 3,7), e não por
+     estética: mesmo com a tipografia amarrada ao fator, sobravam 5px de
+     conteúdo além do card na pior largura medida (1522×826, onde o `clamp` da
+     fonte está no teto e o card já encolheu). Tirar dos dois lados iguais
+     apertaria a coluna de texto sem necessidade — quem falta é altura. */
+  padding:clamp(10px,calc(3.15cqw * var(--wf-eq,1)),calc(46px * var(--wf-eq,1)))
+          clamp(14px,calc(3.7cqw * var(--wf-eq,1)),calc(53px * var(--wf-eq,1)));
+  display:flex; flex-direction:column;
+
+  background:var(--wf-card-bg);
+  backdrop-filter:blur(var(--wf-vidro)) saturate(112%);
+  -webkit-backdrop-filter:blur(var(--wf-vidro)) saturate(112%);
+  background-image:linear-gradient(148deg,
+      rgba(255,255,255,.05) 0%, rgba(255,255,255,.015) 42%, rgba(255,255,255,0) 70%);
+  /* sem borda própria: quem delimita o card são as linhas da moldura
+     e o chasing gradient abaixo. Uma borda aqui duplicaria o contorno
+     com meio pixel de diferença e o desenho ficaria sujo. */
+}
+
+/* ============================================================
+   O CHASING GRADIENT BORDER
+
+   Um conic-gradient girando atrás de uma máscara que deixa visível
+   só a moldura de 1px. É o efeito no seu nome canônico: a luz não
+   tem começo nem fim, ela dá a volta.
+
+   TRÊS COISAS QUE PRECISAM ESTAR CERTAS:
+
+   1. O QUADRADO QUE GIRA COBRE A DIAGONAL. O card é 791,6×432,9, e a
+      diagonal dá 902 unidades. Se o quadrado for menor que isso,
+      sobra canto sem luz durante parte da volta. Uso 130cqw, que em
+      qualquer largura de palco passa da diagonal com folga.
+
+   2. A MÁSCARA É subtração, não tampa. Tampar o miolo com um bloco
+      opaco mataria o vidro do card. A técnica é mask no padding-box
+      com composite exclude: sobra exatamente o anel de 1px.
+      -webkit-mask-composite: xor é o mesmo, para Safari.
+
+   3. rotate() E NÃO um @property --angle animado. @property registra
+      o tipo e permite interpolar o ângulo do gradiente direto, que é
+      mais elegante — e não existe no Safari até a 16.4. Girar o
+      elemento é composto e funciona em tudo. */
+.wf__borda{
+  position:absolute; inset:0; z-index:1;
+  overflow:hidden; pointer-events:none;
+  padding:1px;
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+          mask-composite:exclude;
+  opacity:0;
+  transition:opacity 1s ease;
+}
+.wf--pronta .wf__borda{opacity:1}
+.wf__borda::before{
+  content:''; position:absolute; left:50%; top:50%;
+  width:130cqw; aspect-ratio:1;
+  transform:translate(-50%,-50%) rotate(0deg);
+  background:conic-gradient(from 0deg,
+    transparent 0 58%,
+    rgba(var(--wf-acc-rgb),.30) 70%,
+    rgba(var(--wf-acc-rgb),.85) 79%,
+    var(--wf-luz) 82%,
+    rgba(var(--wf-acc-rgb),.85) 85%,
+    rgba(var(--wf-acc-rgb),.30) 94%,
+    transparent 100%);
+  animation:wf-gira var(--wf-giro) linear infinite;
+}
+@keyframes wf-gira{ to{ transform:translate(-50%,-50%) rotate(360deg) } }
+
+/* fora da tela TUDO PARA. Animação infinita que ninguém vê ainda
+   custa quadro, e estas são as únicas da peça que nunca terminam
+   sozinhas. */
+.wf--pausa .wf__sweep,.wf--pausa .wf__borda::before{animation-play-state:paused}
+
+.wf__titulo{
+  margin:0;
+  font-weight:500;   /* nunca 600+: só existem os arquivos 400 e 500, e
+     o resto é faux bold do navegador, que engorda a Inter Display */
+  font-size:clamp(20px,calc(4.24cqw * var(--wf-eq,1)),calc(61px * var(--wf-eq,1)));
+  letter-spacing:-.024em; line-height:1.02;
+  color:var(--wf-acc);
+  text-wrap:balance;
+  opacity:0; transform:translateY(14px);
+  transition:opacity .6s ease .64s, transform .7s var(--wf-curva) .64s;
+}
+.wf__sub{
+  margin:clamp(4px,calc(.8cqw * var(--wf-eq,1)),calc(12px * var(--wf-eq,1))) 0 0;
+  font-weight:400;
+  font-size:clamp(13px,calc(2.65cqw * var(--wf-eq,1)),calc(38px * var(--wf-eq,1)));
+  letter-spacing:-.014em; line-height:1.18;
+  color:var(--wf-ink);
+  opacity:0; transform:translateY(12px);
+  transition:opacity .6s ease .76s, transform .7s var(--wf-curva) .76s;
+}
+.wf--vivo .wf__titulo,.wf--vivo .wf__sub{opacity:1; transform:none}
+
+/* ---------- os itens ---------- */
+.wf__lista{
+  /* O VÃO ENTRE OS ITENS E O AFASTAMENTO DA LISTA ENCOLHERAM (23/08/2026), e
+     a razão é REFLUXO, não estética. O card tem altura fixa (uma fração do
+     palco), mas o texto REQUEBRA: em 1366×768 o card tem 887px de largura e o
+     terceiro item passa de duas para três linhas. Medido, sobravam 28px de
+     conteúdo além da moldura — com a tipografia já amarrada ao fator do quadro
+     e ainda abaixo do teto do `clamp`, ou seja, não era o teto que falhava.
+     Quem tinha folga para ceder era o espaço entre os itens, não o corpo do
+     texto: apertar a fonte cobraria legibilidade de projeção. */
+  margin:clamp(10px,calc(2.6cqw * var(--wf-eq,1)),calc(38px * var(--wf-eq,1))) 0 0; padding:0; list-style:none;
+  display:flex; flex-direction:column;
+  gap:clamp(7px,calc(1.55cqw * var(--wf-eq,1)),calc(22px * var(--wf-eq,1)));
+}
+/* A VARIÁVEL ÚNICA
+   O JS escreve --wf-passo (inteiro, 0..N) e nada mais por interação.
+   Cada item resolve sozinho o quanto está aceso a partir do próprio
+   --i. Como os dois são inteiros, clamp devolve exatamente 0 ou 1. */
+.wf__item{
+  --wf-acesa: clamp(0, calc(var(--wf-passo,0) - var(--i)), 1);
+  display:flex; align-items:flex-start;
+  gap:clamp(10px,1.9cqw,27px);
+  font-size:clamp(11px,calc(2.03cqw * var(--wf-eq,1)),calc(29px * var(--wf-eq,1)));
+  line-height:1.22; letter-spacing:-.008em;   /* 1,28 -> 1,22: os ultimos 5px que faltavam em 1366x768, tirados da entrelinha e nao do corpo */
+  /* 78% e não os 62% de praxe. Sobre o card composto a 50% em cima da
+     foto noturna, 62% dá 4,1:1 e reprova; 78% dá 5,2:1. O secundário
+     do sistema pressupõe superfície opaca — aqui ela é translúcida e
+     o que está atrás sobe. */
+  color:var(--wf-ink-dim);
+  opacity:var(--wf-acesa);
+  transform:translateY(calc((1 - var(--wf-acesa)) * 10px));
+  transition:opacity .5s ease, transform .6s var(--wf-curva);
+}
+.wf__check{
+  flex:0 0 auto; width:clamp(14px,2.3cqw,33px); height:auto;
+  margin-top:.12em;
+  fill:none; stroke:var(--wf-acc); stroke-width:1.6;
+  stroke-linecap:round; stroke-linejoin:round;
+  /* o check se desenha junto com o item, e depois dele: é o gesto de
+     marcar a caixa, não um ícone que aparece pronto */
+  stroke-dasharray:var(--wf-check-len,34);
+  stroke-dashoffset:calc(var(--wf-check-len,34) * (1 - var(--wf-acesa)));
+  transition:stroke-dashoffset .5s var(--wf-curva) .12s;
+}
+.wf__item p{margin:0; max-width:38ch}   /* medida de linha em ch: um
+     parágrafo de 100 caracteres quebra o ritmo da leitura */
+
+/* ---------- passador ---------- */
+.wf__barra{
+  position:absolute; z-index:4;
+  left:calc(var(--cx) / 10 * 1%);
+  bottom:clamp(10px,1.8cqw,26px);
+  display:flex; align-items:center; gap:clamp(8px,1.1cqw,16px);
+  padding:clamp(4px,.5cqw,8px);
+  border-radius:999px;
+  background:rgba(8,10,13,.52);
+  border:1px solid rgba(var(--wf-acc-rgb),.2);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  box-shadow:0 clamp(5px,1cqw,15px) clamp(16px,2.6cqw,38px) var(--wf-sombra);
+  opacity:0;
+  transition:opacity .6s ease .9s;
+}
+.wf--vivo .wf__barra{opacity:1}
+.wf__seta{
+  flex:0 0 auto;
+  width:clamp(30px,2.7cqw,40px); height:clamp(30px,2.7cqw,40px);
+  display:grid; place-items:center; padding:0;
+  border-radius:999px; border:1px solid transparent;
+  background:rgba(255,255,255,.05); color:var(--wf-ink);
+  cursor:pointer; font:inherit;
+  transition:border-color .25s var(--wf-curva), color .25s var(--wf-curva),
+             transform .25s var(--wf-curva);
+}
+@media (hover:hover){
+  .wf__seta:hover:not([disabled]){border-color:rgba(var(--wf-acc-rgb),.5); color:var(--wf-acc); transform:scale(1.06)}
+}
+.wf__seta:focus-visible{outline:2px solid var(--wf-acc); outline-offset:3px}
+.wf__seta[disabled]{opacity:.28; cursor:default; transform:none}
+.wf__seta svg{width:38%; height:38%; fill:none; stroke:currentColor; stroke-width:1.7}
+
+.wf__passos{display:flex; gap:clamp(4px,.5cqw,8px); margin:0; padding:0 clamp(2px,.3cqw,5px); list-style:none}
+.wf__passo{
+  --wf-acesa: clamp(0, calc(var(--wf-passo,0) - var(--i)), 1);
+  width:clamp(16px,2cqw,30px); height:2px; border-radius:999px;
+  background:rgba(var(--wf-acc-rgb),.22); position:relative; overflow:hidden;
+}
+.wf__passo::after{
+  content:''; position:absolute; inset:0; background:var(--wf-acc);
+  transform-origin:left center;
+  transform:scaleX(var(--wf-acesa));   /* scaleX, nunca width */
+  transition:transform .45s var(--wf-curva);
+}
+
+/* ---------- modo estreito ----------
+   CONTAINER query, não media: o componente reage ao espaço que
+   recebeu. Abaixo de 720cqw o card de 792 unidades daria 570px para
+   um título de 4,24cqw = 30px e três parágrafos — o texto sai pela
+   base do card, que tem altura fixa vinda da referência. Aqui a
+   altura passa a ser do conteúdo e a foto vira um bloco acima. */
+@container (max-width: 720px){
+  .wf{aspect-ratio:auto; cursor:default}
+  .wf__foto{position:relative; aspect-ratio:16/9}
+  .wf__veu{height:56cqw}
+  .wf__linhas{display:none}   /* moldura sem card para emoldurar é ruído */
+  .wf__card{
+    position:static; width:100%; height:auto;
+    padding:clamp(18px,5cqw,30px) clamp(16px,4.6cqw,28px) clamp(70px,16cqw,90px);
+  }
+  .wf__titulo{font-size:clamp(22px,6.6cqw,34px)}
+  .wf__sub   {font-size:clamp(14px,4cqw,20px)}
+  .wf__item  {font-size:clamp(13px,3.5cqw,17px)}
+  .wf__barra {left:clamp(16px,4.6cqw,28px)}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .wf__l,.wf__titulo,.wf__sub,.wf__item,.wf__check,.wf__passo::after,.wf__barra,.wf__borda{
+    transition-duration:.01ms !important; transition-delay:0s !important;
+  }
+  /* o sweep e o chasing SOMEM, não ficam parados: parados eles viram
+     um brilho estático no meio da linha, que lê como mancha */
+  .wf--pronta .wf__sweep{animation:none; opacity:0}
+  .wf__borda::before{animation:none}
+  .wf__borda{opacity:0}
+}
+
+/* ==========================================================================
+   INTEGRAÇÃO — a cena ocupa a tela inteira (23/08/2026)
+
+   Três blocos: o vídeo dentro do palco, o enquadramento de tela cheia e o
+   curso da rolagem. Mesmo desenho do Villa Gávea, do ecossistema e da
+   anatomia — e aqui é o caso MAIS simples dos quatro, porque o componente já
+   traz o próprio título e o próprio subtítulo: não há `.shead` para tirar do
+   fluxo, só a navbar para sair da frente.
+
+   O `padding-top` da navbar não existe aqui pelo mesmo motivo das outras: o
+   `.wf__veu` escurece o topo do vídeo, então não há aresta para a barra
+   cortar. E o palco já é 16:9, igual à janela de apresentação — a cena bate
+   1920×1080 exatos, sem tira de página em lugar nenhum.
+   ========================================================================== */
+
+/* o vídeo entra no lugar da <img>, com as mesmas regras dela */
+.wf__foto video{
+  position:absolute; inset:0;
+  width:100%; height:100%; object-fit:cover; display:block; max-width:none;
+}
+
+.ep-pin{ position:relative; }
+
+@media (min-width:1025px){
+  #epicentro{ padding-block:0; --sp-folga:0; }
+
+  #epicentro .ep-pin{
+    position:relative;
+    /* ALTURA CRAVADA, e não `min-height`: desde que a cena passou a COBRIR o
+       quadro (ver `max()` abaixo), ela é mais alta que a tela por alguns
+       pixels. Com `min-height` o pin ESTICAVA junto e a sobra ia toda para o
+       rodapé, saindo por baixo da dobra; com `height` ele segura o tamanho da
+       janela e o `align-content:center` reparte a sobra igualmente, que é o
+       aparo simétrico que o `overflow:clip` deve fazer. */
+    height:100svh;
+    display:grid; align-content:center;
+    overflow:clip;
+  }
+  /* COBRIR, E NÃO CABER (23/08/2026).
+
+     Era `min(100%, altura * 16/9)`: a cena cabia inteira e, em qualquer tela
+     que não fosse 16:9 exata, sobrava faixa. Medido em 1707×950, a conta dava
+     1689 de largura — 9px de página de cada lado, que é o corte que aparece na
+     borda da foto.
+
+     `max()` inverte a regra: a cena COBRE o quadro, como um `object-fit:cover`
+     faria, e o excesso é aparado pelo `overflow:clip` do pin. Em 1707×950 sobram
+     960 de altura contra 950 do pin — 5px aparados em cima e 5 embaixo. O
+     `align-content:center` do pin garante que a sobra saia simétrica.
+
+     Isto é seguro AQUI porque o conteúdo desta cena (o card e a moldura) vive
+     no miolo: depois da redução em `ESCALA_QUADRO`, a linha mais à esquerda
+     nasce a 9% da largura, bem dentro de qualquer aparo. Não vale para toda
+     seção 16:9 — na anatomia, por exemplo, os cards encostam na direita e o
+     mesmo `max()` cortaria conteúdo. */
+  #epicentro .ep-pin .wf{
+    width:max(100%, calc(var(--sp-livre, 100svh) * 16 / 9));
+    max-width:none;          /* vence o `min(1440px,100%)` do componente */
+    /* CENTRAR O QUE TRANSBORDA — e nem `margin:auto` nem `justify-self` fazem
+       isso. Quando a cena fica mais LARGA que o quadro (o caso novo, e o
+       objetivo), as margens automáticas ficam superrestringidas e resolvem para
+       zero; e `justify-self:center` é aplicado em modo SEGURO pelo navegador,
+       que se recusa a empurrar conteúdo para fora da borda inicial. Medido nos
+       dois: a cena encostava à esquerda e os 160px de sobra saíam todos pela
+       direita — card a 281px de um lado e 121 do outro.
+
+       A margem negativa calculada não tem esse pudor: ela é exatamente metade
+       da sobra, com sinal, e vale nos dois sentidos (positiva quando a cena é
+       mais estreita, negativa quando é mais larga). */
+    margin-inline:calc((100% - max(100%, calc(var(--sp-livre, 100svh) * 16 / 9))) / 2);
+  }
+
+  /* --- só o modo site: o curso da rolagem ---
+
+     E SÓ ENQUANTO EXISTE CURSO. Com `wf--tudo` os quatro itens nascem acesos,
+     e o `--wf-passo: 9 !important` sobrepõe tudo que o motor de rolagem
+     escrever: o curso de `--sp-n × 52svh` (208svh, quatro telas) continuaria
+     existindo e não revelaria nada — a cena parada, a página rolando.
+
+     É o mesmo defeito que a anatomia, o Triple A e o portfólio já tiveram, e
+     o `:not(:has())` daqui é a mesma pergunta que js/secao-passos.js faz com
+     `querySelector` no campo `estatico`. As duas respostas não podem
+     divergir. */
+  html:not(.pmode-active) #epicentro:not(:has(.wf--tudo)){
+    min-height:calc(100svh + var(--sp-n,4) * 52svh);
+  }
+  html:not(.pmode-active) #epicentro:not(:has(.wf--tudo)) .ep-pin{
+    position:sticky; top:0;
+  }
+
+  /* A BARRA DE PASSOS SAI DO DESKTOP, como no Villa Gávea e pelo mesmo motivo:
+     quem revela é a ROLAGEM (a seção trava e cada gesto acende um item) e, em
+     apresentação, o passador de slide. Um controle que não é mais o caminho
+     vira ruído. No celular ela fica — lá não há pin, e ela é a única
+     afordância. `visibility` e não `display`: js/secao-passos.js lê os botões
+     ao registrar, e sumir do layout mudaria a altura da cena. */
+  #epicentro .wf__barra{ visibility:hidden; pointer-events:none; }
+}
+
+/* ==========================================================================
+   TELA CHEIA, DE UMA VEZ (24/08/2026 — correção 15 do roteiro)
+
+   "Já pode aparecer tela inteira com todas as infos." Os quatro itens do card
+   eram revelados um por rolagem; agora entram juntos.
+
+   Mesmo mecanismo da anatomia: `--wf-passo` cravado no total faz as derivadas
+   `--wf-acesa` de todos os itens irem a 1. O motor continua escrevendo a
+   variável e esta regra a sobrepõe — tirar a classe devolve o percurso.
+   ========================================================================== */
+.wf--tudo{ --wf-passo: 9 !important; }
+
+/* A BARRA INTEIRA SAI, EM QUALQUER LARGURA  (25/08/2026, pedido do dono:
+   "aqui não precisa mais das funcionalidades dos botões, pois é tudo de uma
+   vez, assim também no modo apresentação").
+
+   Antes daqui só os PONTOS sumiam, e no desktop a barra ficava
+   `visibility:hidden` — invisível, mas de pé, porque js/secao-passos.js lia os
+   botões ao registrar e sumir do layout mudaria a altura da cena. No celular
+   ela continuava clicável, e as setas avançavam um passo que o
+   `!important` já tinha cravado no fim: dois controles com zero efeito.
+
+   Com a seção declarada `estatico` no motor de rolagem, a leitura dos botões
+   deixou de acontecer, e `display:none` passou a ser seguro. Os elementos
+   seguem no HTML — js/epicentro-card.js ainda escreve `disabled` neles — mas
+   fora do layout e fora do alcance do dedo. */
+.wf--tudo .wf__barra{ display:none; }

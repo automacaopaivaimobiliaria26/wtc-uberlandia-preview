@@ -1,0 +1,877 @@
+/* ==========================================================================
+   Villa Gávea — o complexo (#villa-gavea) — CSS do componente.
+
+   Extraído de components/VillaGavea. Só o bloco AS CORES foi traduzido para a
+   paleta do site (css/tokens.css) e as declarações de fonte foram trocadas
+   pela Urbane. O resto está como o autor entregou — as medições dele estão
+   nos comentários e não devem ser "corrigidas" sem medir de novo.
+
+   A FONTE: o componente vinha com @font-face de Inter Display apontando para
+   arquivos que este site não serve. Os dois blocos saíram e o font-family
+   virou var(--font-d). Junto foi uma armadilha conhecida daqui: a Urbane NÃO
+   TEM peso 400 — um `font-weight:400` órfão cai silenciosamente no 500
+   (Medium) e o texto engorda sem ninguém ver o erro. Os 400 viraram 300.
+   ========================================================================== */
+/* ============================================================
+   AS CORES — troque só isto.
+
+   Os tokens vivem em .vg, NÃO em :root: num site já implementado
+   :root é território do site, e declarar --acc ali sequestra a
+   página ou é sequestrado por ela.
+
+   Medidos na referência anotada (2404×984):
+     card ....... percentil 20 = rgb(22,22,20)
+     texto ...... percentil 99 = rgb(213,216,215)
+     dourado .... rgb(232,197,140), 2,4% dos pixels — o fio e o
+                  bulbo são a única coisa saturada da cena, e é por
+                  isso que o olho os encontra sobre um pôr do sol.
+   ============================================================ */
+.vg{
+  --vg-acc:      var(--gold);                  /* o dourado do fio e do bulbo */
+  --vg-acc-rgb:  240,159,84;              /* os mesmos canais, para os alfas */
+  --vg-acc-alto: var(--gold-light);                  /* o miolo do bulbo */
+  --vg-ink:      var(--ink);                  /* o nome do empreendimento */
+  --vg-bg:       var(--bg);                  /* fundo atrás da foto */
+  --vg-sombra:   rgba(0,0,0,.55);          /* a preta: distância física */
+
+  /* VIDRO — .58 não é gosto, é o resultado da conta.
+     O pior fundo atrás de um card aqui é o céu do pôr do sol,
+     rgb(214,186,150). Compondo o card sobre ele:
+
+       alfa .50 -> rgb(117,104,85)  texto branco a 4,8:1
+       alfa .55 -> rgb(107, 96,78)              5,5:1
+       alfa .58 -> rgb(101, 91,75)              5,9:1   <- escolhido
+       alfa .72 -> rgb( 74, 68,56)              8,6:1   mas já não é vidro
+
+     O canônico do sistema é .50–.55, e ele pressupõe fundo escuro.
+     Aqui o fundo é céu claro, então subi 3 pontos — o mínimo para
+     folgar sem o card virar painel opaco. */
+  /* .58 -> .62 NA INTEGRAÇÃO, e o motivo é medição, não gosto.
+
+     A conta do autor usou "o pior céu" como rgb(214,186,150) e chegou a
+     5,9:1. Medindo os pixels reais desta foto sob cada card — com o desfoque
+     de 10px aplicado, que é o que o backdrop-filter de fato entrega —, o pior
+     fundo é rgb(253,222,163): o sol, não o céu médio. Nele, a .58 dá:
+
+         nome (100% do ink) .......... 5,20:1   passa
+         sub  ( 82% do ink) .......... 4,11:1   REPROVA (AA pede 4,5)
+
+     A .62 leva os dois para 5,93 e 4,62, e todos os quatro cards passam. O
+     autor marca .72 como o ponto em que deixa de ser vidro e .50–.55 como o
+     canônico do sistema; .62 fica no meio, quatro pontos acima do que ele
+     escolheu, pela mesma razão que o fez subir de .55 para .58 — o fundo aqui
+     é céu claro, e este recorte tem o sol dentro. */
+  --vg-card-bg:  rgba(10,11,15,.62);
+  --vg-vidro:    10px;                     /* na escala 6·8·9·10·12·14·20·24. 0 desliga */
+  --vg-vidro-luz:rgba(255,255,255,.14);
+
+  --vg-curva:    cubic-bezier(.16,1.1,.3,1);
+}
+
+/* ============================================================
+   PALCO — 1000×516,75, a proporção exata da foto (1672/864 = 1,935).
+
+   A ALTURA VIROU VARIÁVEL, e isso é conserto de acoplamento, não enfeite. Os
+   563 antigos estavam cravados em três lugares — no `top` do card, no `top` do
+   bulbo e no viewBox do SVG lá no HTML — e os três precisam concordar. Trocar
+   a foto por um recorte de outra altura obriga a achar os três; achar dois e
+   esquecer um dá cards apontando para o prédio errado, sem erro nenhum. Aqui
+   ficam dois (o terceiro é o viewBox, que é HTML e não alcança a variável —
+   está anotado lá).
+
+   container-type:inline-size e tudo em cqw: zero media query.
+   ============================================================ */
+.vg{
+  position:relative;
+  container-type:inline-size;
+  --vg-palco-h: 516.75;      /* altura do palco em unidades: 864 × (1000/1672) */
+  width:min(1440px,100%);
+  margin-inline:auto;
+  aspect-ratio:1672/864;
+  overflow:clip;              /* clip, não hidden: hidden cria contexto de scroll */
+  isolation:isolate;
+  border-radius:clamp(8px,1cqw,16px);
+  /* FUNDO PRÓPRIO REMOVIDO (23/08/2026): a página já é este preto. Ver a
+     nota "UM PRETO SÓ" em css/site.css. */
+  color:var(--vg-ink);
+  font-family:var(--font-d);
+  -webkit-font-smoothing:antialiased;
+  cursor:pointer;             /* a cena inteira avança */
+}
+.vg *{box-sizing:border-box}
+
+/* ---------- a foto ----------
+
+   ENQUADRAMENTO EM VARIÁVEIS, para js/gradiente-tune.js ajustar ao vivo e o
+   que sair de lá ser colável de volta aqui. Mesma ideia do vídeo do hero: os
+   valores são NÚMEROS PUROS, com a unidade vestida no ponto de uso, porque
+   calc() multiplica número por unidade mas não porcentagem por porcentagem.
+
+   Os valores de repouso são NEUTROS de propósito — sem deslocamento, tamanho
+   cheio, opacidade cheia e a máscara totalmente opaca. Assim a ferramenta
+   parte exatamente do que o componente sempre foi, e qualquer número diferente
+   de zero na exportação é uma decisão consciente de alguém.
+
+   E a máscara aqui SOMA com a dissolução que já vem no alfa do .png: as duas
+   se multiplicam. Por isso o repouso precisa ser opaco de ponta a ponta —
+   qualquer queda aqui seria queda em cima de queda. */
+.vg__foto{
+  position:absolute; inset:0; z-index:0;
+
+  --vgi-x:        0;    /* horizontal, px: + empurra para a direita */
+  --vgi-y:        0;    /* vertical,   px: + empurra para baixo     */
+  --vgi-esc:    100;    /* tamanho, % — >100 aproxima e recorta      */
+  --vgi-op:       1;    /* opacidade da foto, 0..1                   */
+  --vgi-topo-ini: 0;    /* gradiente vertical: onde a máscara sai do zero, % da altura */
+  /* 0, E NÃO OS 49 DE ANTES (25/08/2026).
+
+     Aqueles 49 dissolviam METADE da altura da foto no fundo da página, e era
+     o que fazia o cabeçalho pousar sobre branco em vez de sobre o filme. O
+     dono foi direto: "não precisa dessa faixa branca atrás do título, se usar
+     gradiente opacity em cima no vídeo".
+
+     É a troca de um mecanismo por outro. A dissolução APAGAVA o vídeo para o
+     texto poder existir; o véu escuro (ver `.vg::before` adiante) escurece o
+     vídeo SEM apagá-lo. O céu continua na tela, que é a razão de o filme
+     existir. */
+  --vgi-topo-fim: 0;    /*                     onde ela chega a 100                     */
+  --vgi-base-ini:100;   /*                     onde a queda da base começa              */
+  --vgi-base-fim:100;   /*                     onde ela chega a zero                    */
+  /* GRADIENTE HORIZONTAL — e aqui o repouso NÃO é neutro, ao contrário do
+     vertical. A razão é medida: no canal alfa do .png a dissolução varia só
+     por LINHA (topo e base); coluna a coluna o alfa é constante. Ou seja, no
+     eixo horizontal não há nada com que multiplicar — a foto termina num corte
+     reto contra o fundo da seção, e com 1.581px numa tela de 1920 esse corte é
+     uma linha vertical visível dos dois lados.
+
+     9% de cada lado (≈142px) dissolve a borda sem comer enquadramento: o que
+     desaparece é a faixa de estrada à esquerda e o estacionamento à direita,
+     não os prédios. E o número melhora junto — o pior pixel sob os cards das
+     pontas passa de 7,59 para 8,40, porque o que estava claro atrás deles
+     escureceu. */
+  /* ZERADO EM 25/08/2026: "deixe as laterais com as cores, não precisa de
+     gradiente opacity". Os 9% de cada lado dissolviam ~142px de imagem em
+     1920 — e com o vídeo agora indo de borda a borda numa faixa grafite, não
+     há corte reto contra papel para disfarçar: o que havia para resolver
+     deixou de existir.
+
+     A CAMADA CONTINUA AQUI, opaca de ponta a ponta, e isso não é sobra: com
+     `mask-composite:intersect` uma camada ÚNICA compõe contra o preto
+     transparente de baixo e o resultado é máscara VAZIA — a foto some inteira,
+     sem erro nenhum. Já custou o vídeo do hero no celular. Zerar os números é
+     seguro; apagar a camada não é. */
+  --vgi-esq-ini:  0;    /* em % da LARGURA */
+  --vgi-esq-fim:  0;
+  --vgi-dir-ini:100;
+  --vgi-dir-fim:100;
+
+  /* DUAS CAMADAS E `intersect`, não uma soma.
+
+     A vertical dissolve topo e base; a horizontal, esquerda e direita. Elas
+     precisam se MULTIPLICAR: cada pixel fica com o MENOR dos dois alfas, senão
+     a borda esquerda continuaria opaca em cima e só sumiria no meio da queda
+     vertical. `add` (o padrão) faria o oposto do que se quer — a segunda camada
+     REVELARIA o que a primeira escondeu.
+
+     `-webkit-mask-composite:source-in` é a mesma operação na sintaxe antiga, a
+     que o Safari entende. Os dois ficam: quem lê o padrão ignora o prefixado.
+
+     E ATENÇÃO ao mexer aqui: uma camada ÚNICA com operador de interseção
+     compõe contra o preto transparente que existe abaixo dela, e o resultado é
+     máscara vazia — a foto some inteira, sem erro nenhum. Se um dia sobrar só
+     um eixo, o composite tem de voltar para `add`/`source-over`. Já custou o
+     vídeo do hero no celular. */
+  -webkit-mask-image:
+    linear-gradient(180deg,
+      transparent calc(var(--vgi-topo-ini) * 1%),
+      #000        calc(var(--vgi-topo-fim) * 1%),
+      #000        calc(var(--vgi-base-ini) * 1%),
+      transparent calc(var(--vgi-base-fim) * 1%)),
+    linear-gradient(90deg,
+      transparent calc(var(--vgi-esq-ini) * 1%),
+      #000        calc(var(--vgi-esq-fim) * 1%),
+      #000        calc(var(--vgi-dir-ini) * 1%),
+      transparent calc(var(--vgi-dir-fim) * 1%));
+          mask-image:
+    linear-gradient(180deg,
+      transparent calc(var(--vgi-topo-ini) * 1%),
+      #000        calc(var(--vgi-topo-fim) * 1%),
+      #000        calc(var(--vgi-base-ini) * 1%),
+      transparent calc(var(--vgi-base-fim) * 1%)),
+    linear-gradient(90deg,
+      transparent calc(var(--vgi-esq-ini) * 1%),
+      #000        calc(var(--vgi-esq-fim) * 1%),
+      #000        calc(var(--vgi-dir-ini) * 1%),
+      transparent calc(var(--vgi-dir-fim) * 1%));
+  -webkit-mask-composite:source-in;
+          mask-composite:intersect;
+}
+.vg__foto img,.vg__foto svg,.vg__foto video{
+  position:absolute; inset:0;
+  width:100%; height:100%; object-fit:cover; display:block; max-width:none;
+  /* `translate`/`scale` separados e não um `transform` só: assim a ferramenta
+     escreve cada eixo sem reconstruir a string inteira, e um valor errado num
+     campo não apaga os outros. */
+  translate:calc(var(--vgi-x) * 1px) calc(var(--vgi-y) * 1px);
+  scale:calc(var(--vgi-esc) / 100);
+  opacity:var(--vgi-op);
+}
+/* Nenhum véu sobre a foto, ao contrário do hub.
+   Lá a imagem era ambiente e podia ir a 34% de opacidade. Aqui ELA
+   É O CONTEÚDO: é o complexo que está sendo apresentado, e escurecer
+   apaga justamente as torres que os cards apontam. O contraste do
+   texto vem do próprio card — ver a conta no bloco das cores. */
+
+/* ============================================================
+   A VARIÁVEL ÚNICA
+   O JS escreve UMA custom property: --vg-passo (inteiro, 0..N).
+   Card, fio e bulbo derivam sozinhos:
+     --vg-acesa: quem já apareceu    clamp(0, passo - i, 1)
+     --vg-foco:  quem acabou de abrir
+   max(x,-x) faz o abs — abs() só existe no Chrome 133+/Safari 18.4
+   e some em silêncio em navegador atrasado.
+   ============================================================ */
+.vg__card,.vg__fio,.vg__bulbo{
+  --vg-acesa: clamp(0, calc(var(--vg-passo,0) - var(--i)), 1);
+  --d: calc(var(--vg-passo,0) - var(--i) - 1);
+  --vg-foco: max(0, calc(1 - max(var(--d), calc(var(--d) * -1))));
+}
+
+/* ---------- fios ---------- */
+.vg__svg{
+  position:absolute; inset:0; width:100%; height:100%;
+  z-index:1; pointer-events:none; display:block;
+}
+/* O FIO SE DESENHA SOZINHO, derivado da mesma variável. --vg-len é o
+   comprimento real do path, medido uma vez com getTotalLength() na
+   montagem: o CSS deriva o dashoffset e não há keyframe nenhum.
+
+   Isto repinta o path enquanto desenha, e a regra da casa é animar
+   só opacity e transform. Medi antes de abrir a exceção: 8 traços
+   (4 fios × 2 camadas) de ~70 unidades a 1 de espessura dão
+   ~1.100px² por quadro, contra 1.440×810 = 1.166.400px² de uma
+   camada de tela cheia. 0,09%.
+
+   A transição existe aqui — ao contrário de uma peça movida por
+   scroll — porque --vg-passo é INTEIRO e salta no clique. Sem ela o
+   fio apareceria pronto, e o traço correndo até o prédio é o que o
+   clique tem para mostrar. */
+.vg__fio{
+  fill:none; stroke-linecap:round;
+  stroke-dasharray:var(--vg-len,120);
+  stroke-dashoffset:calc(var(--vg-len,120) * (1 - var(--vg-acesa,0)));
+  opacity:calc(var(--vg-acesa,0) * var(--f,1));
+  transition:stroke-dashoffset .62s var(--vg-curva), opacity .4s ease .08s;
+}
+/* duas camadas, não uma: um halo largo e apagado sob um núcleo fino
+   e claro. É como a luz cai com a distância do eixo — e é mais
+   barato que um <filter>, que recomputaria a cada quadro enquanto o
+   dashoffset anima.
+   As modificadoras escrevem --f, NUNCA opacity: opacity aqui tem a
+   mesma especificidade da regra base e vem depois, sobrescreveria o
+   calc(--vg-acesa * --f) e o fio nasceria pronto. */
+.vg__fio--halo  {stroke:var(--vg-acc); stroke-width:3.4; --f:.16}
+.vg__fio--nucleo{stroke:var(--vg-acc); stroke-width:.9;  --f:.92}
+
+/* ---------- bulbo na ponta ---------- */
+.vg__bulbo{
+  position:absolute; z-index:2;
+  left:calc(var(--bx) / 10 * 1%);
+  top:calc(var(--by) / var(--vg-palco-h) * 100%);
+  width:clamp(5px,.62cqw,9px); aspect-ratio:1; border-radius:50%;
+  background:var(--vg-acc-alto);
+  transform:translate(-50%,-50%) scale(var(--vg-acesa,0));
+  box-shadow:0 0 clamp(6px,.62cqw,9px) var(--vg-acc);
+  transition:transform .45s var(--vg-curva) .42s;   /* o fio chega primeiro */
+  border:0; padding:0; cursor:pointer;
+}
+.vg__bulbo::after{
+  content:''; position:absolute; inset:-4px; border-radius:50%;
+  box-shadow:0 0 0 3px rgba(var(--vg-acc-rgb),.24);
+  opacity:var(--vg-foco,0);
+  animation:vg-pulsa 2.2s ease-in-out infinite;   /* a duração canônica do dot */
+}
+@keyframes vg-pulsa{0%,100%{opacity:calc(var(--vg-foco,0) * .3)} 50%{opacity:var(--vg-foco,0)}}
+.vg__bulbo:focus{outline:none}
+.vg__bulbo:focus-visible{outline:2px solid var(--vg-acc-alto); outline-offset:4px}
+
+/* ---------- cards ---------- */
+/* A CAMADA É TRANSPARENTE AO PONTEIRO E CADA FILHO SE REABILITA. `.vg__cards`
+   cobre a foto inteira; sem `pointer-events:none` nela, o clique no palco (que
+   avança a cena) morreria na camada em vez de chegar ao palco.
+
+   AS PINÇAS PRECISAM DA MESMA LINHA, e é por isso que ela está aqui
+   (25/08/2026). Elas também são filhas de `.vg__cards` — `elCards.appendChild(b)`
+   em js/villa-gavea.js —, e só o `.vg__card` reabilitava. Resultado: cinco
+   `<button>` com `aria-label="Mostrar: …"` que o TECLADO acionava (Enter e
+   Espaço não passam por pointer-events) e o dedo e o mouse não. O componente
+   até previa o clique — o handler do palco tem um `closest('.vg__bulbo')` para
+   ceder a vez a ele —, mas ele nunca chegava.
+
+   Achado medindo alvo de toque: o verificador acusou `pointer-events:none` nas
+   pinças, o que num controle é a diferença entre "alvo pequeno" e "alvo que não
+   existe". */
+.vg__cards{position:absolute; inset:0; z-index:3; pointer-events:none}
+/* A CAMADA DAS PINÇAS é irmã da dos cards e tem a mesma caixa — as duas
+   cobrem a foto, uma com os pontos e a outra com as anotações. Ver a nota em
+   js/villa-gavea.js sobre por que elas se separaram. */
+.vg__pinos{position:absolute; inset:0; z-index:4; pointer-events:none}
+.vg__bulbo{ pointer-events:auto; }
+.vg__card{
+  position:absolute; pointer-events:auto;
+  /* coordenadas em unidades do palco (0..1000 / 0..--vg-palco-h) viram % — o
+     card acompanha a foto em qualquer escala, sem media query */
+  left:calc(var(--x) / 10 * 1%);
+  top:calc(var(--y) / var(--vg-palco-h) * 100%);
+  width:calc(var(--w) / 10 * 1%);
+
+  padding:clamp(8px,1.05cqw,15px) clamp(10px,1.25cqw,18px);
+  border-radius:clamp(4px,.42cqw,6px);   /* quase reto: na referência o
+     card de anotação tem canto vivo, não o raio 20 dos cards de
+     conteúdo. Anotação não é cartão — ela aponta. */
+  background:var(--vg-card-bg);
+  border:1px solid color-mix(in srgb, var(--vg-vidro-luz), var(--vg-acc) calc(var(--vg-foco,0) * 60%));
+
+  /* VIDRO — custo medido: os 4 cards cobrem 8,4% do palco. Em
+     1440×810 são ~98.000px² de blur por quadro. O que está atrás é
+     FOTO ESTÁTICA: o buffer não é invalidado a cada quadro como
+     seria sobre algo animado. --vg-vidro:0 desliga. */
+  /* O VIDRO SÓ EXISTE QUANDO O CARD EXISTE (23/08/2026).
+
+     `backdrop-filter` num elemento com `opacity:0` continua REVELANDO o
+     retângulo dele: o Chrome compõe o desfoque do fundo e a borda da caixa
+     aparece como uma placa fantasma — foi o que o dono viu no fundo do Triple
+     A, três retângulos de canto arredondado pairando sobre o desenho da torre.
+
+     A correção usa a MESMA variável que já governa a entrada do card: com
+     `--acesa` em 0 o raio vira 0 e a saturação vira neutra, ou seja, o filtro
+     não tem o que mostrar. Quando o card acende, o vidro acende junto — de
+     brinde, a transição fica melhor do que era.
+
+     Gatear só o `blur` não bastaria: `saturate` sozinho também repinta o
+     retângulo, com outra cor em vez de outro foco. */
+  backdrop-filter:blur(calc(var(--vg-acesa,0) * var(--vg-vidro)))
+                  saturate(calc(100% + var(--vg-acesa,0) * 15%));
+  -webkit-backdrop-filter:blur(var(--vg-vidro)) saturate(115%);
+  background-image:linear-gradient(152deg,
+      rgba(255,255,255,.07) 0%, rgba(255,255,255,.02) 40%, rgba(255,255,255,0) 68%);
+
+  /* duas sombras com papéis diferentes:
+     a preta é a distância do card até a foto (nível 3, raio 64px);
+     a dourada é ESTADO — só o card recém-aberto a tem (nível 4).
+     Sombra preta = distância física, glow = estado. Nunca uma no
+     lugar da outra. */
+  box-shadow:
+    0 clamp(6px,1.67cqw,24px) clamp(20px,4.44cqw,64px) var(--vg-sombra),
+    0 0 clamp(14px,3.33cqw,48px) rgba(var(--vg-acc-rgb),calc(var(--vg-foco,0) * .18));
+
+  opacity:var(--vg-acesa,0);
+  /* entra na direção de onde o fio veio: --dx e --dy são o vetor
+     unitário âncora→card, escritos na montagem. O card não "sobe":
+     ele é empurrado para fora pelo traço. */
+  transform:translate(
+    calc((1 - var(--vg-acesa,0)) * var(--dx,0) * 14px),
+    calc((1 - var(--vg-acesa,0)) * var(--dy,0) * 14px));
+  transition:opacity .5s ease, transform .62s var(--vg-curva),
+             border-color .5s ease, box-shadow .5s ease;
+  transition-delay:.3s;   /* o fio chega primeiro; o card responde depois */
+}
+.vg__nome{
+  margin:0; font-weight:500;
+  font-size:clamp(9px,1.16cqw,19px);
+  line-height:1.22; letter-spacing:-.018em;
+  color:var(--vg-ink);
+  text-wrap:balance;
+}
+.vg__sub{
+  margin:clamp(2px,.28cqw,5px) 0 0;
+  font-size:clamp(8px,1.02cqw,16px);
+  line-height:1.3; letter-spacing:-.008em;
+  /* 82% e não os 62% de praxe: sobre o card composto a 58% em cima
+     do céu, 62% dá 3,4:1 e REPROVA. 78% dá 4,3 e ainda reprova.
+     82% é onde bate 4,6:1. O texto secundário do sistema pressupõe
+     fundo escuro; aqui o fundo é pôr do sol. */
+  /* era rgba(240,242,240,.82) cravado — o único literal que escapou do bloco
+     AS CORES. Trocar --vg-ink não mudava esta linha, que é justamente a mais
+     difícil de ler da peça. Agora é o mesmo tinta do nome, a 82%. */
+  color:color-mix(in srgb, var(--vg-ink) 82%, transparent);
+}
+
+/* ---------- controle ---------- */
+.vg__barra{
+  position:absolute; z-index:4; left:50%; bottom:clamp(8px,1.4cqw,22px);
+  transform:translateX(-50%);
+  display:flex; align-items:center; gap:clamp(8px,1cqw,14px);
+  padding:clamp(5px,.6cqw,9px) clamp(8px,.9cqw,14px);
+  border-radius:999px;
+  background:rgba(10,12,10,.55);
+  border:1px solid var(--vg-vidro-luz);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+.vg__passos{display:flex; gap:clamp(4px,.45cqw,7px); margin:0; padding:0; list-style:none}
+.vg__passo{
+  width:clamp(14px,1.8cqw,26px); height:2px; border-radius:999px;
+  background:rgba(255,255,255,.22); position:relative; overflow:hidden;
+}
+.vg__passo::after{
+  content:''; position:absolute; inset:0; background:var(--vg-acc);
+  transform-origin:left center;
+  transform:scaleX(var(--vg-acesa,0));   /* scaleX, nunca width */
+  transition:transform .45s var(--vg-curva);
+}
+.vg__acao{
+  border:0; padding:0 clamp(6px,.7cqw,10px);
+  min-height:clamp(22px,2.2cqw,34px);
+  background:none; color:var(--vg-ink);
+  font:inherit; font-size:clamp(8px,.82cqw,13px); font-weight:500;
+  letter-spacing:.18em; text-transform:uppercase;
+  cursor:pointer; white-space:nowrap;
+}
+.vg__acao:focus-visible{outline:2px solid var(--vg-acc); outline-offset:3px; border-radius:999px}
+
+/* ---------- modo estreito ----------
+   CONTAINER query, não media: o componente reage ao espaço que
+   recebeu. Abaixo de 720cqw o card de 280 unidades daria 201px para
+   duas linhas com fonte no piso de 9px, e os quatro se sobrepõem
+   porque as posições vêm da foto, não do texto. Aqui a peça deixa de
+   ser anotação sobre a imagem e vira foto em cima, lista embaixo. */
+/* ---------- o número, que só existe no estreito ---------- */
+/* No desktop a pinça é um ponto de 5px na ponta de um fio, e o fio já diz de
+   qual card ela é. O número seria uma terceira informação para a mesma
+   pergunta. Ele nasce escondido e só aparece onde o fio não vai. */
+.vg__num{display:none}
+
+@container (max-width: 720px){
+  .vg{aspect-ratio:auto; cursor:default; padding-bottom:clamp(10px,2.4cqw,18px)}
+  .vg__foto{position:relative; aspect-ratio:1672/864}
+
+  /* O FIO SAI, A PINÇA FICA — E VIRA PASTILHA NUMERADA  (25/08/2026)
+
+     Antes saíam os dois. O fio continua saindo pelo motivo de sempre: o card
+     está embaixo da foto, não ao lado dela, então o traço não tem para onde
+     ir — e um traço que morre no pé da imagem é rabisco, não ligação.
+
+     A PINÇA VOLTA porque era ela que dizia ONDE. Sem nenhuma marca sobre a
+     foto, a lista de baixo vira quatro nomes soltos e o leitor não tem como
+     saber qual torre é qual — foi o pedido do dono: "precisa ser sinalizado
+     qual é qual".
+
+     De ponto de 5px ela passa a pastilha com o número do card. Fundo no
+     dourado da peça com tinta quase preta (o par tem 8,4:1) e um anel escuro
+     de 2px em volta: a foto muda de luminância debaixo dela — céu claro numa
+     torre, sombra na outra — e sem o anel a pastilha some contra o céu.
+
+     A MEDIDA SAI DA DISTÂNCIA ENTRE ELAS, não do gosto. As duas pinças mais
+     próximas que ficam na tela (a do comercial e a primeira da Porsche) estão
+     a 71,6 unidades de palco — 28px numa janela de 390. `clamp(18px,5.2cqw,26px)`
+     dá 20px ali, com 8 de folga entre as bordas. */
+  .vg__svg{display:none}
+
+  /* A CAMADA DAS PINÇAS ACOMPANHA A FOTO, e não a seção. No estreito a foto é
+     o primeiro bloco do fluxo, no topo e com a largura toda, então a mesma
+     proporção dela põe a camada exatamente por cima — e as porcentagens de
+     `top` das pinças voltam a se referir à altura certa. */
+  .vg__pinos{inset:0 0 auto 0; aspect-ratio:1672/864}
+  .vg__bulbo{
+    width:clamp(18px,5.2cqw,26px); height:auto; aspect-ratio:1;
+    display:grid; place-items:center;
+    background:var(--vg-acc);
+    box-shadow:0 0 0 2px rgba(11,12,15,.62), 0 2px 10px rgba(0,0,0,.45);
+  }
+  .vg__num{
+    display:block;
+    font-family:var(--font-d);
+    font-size:clamp(9px,2.6cqw,13px); font-weight:700; line-height:1;
+    color:#0B0C0F;                    /* 8,4:1 sobre o dourado */
+    font-variant-numeric:tabular-nums;
+  }
+  /* a repetida do mesmo card sai — ver a nota em js/villa-gavea.js */
+  .vg__bulbo[data-dup="1"]{display:none}
+
+  .vg__cards{position:static; display:grid; gap:clamp(6px,1.4cqw,10px);
+             padding:clamp(10px,2.4cqw,16px) clamp(10px,2.4cqw,16px) 0}
+
+  /* O CARD LEVA A MESMA PASTILHA, e é o par dela em cima que faz a ligação.
+     Grade de duas colunas em vez de um prefixo dentro do nome: com o número
+     inline, um nome de duas linhas quebraria por baixo dele e a segunda linha
+     voltaria para a margem — a pastilha deixaria de ler como marcador e
+     passaria a ler como primeira palavra. */
+  .vg__card{
+    position:static; width:100%;
+    transform:translateY(calc((1 - var(--vg-acesa,0)) * 10px));
+    display:grid; grid-template-columns:auto minmax(0,1fr);
+    column-gap:clamp(8px,2.2cqw,12px);
+  }
+  .vg__card::before{
+    content:attr(data-n);
+    grid-column:1; grid-row:1; align-self:center;
+    width:clamp(18px,5.2cqw,26px); aspect-ratio:1;
+    display:grid; place-items:center;
+    border-radius:50%;
+    background:var(--vg-acc); color:#0B0C0F;
+    font-family:var(--font-d);
+    font-size:clamp(9px,2.6cqw,13px); font-weight:700; line-height:1;
+    font-variant-numeric:tabular-nums;
+  }
+  .vg__nome,.vg__sub{grid-column:2}
+  .vg__nome{font-size:clamp(13px,3.4cqw,17px)}
+  .vg__sub {font-size:clamp(11px,2.9cqw,15px)}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .vg__card,.vg__fio,.vg__bulbo,.vg__passo::after{
+    transition-duration:.01ms !important; transition-delay:0s !important;
+  }
+  .vg__bulbo::after{animation:none}
+}
+
+/* ==========================================================================
+   INTEGRAÇÃO — largura de tela, e o ritmo vertical da seção
+
+   O `width:min(1440px,100%); margin-inline:auto` original vinha do arquivo-
+   demo, onde o componente era a página inteira e 1440 era o teto do palco.
+   Aqui vale a regra da casa: componente ocupa a TELA, borda a borda. No HTML
+   a <section class="vg"> já fica fora do .wrap; falta liberar o teto.
+
+   O border-radius vai junto. Canto arredondado é o que diz "isto é um card
+   dentro de uma página"; ocupando a largura inteira ele passa a dizer o
+   contrário do que a peça é.
+
+   Nada interno precisa acompanhar porque TUDO no componente está em cqw sobre
+   `container-type:inline-size` — alargar o container reescala a cena inteira
+   junto, que é exatamente o que se quer numa cena fotográfica. Os textos têm
+   clamp com teto (o nome trava em 19px), então eles param de crescer sozinhos
+   e não viram cartaz em tela larga.
+   ========================================================================== */
+.vg{
+  width:100%;
+  max-width:none;
+  border-radius:0;
+}
+
+/* ==========================================================================
+   EXTENSÃO — A SEÇÃO TRAVA E REVELA UM EMPREENDIMENTO POR ROLAGEM (23/08/2026)
+
+   Mesmo desenho do portfólio e do mapa: `.vg-pin` (cabeçalho + cena) fica
+   preso por uma tela e cada rolagem acende o próximo ponto. No último, a
+   última fatia do curso mantém a cena inteira à vista antes de a seção sair —
+   sem essa reserva o quarto card acendia e a seção já saía no mesmo gesto.
+
+   O TÍTULO DESCEU e agora encosta na imagem: o `.shead` da casa traz 56px de
+   `margin-bottom` e o grid do pin soma o `gap` por cima. Dentro do pin o
+   margin vai a zero e o gap fica pequeno de propósito — o texto passa a ser a
+   primeira camada da cena, não um bloco separado dela.
+
+   Curso: uma tela para a cena + 56svh por ponto, com `--sp-n` escrito por
+   js/secao-passos.js a partir do array do componente.
+
+   Portões iguais aos do portfólio: ≥1025px e fora do modo apresentação. Lá
+   quem anda é o passo do slide — dois donos da mesma variável dariam o card
+   voltando sozinho.
+   ========================================================================== */
+.vg-pin{ position:relative; }
+
+/* ==========================================================================
+   O VÉU NO TOPO DO FILME — no lugar da placa de papel (25/08/2026)
+
+   O QUE HAVIA. Uma elipse branca a 92% atrás do cabeçalho, e o motivo dela
+   estava medido: com o texto em tinta de papel sobre o vídeo cru, o pior pixel
+   dos 10 quadros amostrados devolvia
+
+     #333333 sobre o vídeo cru ......... 1,00:1
+     #A9590F (o .hl) sobre o vídeo cru . 2,48:1
+
+   ou seja, em boa parte da aproximação o título simplesmente sumia. Das duas
+   saídas medidas na época, clarear ganhou: 90% de véu BRANCO devolvia 10,3:1
+   para o texto. Escurecer pedia 60% de véu preto para o marfim passar.
+
+   POR QUE A OUTRA SAÍDA AGORA. O dono viu na tela e pediu o inverso — "não
+   precisa dessa faixa branca atrás do título, se usar gradiente opacity em
+   cima no vídeo". E a objeção que derrubou o preto na primeira medição ("aí o
+   céu, que é a razão de o filme existir, vira noite") era contra um véu
+   CHAPADO em toda a cena. Este é um GRADIENTE que morre em 52% da altura: o
+   céu escurece no alto, onde o texto está, e volta ao natural na linha do
+   horizonte, que é onde os prédios aparecem.
+
+   O NÚMERO É O DAQUELA MEDIÇÃO. Os 60% de preto que faziam o marfim passar
+   viram .66 na faixa do texto, com folga para o pior quadro. A queda começa
+   depois do lead e chega a zero antes do primeiro card.
+
+   ONDE ELE MORA. Em `.vg::before`, e não no `.wrap`: o cabeçalho é absoluto e
+   posicionado a partir do PIN, então um pseudo dele não sabe onde a cena
+   começa. Na cena, o véu cobre do topo do filme para baixo, sempre.
+
+   z-index 1 o põe acima da foto (0) e abaixo dos fios, bulbos e cards (1, 2 e
+   3) — e entre os dois elementos de z-index 1 o pseudo ganha por vir primeiro
+   na ordem do documento, que é o desempate correto aqui.
+   ========================================================================== */
+/* .70 E UM PLATÔ, e a diferença entre os dois números importa.
+
+   A conta do marfim fecha com folga em qualquer valor daqui para cima: sobre
+   o pixel mais claro que um céu de poente produz (sRGB ~245), um véu de .66 já
+   devolve 6,0:1. Quem decide o número é o LARANJA do `.hl` — `#EF9F54` sobre o
+   mesmo pixel dá 3,10:1 a .66, e a barra de texto grande é 3,0. Passar por
+   dez centésimos não é passar.
+
+   .70 leva o laranja para ~3,4 e o marfim para ~6,7, e o platô é o que faz
+   esse número valer onde o texto está: a primeira versão caía de .66 para .62
+   já aos 18% — exatamente na altura do título. Agora ele só começa a cair
+   depois do lead. */
+.vg{ --vg-veu-topo:.70; }
+
+/* SÓ NO DESKTOP, e o corte é o mesmo em que o cabeçalho vira camada.
+   Abaixo de 1025px o `.wrap` volta ao fluxo, ACIMA da cena — não há texto
+   sobre o filme, então não há o que proteger. E ali a foto entra em fluxo
+   (`.vg__foto{position:relative}` no modo estreito) e a caixa da cena cresce
+   para acomodar os cards embaixo: um véu com `inset:0` passaria a escurecer
+   também essa parte, que é justamente onde ninguém pediu escuro. */
+@media (min-width:1025px){
+  .vg::before{
+    content:''; position:absolute; inset:0; z-index:1;
+    pointer-events:none;
+    background:linear-gradient(180deg,
+      rgba(10,11,15,var(--vg-veu-topo)) 0%,
+      rgba(10,11,15,var(--vg-veu-topo)) 24%,
+      rgba(10,11,15,calc(var(--vg-veu-topo) * .52)) 38%,
+      rgba(10,11,15,0) 54%);
+  }
+}
+
+/* O CABEÇALHO VIRA MARFIM.
+
+   `data-tom="midia"` na seção (ver index.html) já entrega marfim ao resto,
+   mas o `.wrap` do pin precisa da declaração de `color` explícita: redefinir
+   `--ink` num escopo NÃO recolore o que já herdou a cor computada do
+   ancestral. É a mesma armadilha que custou os escopos de tom na virada para
+   o papel — está anotada em DESIGN.md e volta sempre. */
+#villa-gavea .vg-pin > .wrap{ color:var(--ink); }
+
+/* --------------------------------------------------------------------------
+   A BARRA "AVANÇAR" SAI DO DESKTOP — mas só de lá.
+
+   Ela nasceu como o controle da cena: sem ela não havia como revelar o próximo
+   empreendimento. Isso mudou. No desktop quem revela é a ROLAGEM (a seção
+   trava e cada gesto acende um ponto) e, em apresentação, o passador de slide.
+   Um botão que não é mais o caminho vira ruído — e pior, um botão que promete
+   uma ação que já aconteceu sozinha.
+
+   NO CELULAR ELA FICA, e isso não é meia-medida: lá a seção não trava (o pin é
+   ≥1025px), então a barra continua sendo o único controle com afordância. O
+   palco inteiro também avança ao toque, mas "a cena inteira é clicável" não é
+   algo que se descubra sem uma dica na tela.
+
+   `visibility:hidden` e não `display:none`: o `.vg__acao` é lido por
+   js/secao-passos.js ao registrar os gatilhos, e um elemento removido do
+   layout ainda existe no DOM — mas manter a caixa evita que a altura da cena
+   mude entre desktop e celular no meio de um `container query`. O que se quer
+   é sumir da vista, não reflow.
+   -------------------------------------------------------------------------- */
+@media (min-width:1025px){
+  #villa-gavea .vg__barra{ visibility:hidden; pointer-events:none; }
+}
+
+/* A BARRA SAI DO CENTRO (23/08/2026).
+
+   Abaixo de 1025px ela aparece — e com os pontos novos do dono o card
+   "WTC Hotels & Convention Center" passou a ocupar y 442..492 num palco de
+   516,75, exatamente onde ela estava. Num palco de 900px isso é 21px de
+   sobreposição: o texto "Convention Center" sumia atrás do botão.
+
+   Antes eu resolvia subindo o card 42 unidades. Agora não: as posições vieram
+   MEDIDAS na foto pelo dono, e um rótulo que aponta para um prédio não pode
+   ser movido para acomodar um controle. Quem cede é a barra. Encostada à
+   esquerda ela cai sobre o canto vazio da cena em qualquer largura, e o card
+   mais próximo (Corporativa) está lá no topo. */
+@media (max-width:1024px){
+  #villa-gavea .vg__barra{ left:clamp(10px,2cqw,22px); transform:none; }
+
+  /* ── A BARRA SAI DO CELULAR  (25/08/2026, pedido do dono) ──────────────
+
+     "não precisa desse botão." E não precisa mesmo — medido em 1024, 900, 768,
+     720, 560 e 390: `--vg-passo` já chega em 3 de 3 em TODAS. Abaixo de 1025
+     não há pin, então não há rolagem para percorrer os passos: a cena nasce
+     inteira. O que sobrava era um botão escrito "Recomeçar", que só rebobina o
+     que já está pronto, e três tracinhos de progresso todos cheios.
+
+     Os dois juntos ocupavam 66px de altura no meio de uma emenda que já é
+     longa — esta lâmina e a seguinte são as duas escuras, então o respiro das
+     duas se soma numa faixa preta só.
+
+     `display:none` e não `visibility:hidden`: aqui a intenção é devolver a
+     altura, que é metade do pedido. O botão continua existindo acima de 1024,
+     onde ele tem o que fazer. */
+  #villa-gavea .vg__barra{ display:none; }
+
+  /* E A PINÇA PERDE O CLIQUE NA MESMA FAIXA. Ver a nota longa em
+     js/villa-gavea.js: sem barra não há como avançar, e um toque que rebobina
+     sem ter como refazer é pior que um toque que não faz nada. Aqui ela é
+     placa — no estreito, a pastilha numerada; entre 721 e 1024, o ponto na
+     ponta do fio. O `aria-hidden` e o `tabindex` que acompanham não cabem em
+     folha de estilo e saem de lá. */
+  #villa-gavea .vg__bulbo{ pointer-events:none; cursor:default; }
+
+  /* O RESPIRO DE BAIXO SAIU DAQUI e passou a ser da EMENDA, em css/site.css
+     (25/08/2026). Ele era `clamp(24px,3.4vh,40px)` e, tendo peso de ID numa
+     folha que carrega DEPOIS da do site, ganhava da regra que governa a emenda
+     — as duas somavam e a faixa escura entre o último card e o título do
+     ecossistema chegava a 280px, medida por pixel.
+
+     Regra desta casa daqui em diante: quem decide o vão entre duas lâminas é o
+     bloco de emendas do site.css. Componente cuida do que é dele para dentro. */
+}
+
+/* ==========================================================================
+   A CENA OCUPA A TELA INTEIRA E O TEXTO SOBE PARA CIMA DELA (23/08/2026)
+
+   O pedido: "o texto pode ficar por cima da imagem, fazendo o componente
+   preencher toda a seção do slide, pegando toda a tela".
+
+   O QUE ISSO DESTRAVA. Antes o cabeçalho era uma FAIXA no fluxo, e a cena só
+   podia usar o que sobrava: em 1920×1080 eram 88 de navbar + 123 de cabeçalho
+   + 14 de gap = 225px comidos antes de a foto começar. A cena ficava com 855
+   de altura e 1654 de largura numa janela de 1920 — sempre com duas tiras de
+   página de cada lado. Tirando o cabeçalho do fluxo, a altura disponível vai a
+   1080, a conta `altura × 1672/864` estoura a largura da janela e o `min()`
+   devolve o borda-a-borda: 1920 × 992.
+
+   POR QUE A FOTO PODE PASSAR POR BAIXO DA NAVBAR — e por isso o `padding-top`
+   de 88px saiu. O .png tem DISSOLUÇÃO EM ALFA embutida: transparente em y=0,
+   opaca só por volta de y=270 de 864. O terço de cima da imagem já é um
+   degradê para a cor da página, então não existe aresta para a navbar cortar.
+   Era exatamente o inverso do bloco antigo, que reservava espaço para não
+   cortar uma borda que a imagem não tem.
+
+   E POR QUE O TEXTO NÃO PRECISA DE VÉU: ele cai justamente nesse terço
+   dissolvido. Medido pixel a pixel — alfa do .png × a máscara `--vgi-topo-*`,
+   composto sobre a cor da página, no percentil 99 do trecho que cada linha
+   cobre:
+
+       kicker  fundo 0,006   contraste  8,8
+       título  fundo 0,021   contraste 13,2
+       lead    fundo 0,051   contraste  4,8   (o mais apertado, e passa)
+
+   Mínimo AA é 4,5. Um scrim aqui escureceria o que já é quase preto — e o lead,
+   que é o único perto do limite, está no pé do bloco justamente onde a foto
+   começa a aparecer. Se o cabeçalho descer, essa é a linha que reprova primeiro.
+
+   A CENA CENTRALIZADA deixa ~44px de página em cima e embaixo em 1080. Não é
+   sobra: é a dissolução do .png caindo na cor da página, que é o que o arquivo
+   foi preparado para fazer. Encher esses 44px cortando a imagem devolveria a
+   borda dura.
+
+   SEM `html:not(.pmode-active)`, ao contrário do bloco anterior: o pedido fala
+   em "seção do slide", e o enquadramento tem de ser o mesmo nos dois modos. O
+   que continua sendo só do modo site é o CURSO da rolagem (o `min-height`
+   somado e o `position:sticky`), porque em apresentação quem anda é o passo.
+   ========================================================================== */
+@media (min-width:1025px){
+  #villa-gavea{ padding-block:0; }
+
+  #villa-gavea .vg-pin{
+    position:relative;
+    min-height:100svh;
+    display:grid; align-content:center;
+    overflow:clip;
+  }
+
+  /* O CABEÇALHO VIRA CAMADA. `position:absolute` e não um grid-area sobreposto
+     porque ele precisa sair do FLUXO — é a saída do fluxo que devolve a altura
+     inteira para a cena. js/secao-passos.js foi ensinado a não descontar a
+     altura de um cabeçalho fora do fluxo ao medir `--sp-livre`; sem isso ele
+     continuaria reservando 123px que já não existem.
+
+     `pointer-events:none` porque a cena inteira avança ao clique e o texto não
+     tem ação própria: deixá-lo capturar o clique criaria uma zona morta bem no
+     meio de onde a pessoa olha. */
+  #villa-gavea .vg-pin > .wrap{
+    position:absolute; z-index:5; left:0; right:0;
+    top:calc(88px + clamp(6px,1.8vh,26px));   /* logo abaixo da navbar fixa */
+    pointer-events:none;
+  }
+  #villa-gavea .vg-pin .shead{ margin-bottom:0; }
+
+  #villa-gavea .vg-pin{ justify-items:center; }
+
+  /* `max()` E NÃO `min()` — A CENA COBRE, NÃO CABE  (25/08/2026)
+
+     O `min()` fazia a cena CABER: largura derivada da altura livre, e o que
+     sobrasse virava faixa da página nas laterais. Numa janela de 1920×950 a
+     conta dava 1.838px de largura — 41px de papel de cada lado. O dono viu e
+     foi direto: "o vídeo deve pegar toda a borda, não devem ficar essas faixas
+     brancas cortando".
+
+     Com `max()` a cena é o MAIOR entre a largura da caixa e a largura que a
+     altura pede: ela nunca fica menor que a tela, e o excedente é cortado pelo
+     `overflow:clip` do pin. É a mesma lógica de `object-fit:cover`, só que
+     aplicada ao palco inteiro em vez de a uma imagem.
+
+     A PROPORÇÃO CONTINUA FIXA, e isso não é detalhe: os pontos da cena são
+     posicionados em % do palco. Esticar o palco para preencher os dois eixos
+     descalibraria todos eles — o que se faz é ampliar mantendo a razão e
+     deixar sobrar.
+
+     `justify-items:center` no pin é o que centra a sobra. `margin-inline:auto`
+     NÃO serve aqui: quando o item é mais largo que o contêiner, a
+     especificação resolve o caso super-restrito zerando as margens automáticas
+     e jogando todo o excedente para um lado só. O alinhamento de grid
+     distribui para os dois. */
+  #villa-gavea .vg-pin #vg{
+    width:max(100%, calc(var(--sp-livre, 100svh) * 1672 / 864));
+    /* borda a borda não tem canto: o raio viraria um recorte flutuando no meio
+       da tela, e a dissolução do .png já resolve as quatro bordas */
+    border-radius:0;
+  }
+
+  /* --- só o modo site: o curso da rolagem --- */
+  html:not(.pmode-active) #villa-gavea{
+    min-height:calc(100svh + var(--sp-n,4) * 56svh);
+  }
+  html:not(.pmode-active) #villa-gavea .vg-pin{
+    position:sticky; top:0;
+  }
+}
+
+/* ==========================================================================
+   O FILME PRIMEIRO, AS LINHAS DEPOIS (23/08/2026)
+
+   A mídia desta cena virou vídeo, e ele TERMINA no enquadramento em que os
+   quatro bulbos foram calibrados. Durante os 5 segundos de aproximação a
+   câmera ainda está a caminho: uma linha saindo de um card apontaria para o
+   lugar onde o edifício VAI estar, não onde ele está. Por isso os fios, os
+   bulbos e os cards ficam retidos enquanto o filme roda.
+
+   `js/villa-gavea.js` põe `vg--filme` no palco assim que o vídeo começa e a
+   tira no `ended`. A retenção é por opacidade e não por `display`, para que a
+   liberação seja uma ENTRADA — os cards já têm transição própria, e ao soltar
+   eles animam em vez de aparecer de um quadro para o outro.
+
+   Sem vídeo (falha de rede, autoplay barrado, reduced-motion) a classe nunca
+   entra e a cena se comporta como sempre se comportou. O lado seguro é o de
+   mostrar. */
+/* `.vg__pinos` ENTROU NESTA LISTA EM 25/08/2026, e a falta dele foi um
+   vazamento que eu mesmo abri.
+
+   As pinças moravam dentro de `.vg__cards` e por isso já eram retidas de
+   graça. Ao ganharem camada própria — para o `top` em porcentagem voltar a se
+   referir à foto no estreito — elas saíram de baixo desta regra sem que nada
+   acusasse: nenhum erro, nenhum seletor quebrado, só um elemento a menos numa
+   lista de três.
+
+   O SINTOMA foi o relato do dono: "os pontos aparecem [antes de] o vídeo
+   parar". As quatro pastilhas nasciam já no primeiro quadro, em cima de uma
+   imagem que ainda está se aproximando — e as coordenadas delas foram
+   calibradas no enquadramento FINAL. Durante a aproximação a torre ainda não
+   chegou onde a pinça a espera, então cada número apontava para um pedaço de
+   céu ou para o vizinho errado.
+
+   É exatamente o motivo pelo qual esta regra existe, escrito no bloco acima
+   para os fios. Vale para as pinças pela mesma razão, e agora está escrito
+   para as três. */
+.vg.vg--filme .vg__cards,
+.vg.vg--filme .vg__pinos,
+.vg.vg--filme .vg__svg{
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .45s ease;
+}

@@ -1,0 +1,254 @@
+/* ==========================================================================
+   Cenas com passos (#heliponto e #rooftop) — 23/08/2026
+
+   As duas seções passaram a ser o que #assinaturas já era: vídeo de borda a
+   borda, texto por cima, seção travada, e cada gesto de rolagem revelando um
+   item. O que muda entre elas é só o vídeo e o conteúdo — a mecânica é a
+   mesma, então mora aqui uma vez só.
+
+   O #heliponto era uma foto num `split`; o vídeo `secao-mobilidade.mp4` é a
+   mesma cena animada e SEM o bloco de texto que a lâmina tinha queimado
+   dentro da imagem — o texto agora é HTML, selecionável e legível por leitor
+   de tela.
+
+   O #rooftop já tinha vídeo de fundo, mas em seção de altura normal e com
+   tudo aparecendo de uma vez.
+
+   A REVELAÇÃO É DERIVADA, não escrita item a item: o JS escreve `--cn-passo`
+   na seção e cada item resolve sozinho a partir do próprio `--i`. É o mesmo
+   idioma do epicentro, do Triple A e do bento — e o motivo é o mesmo: uma
+   escrita por gesto, e o CSS deriva o resto.
+   ========================================================================== */
+
+.cn-pin{
+  position:relative;
+  min-height:100svh;
+  display:grid; align-content:center;
+  overflow:clip;
+}
+
+/* o vídeo cobre o pin inteiro; `.slide-media` da casa já faz o object-fit */
+.cn__fundo{ position:absolute; inset:0; z-index:0; }
+
+/* A CORTINA. Own values, e não `.scrim-heavy`: aquela é compartilhada com
+   #assinaturas e está em revisão. Aqui os números são medidos contra estes
+   dois vídeos — ver a nota de contraste no DESIGN.md. */
+.cn__veu{
+  position:absolute; inset:0; z-index:1; pointer-events:none;
+}
+/* O TEXTO DESCEU PARA A BASE, e a cortina com ele.
+
+   A primeira tentativa foi a diagonal do #assinaturas — escura à esquerda,
+   texto na coluna da esquerda. Ficou errada por causa do enquadramento desta
+   cena: o heliponto, que é o ASSUNTO da lâmina ("o topo do mundo aterrissa
+   aqui"), fica no alto à esquerda — exatamente onde a cortina era mais densa.
+   O resultado era um texto sobre um borrão escuro, com as duas salas VIP da
+   direita brilhando sozinhas do outro lado.
+
+   Subindo da base, a cortina cobre a rua e o pé da torre — que não são o
+   assunto — e deixa o heliponto à vista no terço de cima. */
+#heliponto .cn__veu{
+  background:
+    linear-gradient(0deg,
+      rgba(8,9,12,.97) 0%, rgba(8,9,12,.93) 26%,
+      rgba(8,9,12,.66) 48%, rgba(8,9,12,.22) 72%, transparent 92%),
+    /* um reforço lateral, para a coluna de texto não depender só da altura */
+    linear-gradient(100deg, rgba(8,9,12,.52) 0%, rgba(8,9,12,.18) 46%, transparent 68%);
+}
+/* o conteúdo assenta na base, e não no meio */
+#heliponto .cn-pin{ align-content:end; }
+#heliponto .cn__copy{ padding-bottom:clamp(38px,7vh,86px); }
+#heliponto .cn__lista{ max-width:52ch; }
+/* O CÉU DESTA CENA É O MAIS CLARO DAS DUAS, e a primeira rampa não fechou.
+   Medindo os 25 quadros sob a faixa do texto (45% a 85% da altura, pior pixel
+   em P99), a rampa .96/.88@34/.58@62/.16 dava kicker 4,33 e item 4,48 —
+   os dois logo abaixo do mínimo AA de 4,5, com o pior fundo em rgb(79,70,61).
+   Com .97/.92@34/.72@62/.24 sobem para 5,95 e 5,66, e o céu do topo continua
+   à vista. É o mesmo tipo de correção que `.scrim-bottom` levou quando o
+   rooftop virou vídeo pela primeira vez. */
+/* ── E ELA VIROU O PRIMITIVO DA CASA (23/08/2026) ─────────────────────────
+   Os números acima são exatamente quatro paradas mais um ângulo, que é o
+   formato de `--sc-*` do hero, das assinaturas e das plantas. Reescrita nesse
+   vocabulário, a cortina passa a ser ajustável pela ferramenta: abra a página
+   com `?ajuste` e escolha "Rooftop — cortina" para mexer com sliders, ver o
+   contraste do pior pixel medido ao vivo e copiar o bloco pronto.
+
+   Os valores são os MESMOS de antes, transcritos — .97 na base, .92 aos 34%,
+   .72 aos 62% e .24 no topo. A conta que os produziu está logo acima e
+   continua valendo: kicker 5,95 e item 5,66 sobre os 25 quadros.
+
+   O gradiente vai para o `::after`, e não para o elemento, porque é onde a
+   ferramenta procura — e o `#heliponto` continua pintando no próprio elemento,
+   de propósito: a cortina dele tem CINCO paradas mais um reforço lateral, que
+   não cabem no primitivo de quatro. Por isso ele não entra na ferramenta; um
+   controle que não move nada é pior que controle nenhum. */
+/* ── OS VALORES DO DONO, E O QUE ELES CUSTAM (23/08/2026) ─────────────────
+   Vieram da ferramenta (`?ajuste` → "Rooftop — cortina"). O desenho é uma
+   diagonal a 58° que fecha no canto inferior esquerdo — onde mora a copy — e
+   ABRE no meio, deixando o poente e o mezanino à vista, com um retorno leve
+   (.26) no topo. É um enquadramento melhor que a rampa vertical anterior: ela
+   escurecia a lâmina inteira de baixo para cima, inclusive o céu, que é o
+   assunto.
+
+   MEDIDO pixel a pixel sobre 20 quadros do clipe, no retângulo real de cada
+   linha de texto (pior 1%), com a cor efetiva de cada uma — e compondo o VIDRO
+   dos cards antes, porque o texto deles nunca encosta no vídeo cru:
+
+                         rampa anterior   estes valores   pede
+     kicker  14px gold        8,27            3,37 X       4,5
+     h2      48px ink        15,89            5,66         3,0
+     card b  16px ink        16,94           11,68         4,5
+     card p  15px 64%         7,31            5,67         4,5
+
+   Três das quatro linhas passam. O KICKER dourado não: 3,37 contra 4,5. Ele é
+   pequeno, é cor de marca (dourado sobre céu de poente quase não tem diferença
+   de luminância) e cai justamente na faixa que a rampa abriu.
+
+   O CONSERTO É UM NÚMERO SÓ: `--sc-p0` de 19% para 30% leva o kicker a 6,14 e
+   não toca em mais nada — a abertura do meio (0 aos 55%) e o retorno do topo
+   (.26) ficam como estão. Fica aqui registrado; a decisão é do dono. */
+#rooftop .cn__veu{
+  --sc-ang:  58;  /* ° */
+  --sc-a0:   0.90;
+  --sc-p0:   19;  /* % */
+  --sc-a1:   0.36;
+  --sc-p1:   42;  /* % */
+  --sc-a2:   0.00;
+  --sc-p2:   55;  /* % */
+  --sc-a3:   0.26;
+  --sc-p3:   100;  /* % */
+}
+#rooftop .cn__veu::after{
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(calc(var(--sc-ang) * 1deg),
+    rgba(8,9,12,var(--sc-a0)) calc(var(--sc-p0) * 1%),
+    rgba(8,9,12,var(--sc-a1)) calc(var(--sc-p1) * 1%),
+    rgba(8,9,12,var(--sc-a2)) calc(var(--sc-p2) * 1%),
+    rgba(8,9,12,var(--sc-a3)) calc(var(--sc-p3) * 1%));
+}
+/* o conteúdo assenta na metade de baixo, como já assentava */
+#rooftop .cn-pin{ align-content:end; }
+#rooftop .cn__copy{ padding-bottom:clamp(38px,7vh,86px); }
+
+.cn__copy{ position:relative; z-index:2; width:100%; }
+
+/* ---------- os itens que se revelam ----------
+   `--acesa` é 0 ou 1 porque passo e --i são inteiros: o clamp devolve
+   exatamente um dos dois, sem meio-termo. */
+.cn__item{
+  --acesa: clamp(0, calc(var(--cn-passo, 0) - var(--i)), 1);
+  opacity:var(--acesa);
+  transform:translateY(calc((1 - var(--acesa)) * 16px));
+  transition:opacity .55s var(--ease-standard), transform .55s var(--ease-standard);
+  transition-delay:calc(var(--acesa) * .06s);
+}
+
+.cn__lista{
+  display:flex; flex-direction:column;
+  gap:clamp(14px,2vh,22px);
+  margin:clamp(20px,3.4vh,38px) 0 0;
+  max-width:58ch;
+}
+.cn__lista .cn__item{
+  display:flex; gap:14px; align-items:flex-start;
+  font-size:clamp(15px,1.15vw,21px); line-height:1.55;
+  color:var(--ink-dim);
+}
+.cn__lista .cn__item b{ color:var(--ink); font-weight:500; }
+/* o ✓ era caractere no meio do texto — leitor de tela lia "marca de
+   verificação" antes de cada frase. Agora é desenho, e o texto começa no
+   texto. */
+.cn__marca{
+  flex:none; width:1.35em; height:1.35em; margin-top:.1em;
+  border-radius:50%;
+  border:1px solid rgba(240,159,84,.42);
+  background:rgba(240,159,84,.10);
+  display:grid; place-items:center;
+}
+.cn__marca svg{ width:.72em; height:.72em; fill:none; stroke:var(--gold); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+
+/* a grade de cards do rooftop mantém o desenho que já tinha */
+.cn__cards{
+  display:grid; grid-template-columns:repeat(3,1fr);
+  gap:clamp(12px,1.4vw,22px);
+  margin-top:clamp(20px,3.4vh,38px);
+  max-width:var(--container-wide);
+}
+
+@media (min-width:1025px){
+  #heliponto, #rooftop{ padding-block:0; --sp-folga:0; }
+
+  #heliponto .cn-pin, #rooftop .cn-pin{ padding-inline:var(--pad-conteudo); }
+  #heliponto .cn__copy, #rooftop .cn__copy{ padding-inline:0; max-width:none; }
+
+  /* --- só o modo site: o curso da rolagem ---
+     três itens = três passos, 46svh cada. O passo aqui só ACENDE um item, e
+     o mesmo raciocínio do bento vale: curso longo para um acendimento faz a
+     rolagem parecer emperrada.
+
+     E SÓ ENQUANTO HOUVER PASSOS A PERCORRER. Com `cn--tudo` os três itens
+     nascem acesos e não há o que revelar; o curso viraria 138svh de cena
+     parada, que é exatamente o vazio cinza que estas duas seções acabaram de
+     deixar de ter. O `:has()` daqui e o campo `estatico` em
+     js/secao-passos.js fazem a mesma pergunta no mesmo elemento. */
+  html:not(.pmode-active) #heliponto:not(:has(.cn--tudo)),
+  html:not(.pmode-active) #rooftop:not(:has(.cn--tudo)){
+    min-height:calc(100svh + var(--sp-n,3) * 46svh);
+  }
+  html:not(.pmode-active) #heliponto:not(:has(.cn--tudo)) .cn-pin,
+  html:not(.pmode-active) #rooftop:not(:has(.cn--tudo)) .cn-pin{ position:sticky; top:0; }
+}
+
+@media (max-width:1024px){
+  .cn-pin{ padding:clamp(64px,12vh,110px) clamp(20px,5vw,40px); }
+  .cn__cards{ grid-template-columns:1fr; }
+  /* sem pin não há quem escreva `--cn-passo`: os itens nascem acesos */
+  .cn__item{ opacity:1; transform:none; }
+
+  /* ── A COLUNA NÃO PODE SER MEDIDA PELO CONTEÚDO  (25/08/2026) ──────────
+
+     Medido em 390px: o texto do heliponto saía 13px para fora da tela (42px em
+     360). A causa são duas coisas somadas, e nenhuma delas é óbvia sozinha.
+
+     PRIMEIRA: a trilha do `.cn-pin` é implícita, ou seja, `auto` — e trilha
+     `auto` é dimensionada pelo CONTEÚDO. Com o mínimo de conteúdo maior que a
+     caixa, a trilha cresceu para 382,97px dentro de uma caixa de conteúdo de
+     350. `minmax(0,1fr)` tira o piso de conteúdo e prende a trilha à caixa; é
+     a mesma correção, pelo mesmo motivo, que as plantas acabaram de receber.
+
+     SEGUNDA: a goteira estava contada duas vezes. O `.cn-pin` já dá 20px de
+     cada lado nesta faixa (regra logo acima), e o `.cn__copy` também é `.wrap`,
+     que traz os seus 20. O texto ficava a 40px da borda de um lado e, por
+     causa da trilha estourada, a 13 para fora do outro. Quem manda na goteira
+     desta cena é o pin — é ele que existe nas duas seções e é ele que a regra
+     de ≥1025px também usa (`padding-inline:var(--pad-conteudo)`). */
+  #heliponto .cn-pin,
+  #rooftop  .cn-pin{ grid-template-columns:minmax(0,1fr); }
+  #heliponto .cn__copy,
+  #rooftop  .cn__copy{ padding-inline:0; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .cn__item{ transition:none; }
+}
+
+/* ==========================================================================
+   TUDO DE UMA VEZ, E TRAVADO  (25/08/2026, pedido do dono)
+
+   "Esses efeitos aí que vão passando — ele deve ficar travado e não deve ter
+   esse efeito, esse corte, nas lâminas que estavam de cinza. No modo
+   apresentação ele aparece direto, sem cada clique exibir um."
+
+   `--cn-passo` cravado acima do total faz `--acesa` de todos os itens ir a 1
+   pela derivada que já existia. O motor continua escrevendo a variável e esta
+   regra a sobrepõe — tirar a classe devolve o percurso inteiro, sem tocar em
+   mais nada.
+
+   É a quinta seção do deck a receber este tratamento: portfólio, anatomia,
+   Triple A e epicentro vieram antes. O padrão já tem nome no DESIGN.md, e as
+   três pontas andam juntas: a classe crava o CSS, `estatico` tira o curso de
+   rolagem, e `umQuadroCena` reduz o passador a uma parada. Deixar qualquer uma
+   das três para trás é o defeito que este projeto já corrigiu quatro vezes —
+   cliques mudos de um lado, telas paradas do outro.
+   ========================================================================== */
+.cn--tudo{ --cn-passo: 9 !important; }

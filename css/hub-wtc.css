@@ -1,0 +1,967 @@
+/* ==========================================================================
+   Hub WTC Tower (#ecossistema) — CSS do componente.
+
+   Extraído de components/hub-wtc. Só o bloco AS CORES foi traduzido para a
+   paleta do site (css/tokens.css) e as declarações de fonte foram trocadas
+   pela Urbane. O resto está como o autor entregou — as medições dele estão
+   nos comentários e não devem ser "corrigidas" sem medir de novo.
+
+   A FONTE: o componente vinha com @font-face de Inter Display apontando para
+   arquivos que este site não serve. Os dois blocos saíram e o font-family
+   virou var(--font-d). Junto foi uma armadilha conhecida daqui: a Urbane NÃO
+   TEM peso 400 — um `font-weight:400` órfão cai silenciosamente no 500
+   (Medium) e o texto engorda sem ninguém ver o erro. Os 400 viraram 300.
+   ========================================================================== */
+/* ============================================================
+   AS CORES — troque só isto.
+
+   Os tokens vivem em .hub, NÃO em :root: num site já implementado
+   :root é território do site, e declarar --acc ali sequestra a
+   página ou é sequestrado por ela.
+
+   Medidos na referência (2070×1030):
+     card ......... rgb(24,27,30)     interior quase preto
+     borda ........ rgb(196,176,129)  dourado fosco
+     aro claro .... rgb(244,232,168)
+     aro escuro ... rgb(174,140,82)
+     raio ......... rgb(242,232,199)  e são só 1,44% dos pixels —
+                    é por isso que o feixe lê como energia e não
+                    como moldura.
+   ============================================================ */
+.hub{
+  --hub-bg:       var(--bg);                  /* fundo atrás da foto */
+  /* O DOURADO EM DOIS FORMATOS, e isso não é redundância.
+     --hub-acc é o hex para preencher; --hub-acc-rgb são os canais
+     soltos, porque cada glow do sistema usa o MESMO dourado com um
+     alfa diferente (.03 a .40). Sem os canais soltos, cada sombra
+     carregaria o rgb literal — e eu tinha feito exatamente isso:
+     onze rgba(232,204,133,...) espalhados pelo CSS, com quatro
+     tokens de sombra declarados que nenhuma regra chegava a usar.
+     Token morto é pior que token nenhum: quem traduzir as cores
+     troca o token, nada muda na tela, e a busca começa.
+     Ao traduzir, os dois têm de mudar juntos. */
+  --hub-acc:      var(--gold);                  /* o dourado. Único. */
+  --hub-acc-rgb:  240,159,84;              /* os mesmos canais, para os alfas */
+  --hub-acc-alto: var(--gold-light);                  /* núcleo do feixe, quase branco */
+  --hub-acc-baixo:var(--gold-deep);                  /* o dourado em repouso */
+  --hub-tint:     rgba(240,159,84,.06);   /* luz radial do palco */
+  --hub-ink:      var(--ink);
+  --hub-ink-dim:  var(--ink-dim);
+  --hub-disco:    var(--ink);                  /* o disco branco do logo */
+  --hub-sobre-disco:var(--bg);                /* texto sobre o disco */
+
+  /* VIDRO — nos valores canônicos do sistema, não nos meus.
+     Superfície de vidro é .50–.55 de alfa, borda branca .12–.14, e
+     blur de 9px. Eu tinha escrito .82 e 16px "porque a foto atrás é
+     agitada" — mas 16 nem existe na escala de blur do sistema
+     (6·8·9·10·12·14·20·24) e .82 já não é vidro, é painel opaco.
+     A resposta certa não era engrossar o card: era escurecer a foto.
+     Ela desceu de .42 para .34 e a vinheta subiu de .78 para .82. */
+  --hub-card-bg:  rgba(10,11,15,.54);
+  --hub-vidro:    9px;                      /* o padrão do sistema. 0 desliga */
+  --hub-vidro-luz:rgba(255,255,255,.13);
+  --hub-vinheta:  rgba(6,7,10,.82);
+
+  /* ESCALA DE PROFUNDIDADE — extraída do DESIGN.md, não inventada.
+     A regra que governa: SOMBRA PRETA É DISTÂNCIA FÍSICA, GLOW É
+     ESTADO. Nunca uma no lugar da outra.
+     Card que só existe numa lista não leva sombra: a borda basta.
+     Card que flutua sobre uma foto leva sombra grande e difusa —
+     raio >= 46px, alfa >= .35. Sombra curta de material (0 2px 8px)
+     não existe neste sistema, e era exatamente o que eu tinha
+     escrito aqui antes de ler o arquivo.
+
+     ATENÇÃO AO FECHA-COMENTÁRIO QUE HAVIA AQUI (achado em 25/08/2026), e
+     que não pode ser reescrito nesta nota pelo motivo que ela mesma
+     descreve: a sequência de fechamento, digitada dentro de um comentário,
+     fecha o comentário. Ele estava logo depois de "ler o arquivo." e
+     encerrava este bloco no meio; as seis linhas abaixo caíam DENTRO do
+     bloco de
+     declarações como texto solto. O analisador de CSS, ao encontrar lixo onde
+     espera uma declaração, descarta tudo até o PRÓXIMO `;` — e o próximo `;`
+     era o do `--hub-sombra`.
+
+     Ou seja: o token da sombra nunca era definido, `var(--hub-sombra)` ficava
+     inválido no cálculo do valor, e o `box-shadow` inteiro do `.hub__card`
+     (linha ~453) virava `none`. Os cards flutuavam sobre a foto SEM SOMBRA
+     NENHUMA — exatamente o que o parágrafo acima diz que não se pode fazer.
+
+     Um comentário sobre a regra derrubou a regra, e sem erro nenhum: CSS
+     inválido é descartado em silêncio. A varredura de abre-comentário contra
+     fecha-comentário entrou na rotina de conferência, ao lado da de chaves.
+
+     A escala, para consulta — os valores estão aplicados nas regras
+     em cqw, então não cabem num token de shorthand:
+       nível 3 flutuante .. 0 24px 64px rgba(0,0,0,.55)
+       nível 4 em foco .... 0 0 48px  rgba(acc,.18)
+       nível 4 painel ..... 0 0 60px  rgba(acc,.08)
+       nível 5 objeto ..... 0 14px 40px rgba(acc,.28) */
+  --hub-sombra:   rgba(0,0,0,.55);          /* a preta: distância física */
+
+  --hub-curva:    cubic-bezier(.16,1.1,.3,1);
+}
+
+/* ============================================================
+   PALCO — 1000×498, a proporção medida (2070/1030 = 2,01).
+   container-type:inline-size e tudo em cqw: zero media query.
+   ============================================================ */
+.hub{
+  position:relative;
+  container-type:inline-size;
+  width:min(1440px,100%);
+  margin-inline:auto;
+  aspect-ratio:1000/498;
+  overflow:clip;              /* clip e não hidden: hidden cria contexto de scroll */
+  isolation:isolate;
+  border-radius:clamp(10px,1.2cqw,20px);
+  /* FUNDO PRÓPRIO REMOVIDO (23/08/2026): a página já é este preto. Ver a
+     nota "UM PRETO SÓ" em css/site.css. */
+  color:var(--hub-ink);
+  font-family:var(--font-d);
+  -webkit-font-smoothing:antialiased;
+}
+.hub *{box-sizing:border-box}
+
+/* ---------- fundo ---------- */
+/* O PALCO DO HUB É UMA FAIXA GRAFITE, E ISSO NÃO É PREGUIÇA (24/08/2026).
+
+   Medi o vídeo antes de decidir: `fundo-localizacao.mp4` é 99,8% preto puro,
+   com uns poucos traços quentes (#B9784F) por quadro. Ele foi feito para
+   `mix-blend-mode:screen` sobre preto — é assim que os feixes viram luz.
+
+   Sobre papel isso quebra de duas maneiras. `screen` sobre branco não produz
+   nada (branco é o elemento neutro de screen); e como o `.hub__fundo` isola o
+   grupo de blend, o que sobrou na tela foi o vídeo cru, um retângulo preto no
+   meio da página. Inverter o vídeo resolveria a luminância mas jogaria o
+   laranja dos traços para #4687B0, um azul.
+
+   Então o palco recebe o próprio chão escuro de volta, e quem faz a costura
+   com o papel é a máscara de --emenda que este elemento já carrega (ver
+   "OS TRÊS TONS" e a máscara em site.css): a faixa dissolve no branco em cima
+   e embaixo em vez de encostar num corte. A seção inteira declara
+   `data-tom="grafite"` no index.html — é uma das duas páginas escuras do
+   deck, junto com o Triple A. */
+.hub__fundo{position:absolute; inset:0; z-index:0; background:var(--grafite)}
+.hub__fundo img,.hub__fundo svg{
+  position:absolute; inset:0;
+  width:100%; height:100%; object-fit:cover; display:block; max-width:none;
+}
+/* a foto não é o conteúdo: é o lugar. Ela desce para 0,42 e ganha
+   uma vinheta forte, senão as janelas acesas dos prédios competem
+   com o feixe — que é o que a peça tem para dizer. */
+.hub__fundo img{opacity:.34}
+
+/* ---------- o anel de luz (23/08/2026) ----------
+
+   O fundo deixou de ser foto e virou vídeo: um anel que cresce e gira, em
+   quadro PRETO CHAPADO. Três decisões, e nenhuma é intercambiável:
+
+   1. `mix-blend-mode:screen` RESOLVE A BORDA, a máscara só a garante. Em
+      screen o preto é neutro (a + 0 = a): o retângulo do vídeo desaparece da
+      composição e sobra a luz. Fosse só máscara, a borda estaria escondida —
+      assim ela não existe. A máscara fica como segunda linha, para o dia em
+      que entrar um vídeo cujo fundo não seja preto puro.
+
+   2. CENTRADO NO NÚCLEO, não no palco: as duas primeiras linhas são as MESMAS
+      do `.hub__nucleo`, e é isso que garante que o anel gire em volta do disco
+      branco em qualquer largura. Se um dia o núcleo mudar de lugar, os dois
+      andam juntos porque leem a mesma variável.
+
+   3. A LARGURA VEM DO RAIO PEDIDO. `--hub-video-w` é escrito por
+      js/hub-wtc.js a partir de `ANEL_R / ANEL_NO_QUADRO` — o número que se
+      ajusta é o raio do anel na cena, não a largura de um arquivo. Ver o
+      bloco OS DADOS lá.
+
+   `pointer-events:none` porque o vídeo cobre o núcleo: sem isso ele engoliria
+   o clique que revela o próximo ponto. */
+.hub__video{
+  position:absolute; z-index:0;
+  left:calc(var(--cx) / 10 * 1%);
+  top:calc(var(--cy) / 4.98 * 1%);
+  width:calc(var(--hub-video-w, 1031) / 10 * 1%);
+  height:auto; aspect-ratio:1280/720;
+  transform:translate(-50%,-50%);
+  display:block; max-width:none;
+  mix-blend-mode:screen;
+  /* closest-side: o raio da máscara acompanha o lado MENOR da caixa (a altura),
+     que é onde o anel encosta primeiro. Com farthest-side a queda começaria
+     depois do fim do vídeo na vertical e não protegeria nada. */
+  -webkit-mask-image:radial-gradient(closest-side, #000 62%, rgba(0,0,0,.5) 82%, transparent 96%);
+          mask-image:radial-gradient(closest-side, #000 62%, rgba(0,0,0,.5) 82%, transparent 96%);
+  pointer-events:none;
+}
+@media (prefers-reduced-motion: reduce){
+  /* o vídeo fica, congelado num quadro de anel cheio pelo JS: o repouso desta
+     peça é o anel aceso, não a tela preta */
+  .hub__video{ opacity:.9; }
+}
+.hub__veu{
+  position:absolute; inset:0; z-index:1; pointer-events:none;
+  /* O WASH DOURADO SAIU (23/08/2026); fica a vinheta. O halo do disco
+     (.hub__halo) continua: aquele é a luz DO OBJETO, não do palco. */
+  background:
+    radial-gradient(126% 96% at 47% 40%, transparent 26%, var(--hub-vinheta) 100%);
+}
+
+/* ============================================================
+   A VARIÁVEL ÚNICA
+   O JS escreve UMA custom property: --hub-passo (0..N, inteiro,
+   quantos pontos já foram revelados). Card, feixe e marcador
+   derivam sozinhos:
+
+     --hub-acesa: clamp(0, calc(passo - i), 1)
+
+   O giro do núcleo NÃO passa por aqui de propósito: ele é tempo,
+   não estado, e tempo o CSS resolve sozinho com @keyframes. Passar
+   o giro pelo JS obrigaria um rAF eterno para animar uma coisa que
+   a GPU já sabe animar.
+   ============================================================ */
+.hub__ponto,.hub__fio{
+  --hub-acesa: clamp(0, calc(var(--hub-passo,0) - var(--i)), 1);
+  /* --hub-foco: quem acabou de abrir. O card i está em foco quando
+     passo = i+1. max(x,-x) faz o abs — abs() só existe no Chrome 133+
+     e some em silêncio em navegador atrasado. */
+  --d:  calc(var(--hub-passo,0) - var(--i) - 1);
+  --hub-foco: max(0, calc(1 - max(var(--d), calc(var(--d) * -1))));
+}
+
+/* ---------- feixes ---------- */
+.hub__svg{
+  position:absolute; inset:0; width:100%; height:100%;
+  z-index:2; pointer-events:none; display:block;
+}
+/* O FEIXE SE DESENHA SOZINHO, derivado da mesma variável.
+   --hub-len é o comprimento real do path, medido uma vez com
+   getTotalLength() na montagem: o CSS deriva o dashoffset e não
+   existe keyframe nenhum aqui.
+
+   Isto repinta o path enquanto desenha, e a regra da casa é animar
+   só opacity e transform. Medi antes de abrir a exceção: 15 linhas
+   (5 feixes × 3 fios) de ~230 unidades a 1 de espessura dão
+   ~7.000px² repintados por quadro, contra 1.440×717 = 1.032.480px²
+   de uma camada de tela cheia. 0,68%.
+   A transição existe aqui — ao contrário do resto — porque --hub-passo
+   é INTEIRO e salta no clique: sem ela o feixe apareceria pronto,
+   e a energia saindo é justamente o que o clique tem para mostrar. */
+.hub__fio{
+  fill:none; stroke:var(--hub-acc); stroke-linecap:round;
+  stroke-dasharray:var(--hub-len,300);
+  stroke-dashoffset:calc(var(--hub-len,300) * (1 - var(--hub-acesa,0)));
+  opacity:calc(var(--hub-acesa,0) * var(--f,1));
+  transition:stroke-dashoffset .78s var(--hub-curva),
+             opacity .5s ease .1s;
+}
+/* a opacidade de cada camada entra por --f, multiplicada pela
+   variável única: o halo nunca aparece sem o núcleo. */
+/* GLOW DO FEIXE — por camadas de traço, não por filter.
+   Três larguras sobrepostas no mesmo path: um halo largo e quase
+   transparente, um médio, e o núcleo fino e claro. É como a luz se
+   comporta de verdade: cai com a distância do eixo.
+   A alternativa que caiu foi <filter> com feGaussianBlur no grupo:
+   funciona e fica mais macio, mas o filtro RECOMPUTA a cada quadro
+   enquanto o dashoffset anima, e o DESIGN.md é explícito — blur em
+   elemento contido, nunca por quadro em coisa que se move. Três
+   strokes custam três traçados e nada mais. */
+/* ============================================================
+   A ENERGIA CORRENDO — a camada de pulso.
+
+   O reveal desenha o fio uma vez, do núcleo até o card. Depois disso
+   o fio fica parado, e um fio parado não é energia, é cabo. Esta
+   camada é um traço CURTO que percorre o mesmo caminho em loop.
+
+   Ela não pode usar o mesmo dashoffset do reveal — aquele é derivado
+   de --hub-acesa e não sobra para animar. Então o pulso tem o próprio
+   dasharray: um dash de 34 unidades e um gap do tamanho do path
+   inteiro, o que garante UM traço por caminho, nunca dois.
+
+   Só a opacidade vem da variável única: o pulso existe desde sempre,
+   mas só é visível depois que o fio foi revelado.
+
+   Custo: 5 traços de 34×3 unidades repintando por quadro ≈ 510px².
+   Uma camada de tela cheia neste palco seria 1.032.480px². 0,05%. */
+.hub__fio--pulso{
+  stroke:var(--hub-acc-alto); stroke-width:1.9;
+  --f:.9;
+  stroke-dasharray:34 var(--hub-len,300);
+  animation:hub-flui 2.6s linear infinite;
+  /* escalonado por --i: os cinco pulsando em uníssono lê como
+     piscada da peça inteira, não como fluxo por fio */
+  animation-delay:calc(var(--i) * .42s);
+  transition:opacity .5s ease .1s;   /* sem transição de dashoffset aqui:
+     quem move o traço é o keyframe, e as duas mecânicas brigariam */
+}
+/* do núcleo para o card: a mesma direção do reveal. Invertido, o
+   pulso subiria contra o desenho e a leitura viraria "algo puxando
+   de volta" — que é o oposto do que o clique acabou de contar. */
+@keyframes hub-flui{
+  from{stroke-dashoffset:var(--hub-len,300)}
+  to  {stroke-dashoffset:0}
+}
+
+.hub__fio--halo  {stroke:var(--hub-acc);      stroke-width:5;   --f:.10}
+.hub__fio--medio {stroke:var(--hub-acc);      stroke-width:2.1; --f:.34}
+.hub__fio--centro{stroke:var(--hub-acc-alto); stroke-width:.95; --f:1}
+.hub__fio--lado  {stroke:var(--hub-acc);      stroke-width:.6;  --f:.42}
+/* as modificadoras escrevem --f, NUNCA opacity direto: opacity aqui
+   sobrescreveria o calc(--hub-acesa * --f) da regra base — mesma
+   especificidade, e a que vem depois ganha. O feixe nasceria pronto
+   e o reveal morreria em silêncio. */
+
+/* ---------- núcleo ---------- */
+.hub__nucleo{
+  position:absolute; z-index:4;
+  left:calc(var(--cx) / 10 * 1%);
+  top:calc(var(--cy) / 4.98 * 1%);
+  width:calc(var(--rr) * 2 / 10 * 1%);
+  aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  display:grid; place-items:center;
+  border:0; padding:0; background:none;
+  cursor:pointer;
+  perspective:600px;                 /* a inclinação do aro precisa de perspectiva
+                                        real, senão rotateX vira um achatamento
+                                        chapado e o disco não parece uma moeda */
+}
+.hub__nucleo:focus{outline:none}
+.hub__nucleo:focus-visible .hub__aro{outline:2px solid var(--hub-acc); outline-offset:6px; border-radius:50%}
+
+/* O ARO GIRA, O DISCO NÃO.
+   Girar o conjunto inteiro em rotateY faria o logo espelhar depois
+   dos 180° — é o problema que o padrão Billboard resolve com
+   contra-rotação. Aqui não precisa de billboard: o disco vive FORA
+   do aro, como o hub central do componente orbital. O aro carrega o
+   3D sozinho e o logo fica sempre de frente e sempre legível.
+
+   16° de inclinação: em 24° o aro fica elíptico demais e parece
+   tombado; em 8° a rotação some e vira um círculo que gira sem que
+   ninguém perceba. */
+.hub__aro{
+  position:absolute; inset:0; border-radius:50%;
+  transform:rotateX(-16deg) rotateZ(var(--giro,0deg));
+  animation:hub-gira 18s linear infinite;
+  background:
+    conic-gradient(from 0deg,
+      var(--hub-acc-baixo) 0deg,  var(--hub-acc-alto) 42deg,
+      var(--hub-acc-baixo) 92deg, var(--hub-acc) 148deg,
+      var(--hub-acc-baixo) 196deg,var(--hub-acc-alto) 244deg,
+      var(--hub-acc-baixo) 300deg,var(--hub-acc) 344deg,
+      var(--hub-acc-baixo) 360deg);
+  /* ESPESSURA DO ARO: 17,7% do raio externo, não os 37% que eu tinha.
+     Medido na referência com perfil radial de 720 ângulos: o aro vai
+     de 144 a 175 px num raio externo de 175 — 31 px de metal.
+     O que eu tinha (transparent até 63%) desenhava um anel duas
+     vezes mais grosso, e aro grosso lê como moldura, não como
+     acabamento. A borda do sistema é sempre de 1px por um motivo.
+     A transição em 0,7% e não em degrau: em degrau o círculo
+     serrilha nas diagonais quando gira.
+     O miolo é vazado por máscara e não por um círculo opaco por
+     cima — com o círculo, a foto de fundo não aparecia no vão. */
+  -webkit-mask:radial-gradient(circle, transparent 0 81.6%, #000 82.3%);
+          mask:radial-gradient(circle, transparent 0 81.6%, #000 82.3%);
+}
+@keyframes hub-gira{to{transform:rotateX(-16deg) rotateZ(360deg)}}
+/* O MESMO GIRO, SEM A INCLINAÇÃO — para o celular. Ver a nota no bloco de
+   `max-width:720px`: lá o aro precisa ser um círculo de verdade, e quem escreve
+   o `transform` dele é a ANIMAÇÃO, não uma declaração. Estilo de animação vence
+   declaração normal, então trocar a propriedade não adianta: tem de trocar o
+   keyframe. */
+@keyframes hub-gira-reto{to{transform:rotateZ(360deg)}}
+
+/* respiração do brilho: camada de sombra ESTÁTICA variando opacity.
+   box-shadow animado repinta a área toda por quadro. */
+.hub__halo{
+  /* -62% e não -18%: o halo precisa de espaço para dissolver. Com
+     18% o gradiente é comprimido num anel estreito e volta a parecer
+     contorno, que é o problema que ele veio resolver. */
+  position:absolute; inset:-62%; border-radius:50%; pointer-events:none;
+  /* GLOW POR GRADIENTE RADIAL, não por box-shadow.
+     box-shadow num círculo desenha um anel de sombra: a luz nasce
+     forte exatamente na borda e cai para fora, o que deixa um
+     contorno duplo em volta do aro — foi isso que ficou errado.
+     Luz de verdade preenche: mais forte perto da fonte, dissolvendo
+     em todas as direções. O DESIGN.md chama isso de "gradiente
+     radial que sugere brilho ambiente vindo de fora do quadro", e é
+     exatamente a mesma técnica dos fundos de seção.
+     As paradas: .26 no miolo, .09 na metade, zero em 72% — abaixo
+     de 68% o halo termina antes do aro e aparece um vazio; acima de
+     76% ele encosta nos cards. */
+  background:radial-gradient(circle,
+    rgba(var(--hub-acc-rgb),.26) 0%,
+    rgba(var(--hub-acc-rgb),.09) 34%,
+    rgba(var(--hub-acc-rgb),.03) 52%,
+    transparent 72%);
+  animation:hub-respira 4.4s ease-in-out infinite;
+}
+@keyframes hub-respira{0%,100%{opacity:.42} 50%{opacity:1}}
+
+.hub__disco{
+  position:relative; z-index:2;
+  /* 78% e não 76%: o disco medido é 81% do raio externo, e os 3
+     pontos de folga são o vão escuro entre ele e o aro — na
+     referência existe esse respiro, e sem ele o branco encosta no
+     dourado e o metal perde o brilho de dentro. */
+  width:78%; aspect-ratio:1; border-radius:50%;
+  background:var(--hub-disco);
+  color:var(--hub-sobre-disco);
+  display:grid; place-items:center; gap:2%;
+  box-shadow:0 0 clamp(12px,1.6cqw,26px) rgba(0,0,0,.5);
+  overflow:hidden;
+}
+.hub__logo{width:46%; height:auto; display:block}
+.hub__logo svg{width:100%; height:auto; display:block}
+.hub__marca{
+  margin:0; text-align:center; line-height:1;
+  font-size:clamp(9px,1.34cqw,21px); font-weight:500; letter-spacing:-.02em;
+}
+.hub__marca small{
+  display:block; margin-top:.34em;
+  font-size:.5em; font-weight:300; letter-spacing:.28em;
+}
+
+/* a onda que sai do núcleo no clique. Só transform e opacity, e ela
+   existe uma vez por clique — não é um loop. */
+.hub__onda{
+  position:absolute; inset:0; border-radius:50%; pointer-events:none;
+  border:1px solid var(--hub-acc-alto);
+  opacity:0;
+}
+.hub__nucleo[data-pulsa="1"] .hub__onda{animation:hub-onda .9s var(--hub-curva)}
+@keyframes hub-onda{
+  0%  {opacity:.85; transform:scale(1)}
+  100%{opacity:0;   transform:scale(2.5)}
+}
+
+/* ---------- cards ---------- */
+.hub__pontos{position:absolute; inset:0; z-index:3}
+.hub__ponto{
+  position:absolute;
+  left:calc(var(--x) / 10 * 1%);
+  top:calc(var(--y) / 4.98 * 1%);
+  width:calc(var(--w) / 10 * 1%);
+  min-height:calc(var(--h) / 4.98 * 1%);
+
+  display:flex; align-items:center; gap:clamp(8px,1.2cqw,20px);
+  padding:clamp(10px,1.25cqw,18px) clamp(12px,1.53cqw,22px);   /* 9/11/13px são legado do sistema: não entram em componente novo */
+  border-radius:clamp(10px,1.39cqw,20px);   /* 20px = o raio xl do sistema */
+  background:var(--hub-card-bg);
+  border:1px solid color-mix(in srgb, var(--hub-vidro-luz), var(--hub-acc) calc(var(--hub-acesa,0) * 58%));
+  /* VIDRO — o custo, medido: os 5 cards cobrem 15,3% do palco. Em
+     1440×717 são 158.000px² de blur por quadro. O que está atrás é
+     uma FOTO ESTÁTICA, então o buffer não é invalidado a cada
+     quadro como seria sobre algo animado — só quando o card se
+     move, que é durante a entrada. Foi aceito por isso.
+     --hub-vidro:0 desliga e o card continua legível. */
+  /* O VIDRO SÓ EXISTE QUANDO O CARD EXISTE (23/08/2026).
+
+     `backdrop-filter` num elemento com `opacity:0` continua REVELANDO o
+     retângulo dele: o Chrome compõe o desfoque do fundo e a borda da caixa
+     aparece como uma placa fantasma — foi o que o dono viu no fundo do Triple
+     A, três retângulos de canto arredondado pairando sobre o desenho da torre.
+
+     A correção usa a MESMA variável que já governa a entrada do card: com
+     `--acesa` em 0 o raio vira 0 e a saturação vira neutra, ou seja, o filtro
+     não tem o que mostrar. Quando o card acende, o vidro acende junto — de
+     brinde, a transição fica melhor do que era.
+
+     Gatear só o `blur` não bastaria: `saturate` sozinho também repinta o
+     retângulo, com outra cor em vez de outro foco. */
+  backdrop-filter:blur(calc(var(--hub-acesa,0) * var(--hub-vidro)))
+                  saturate(calc(100% + var(--hub-acesa,0) * 30%));
+  -webkit-backdrop-filter:blur(var(--hub-vidro)) saturate(130%);
+  background-image:linear-gradient(150deg,
+      rgba(255,255,255,.075) 0%, rgba(255,255,255,.02) 38%, rgba(255,255,255,0) 66%);
+  /* duas sombras com papéis diferentes, na escala do sistema:
+     a preta é a distância do card até a foto (nível 3, raio 64px);
+     a dourada é o ESTADO — só o card recém-revelado a tem (nível 4).
+     --hub-foco vale 1 no card que acabou de abrir e 0 nos outros, e
+     sai da mesma variável única. */
+  box-shadow:
+    0 clamp(8px,1.67cqw,24px) clamp(28px,4.44cqw,64px) var(--hub-sombra),
+    0 0 clamp(20px,3.33cqw,48px) rgba(var(--hub-acc-rgb),calc(var(--hub-foco,0) * .18)),
+    inset 0 1px 0 rgba(255,255,255,.08);
+
+  opacity:var(--hub-acesa,0);
+  /* entra na direção de onde a energia veio: --dx e --dy são o vetor
+     unitário núcleo→card, escritos na montagem. O card não "sobe":
+     ele é empurrado para fora pelo feixe. */
+  transform:translate(
+    calc((1 - var(--hub-acesa,0)) * var(--dx,0) * -18px),
+    calc((1 - var(--hub-acesa,0)) * var(--dy,0) * -18px));
+  transition:opacity .55s ease, transform .7s var(--hub-curva),
+             border-color .55s ease;
+  transition-delay:.34s;   /* o feixe chega primeiro; o card responde depois */
+}
+
+/* ==========================================================================
+   A CASCATA — só quando os cinco acendem JUNTOS  (25/08/2026)
+
+   "Entrar de uma vez no modo apresentação." / "Ela no modo apresentação não
+   tem animação de um por um."
+
+   As duas frases parecem se contradizer e não se contradizem: o que sobrava
+   era o CLIQUE um por um (seis paradas no passador, medidas), e o que faltava
+   era a ANIMAÇÃO um por um. Uma coisa é quantas vezes se aperta; a outra é o
+   que a lâmina faz quando chega.
+
+   O ATRASO SÓ VALE SOB A CLASSE, e é a parte que importa. No modo site a seção
+   continua revelando um card por rolagem: ali `--hub-acesa` muda para UM card
+   de cada vez, e um atraso por `--i` faria o quinto card esperar quase um
+   segundo depois do gesto que o pediu — resposta atrasada lê como travamento.
+
+   Sob `.hub--cascata` os cinco mudam no mesmo quadro, e aí o `--i` é a única
+   coisa que os separa no tempo.
+
+   220ms: o card leva .55s para aparecer e .7s para assentar. Com um passo menor
+   os cinco se sobrepõem e viram um bloco; com um passo maior o último chega
+   quase dois segundos depois do primeiro, e quem apresenta já falou. Assim o
+   quinto parte aos 1,22s e o conjunto fecha perto de 1,9s. */
+.hub--cascata .hub__ponto{
+  transition-delay:calc(.34s + var(--i) * .22s);
+}
+.hub__ponto[data-lado="dir"]  {flex-direction:row-reverse}
+.hub__ponto[data-lado="topo"] {flex-direction:column; text-align:center; justify-content:center}
+
+.hub__icones{
+  flex:0 0 auto; display:flex; align-items:center;
+  gap:clamp(8px,1.1cqw,18px); color:var(--hub-acc);
+}
+.hub__icone{
+  width:clamp(22px,3.1cqw,50px); height:auto;
+  fill:none; stroke:currentColor; stroke-width:1.35;
+  stroke-linecap:round; stroke-linejoin:round;
+}
+.hub__texto{
+  margin:0; flex:1 1 auto;
+  font-size:clamp(9px,1.16cqw,19px); line-height:1.34;
+  letter-spacing:-.012em; color:var(--hub-ink);
+}
+.hub__texto{max-width:34ch}   /* medida de linha em ch, não em px:
+     parágrafo de 100 caracteres quebra o ritmo da leitura */
+.hub__texto b{
+  font-weight:500;   /* nunca 600+: só existem os arquivos 400 e 500,
+     e o resto é faux bold do navegador, que engorda a Inter Display */
+  color:var(--hub-acc);
+  /* o destaque emite luz em vez de refletir — 42px é o raio canônico
+     do text-shadow das palavras destacadas */
+  text-shadow:0 0 42px rgba(var(--hub-acc-rgb),.4);
+}
+.hub__texto span{display:block; color:var(--hub-ink-dim); font-size:.92em}
+
+/* marcador na ponta do feixe, onde ele encosta no card */
+.hub__marcador{
+  position:absolute; z-index:3;
+  left:calc(var(--mx) / 10 * 1%);
+  top:calc(var(--my) / 4.98 * 1%);
+  /* o ponto de status do sistema: 6px, box-shadow 0 0 9px, pulso de
+     2,2s. Não inventei tamanho — este é o dot que já existe no badge
+     do hero e no chip de status. */
+  width:clamp(4px,.42cqw,6px); aspect-ratio:1; border-radius:50%;
+  background:var(--hub-acc-alto);
+  transform:translate(-50%,-50%) scale(var(--hub-acesa,0));
+  box-shadow:0 0 clamp(6px,.62cqw,9px) var(--hub-acc);
+  transition:transform .5s var(--hub-curva) .5s;
+}
+.hub__marcador::after{
+  content:''; position:absolute; inset:-3px; border-radius:50%;
+  box-shadow:0 0 0 3px rgba(var(--hub-acc-rgb),.22);
+  opacity:var(--hub-foco,0);
+  animation:hub-pulsa 2.2s ease-in-out infinite;   /* a duração canônica do dot */
+}
+@keyframes hub-pulsa{0%,100%{opacity:calc(var(--hub-foco,0) * .3)} 50%{opacity:var(--hub-foco,0)}}
+
+/* ---------- dica ---------- */
+/* A DICA SAIU DA TELA, MAS NÃO DO DOM (23/08/2026)
+
+   "Toque no centro para revelar" era uma legenda sob o núcleo. O dono pediu
+   para ocultar.
+
+   NÃO É `display:none`, e a diferença importa: este parágrafo é o
+   `aria-describedby` do botão `.hub__nucleo` (ver o index). Com `display:none`
+   ele sai da árvore de acessibilidade junto, e o botão — que é um disco com um
+   logotipo dentro, sem rótulo de texto — fica sem explicação nenhuma para quem
+   navega por leitor de tela.
+
+   A técnica é a `.sr-only` da casa: 1px recortado. Sai da composição, continua
+   sendo lido. O `js/hub-wtc.js` segue escrevendo nele ("Toque para recomeçar"
+   quando tudo já abriu), e agora essa troca só existe para quem escuta —
+   que é onde ela sempre foi mais útil.
+
+   As regras visuais originais ficam registradas abaixo, comentadas, caso a
+   legenda volte. */
+.hub__dica{
+  position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+}
+/* como ela era:
+   position:absolute; z-index:5; left:50%; bottom:clamp(6px,1cqw,18px);
+   transform:translateX(-50%);
+   margin:0; color:var(--hub-ink-dim);
+   font-size:clamp(8px,.85cqw,13px); letter-spacing:.24em; text-transform:uppercase;
+   opacity:calc(1 - var(--hub-fim,0));   // some quando tudo já abriu
+   transition:opacity .5s ease;
+   pointer-events:none; */
+
+/* ---------- modo estreito ----------
+   CONTAINER query, não media: o componente reage ao espaço que
+   recebeu. Abaixo de 720cqw o card de 246 unidades daria 177px para
+   três linhas de texto com ícone ao lado — não cabe. Aqui a peça
+   deixa de ser um mapa de posições e vira núcleo em cima, lista
+   embaixo. Coreografia diferente, mesma variável governando. */
+/* ── A REGRA QUE MIRA O PRÓPRIO CONTÊINER SAIU PARA UM `@media` ─────────
+   (25/08/2026 — mesma correção feita em css/triple-a.css e, antes dela, em
+   css/matriz.css)
+
+   `container-type:inline-size` está declarado no PRÓPRIO .hub. Um elemento
+   não é contêiner de si mesmo: a consulta `@container` sobe para o ancestral, e
+   aqui não há nenhum. Então toda regra do bloco abaixo que mira `.hub`
+   nunca casou — inclusive a que soltava a proporção.
+
+   O bloco morre PELA METADE, e é isso que despista: as regras irmãs que miram
+   os FILHOS casam sem problema, porque para elas o .hub É ancestral. Na
+   tela sai um layout meio aplicado — os filhos já no arranjo estreito, dentro
+   de uma caixa ainda travada na proporção larga, com o que não coube cortado
+   pelo pé.
+
+   MEDIDO: em 390px a cena do ecossistema ficava com 194px de altura (390 x
+   498/1000) e o halo do núcleo saía 67px por baixo do corte.
+
+   `@media` com o MESMO limiar, e não um número novo: abaixo de 1025px o
+   .hub ocupa a largura da janela inteira (medido em 390, 560, 720, 768,
+   820, 860, 900 e 1024 — igual em todas), então as duas consultas fazem a
+   mesma pergunta nesta faixa. O `cqw` de dentro continua valendo: o contêiner
+   não deixou de existir, só parou de ser interrogado sobre si mesmo. */
+@media (max-width: 720px){
+  /* O RESPIRO DE BAIXO CRESCEU (25/08/2026). Os 14px de origem foram medidos
+     com a cena presa na proporção 1000/498, onde o núcleo ficava no meio da
+     caixa. Solta a proporção, ele passou a ser o ÚLTIMO elemento — e o halo
+     dele, que é um brilho bem maior que o disco, saía por baixo do corte:
+     medido, 53px em 390 e 101px em 720. `17cqw` cobre os dois com folga (66 em 390, 122 em 720). */
+  .hub{aspect-ratio:auto; padding-bottom:clamp(60px,17cqw,135px)}
+
+  /* ── O CORPO DOS CARDS NO CELULAR  (25/08/2026) ────────────────────────
+
+     Relato do dono: "os textos dentro dos cards estão pequenos". Medido, todo
+     texto abaixo de 14px numa tela de 390:
+
+         `.hub__texto` 9px (nome do item) · o `span` dele 8,3px (descrição)
+
+     A causa é a de sempre, e esta é a quinta vez: o tamanho é `cqw`, e numa
+     tela de 390 a fração cai abaixo do piso do `clamp` — o que chega à tela é
+     SEMPRE o piso, que foi escrito pensando no palco grande.
+
+     E o agravante: a folha JÁ TINHA tamanhos de celular. Eles moram num bloco
+     de `@container` e perdem por especificidade para as regras `--prancha`,
+     que vêm depois com um seletor a mais. O conserto certo escrito, e sem
+     efeito nenhum. */
+  .hub__texto{ font-size:clamp(14px, 3.6cqw, 18px); line-height:1.35; }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     FASE 2 — A MARCA EM CIMA E OS ÍCONES DO MESMO LADO  (25/08/2026)
+
+     Pedido do dono: "está totalmente desordenado; a logo do World Trade Center
+     fica em cima e abaixo vêm os dizeres; os ícones estão fora do lugar".
+
+     ── A ORDEM ──────────────────────────────────────────────────────────
+
+     No desktop o núcleo é o CENTRO de uma composição radial: os cinco itens
+     orbitam em volta dele e os feixes ligam cada um ao meio. Achatada em
+     coluna, essa geometria perde o sentido — o que era "tudo aponta para o
+     WTC" vira "cinco linhas e um disco no fim da fila". A marca passa a abrir a
+     lâmina, que é o que ela faz em qualquer peça impressa.
+
+     `order` e não trocar o HTML: a ordem do DOM é a ordem de leitura do leitor
+     de tela e do TAB, e no desktop ela está certa. `order` muda só a pintura.
+
+     ── OS ÍCONES ────────────────────────────────────────────────────────
+
+     Cada item carrega `data-lado` — `dir`, `esq` ou `topo` — e a folha traduz
+     isso em `flex-direction:row-reverse` e `justify-content:center`. É a
+     posição dele NA ÓRBITA: quem fica à direita do núcleo tem o ícone virado
+     para fora. Numa coluna não há órbita, e o que sobra é o ícone pulando de
+     lado a cada linha: direita, esquerda, centro, direita, esquerda. Foi
+     exatamente isso que o dono chamou de fora do lugar.
+
+     Aqui todos viram `row`: ícone à esquerda, texto à direita, as cinco linhas
+     alinhadas na mesma coluna. `#ecossistema` na frente porque
+     `.hub__ponto[data-lado="dir"]` vale (0,2,0) e ganharia de um seletor solto.
+
+     ── O RESPIRO ────────────────────────────────────────────────────────
+
+     `padding-bottom` de 66px no palco: era a folga que o disco precisava
+     quando ele fechava a lâmina. Subindo o disco, ela virou vão morto — a
+     medição por pixel já tinha achado duas tarjas de 79 e 56px aqui dentro. */
+  .hub{ display:flex; flex-direction:column; padding-bottom:clamp(16px,4cqw,26px); }
+  #ecossistema .hub__nucleo{ order:1; margin:0 auto clamp(18px,4.6cqw,30px); }
+  #ecossistema .hub__pontos{ order:2; }
+  #ecossistema .hub__ponto,
+  #ecossistema .hub__ponto[data-lado="dir"],
+  #ecossistema .hub__ponto[data-lado="topo"]{
+    flex-direction:row; justify-content:flex-start; text-align:left;
+  }
+
+  /* ── E O TEXTO PRECISA COMEÇAR NA MESMA COLUNA ────────────────────────
+
+     Alinhar os ícones à esquerda não bastou. Medido: quatro itens têm UM ícone
+     (grupo de 22px, texto começando em 43) e o terceiro tem TRÊS (grupo de
+     82px, texto em 103). Sessenta pixels de desalinhamento no meio da lista —
+     que é o que continuava lendo como "fora do lugar".
+
+     Grade de duas colunas com a primeira CRAVADA: 48px de coluna de ícone,
+     igual para os cinco. O ícone solto centra nela; o trio encolhe de 22 para
+     14px e cabe com folga (14×3 + 2×2 = 46). Todos os textos passam a nascer
+     no mesmo x.
+
+     Catorze pixels para um pictograma numa lista de celular é tamanho de
+     marcador, não de ilustração — e é isso que ele é aqui. */
+  #ecossistema .hub__ponto{
+    display:grid; grid-template-columns:48px minmax(0,1fr);
+    align-items:center; gap:clamp(10px,2.6cqw,14px);
+  }
+  #ecossistema .hub__icones{ justify-content:center; gap:2px; }
+  #ecossistema .hub__icones:has(> :nth-child(2)) .hub__icone{ width:14px; }
+  #ecossistema .hub__texto{ max-width:none; }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     O ARO É UM CÍRCULO, NÃO UMA ELIPSE  (25/08/2026)
+
+     Relato: "está desalinhado". Medido: o aro devolve 188×181px — largura
+     diferente da altura, num elemento que é `inset:0` de um quadrado de 133 com
+     `border-radius:50%`. A caixa não mente: quem deforma é o
+     `transform:rotateX(-16deg)`.
+
+     Essa inclinação é a PERSPECTIVA da composição do desktop — o anel deitado
+     em torno do núcleo, visto de cima. Numa lista achatada não há ponto de
+     fuga: o que sobra é um círculo que não fecha com o disco que ele deveria
+     cercar, e o olho lê como peça torta.
+
+     Fica só o `rotateZ`, que é o giro no próprio plano — a luz continua
+     correndo em volta, e o aro volta a ser concêntrico com o disco.
+
+     E A TROCA É DE KEYFRAME, não de propriedade: quem escreve o `transform` do
+     aro é a animação `hub-gira`, e estilo de animação vence declaração normal.
+     Escrever `transform:rotateZ(...)` aqui não tinha efeito nenhum — medido, o
+     elemento continuava devolvendo `matrix3d`. `hub-gira-reto` é o mesmo giro
+     sem o `rotateX`. */
+  #ecossistema .hub__aro{ animation-name:hub-gira-reto; }
+
+  /* ── A MARCA E O VÍDEO CRESCEM  (pedido do dono) ──────────────────────
+
+     `34cqw` dava 133px de disco numa tela de 390 — a marca do WTC com as duas
+     linhas de texto dentro fica no limite do legível nesse tamanho. `46cqw`
+     leva a 179, com teto de 210 para não estourar em tablet.
+
+     O vídeo do anel sobe de `56cqw` para `78cqw`: 218 → 304px. Ele é o lugar
+     onde a marca pousa, e um lugar menor que a marca não é lugar. */
+  #ecossistema .hub__nucleo{ width:min(46cqw, 210px); }
+  #ecossistema .hub__fundo,
+  #ecossistema .hub__veu{ height:78cqw; }
+
+  /* ── NO CELULAR SOBRA A MARCA, E SÓ ELA  (25/08/2026, pedido do dono) ──
+
+     "Oculte somente no mobile esse fundo, deixe somente a logo no branco."
+
+     Sai a cena inteira em volta do disco: o vídeo do anel (`.hub__fundo`), a
+     vinheta que o escurece (`.hub__veu`), o halo, o aro giratório e a onda.
+     Fica o disco branco com a marca.
+
+     E É COERENTE COM O QUE A LÂMINA VIROU AQUI. Essas cinco camadas existem
+     para uma composição RADIAL: o núcleo aceso no meio, os feixes saindo dele,
+     o anel de luz girando em volta. Nada disso sobrevive à coluna — os feixes
+     já tinham saído (`.hub__svg{display:none}`), e o que restava era efeito sem
+     o desenho que ele servia. Uma marca sobre um disco branco diz a mesma coisa
+     e não precisa de vídeo para dizer.
+
+     Com a vizinhança fora, o disco passa a ocupar o núcleo inteiro: ele era 78%
+     do raio porque os 22 restantes eram o vão escuro até o aro. Sem aro, esse
+     vão é só a marca menor do que podia ser.
+
+     A máscara radial que estava aqui saiu junto: ela mascarava exatamente o
+     fundo que deixou de existir. */
+  #ecossistema .hub__fundo,
+  #ecossistema .hub__veu,
+  #ecossistema .hub__halo,
+  #ecossistema .hub__aro,
+  #ecossistema .hub__onda{ display:none; }
+  #ecossistema .hub__disco{ width:100%; }
+}
+@container (max-width: 720px){
+  .hub__fundo,.hub__veu{height:56cqw}
+  .hub__svg{display:none}                    /* feixe sem destino é ruído */
+  .hub__marcador{display:none}
+  .hub__nucleo{
+    position:relative; left:auto; top:auto; transform:none;
+    width:34cqw; margin:6cqw auto 4cqw;
+  }
+  .hub__pontos{position:static; display:grid; gap:clamp(7px,1.6cqw,12px);
+               padding-inline:clamp(10px,2.4cqw,18px)}
+  .hub__ponto{
+    position:static; width:100%; min-height:0;
+    font-size:clamp(12px,3cqw,15px);
+    transform:translateY(calc((1 - var(--hub-acesa,0)) * 12px));
+  }
+  .hub__ponto[data-lado="topo"]{flex-direction:row; text-align:left}
+  .hub__dica{position:static; transform:none; text-align:center; margin-top:3cqw}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .hub__aro,.hub__halo,.hub__nucleo[data-pulsa="1"] .hub__onda,
+  .hub__fio--pulso,.hub__marcador::after{animation:none}
+  .hub__fio--pulso{opacity:0}   /* sem o loop ele vira um traço parado no
+     meio do caminho, que lê como fio quebrado */
+  .hub__ponto,.hub__fio,.hub__marcador,.hub__dica{
+    transition-duration:.01ms !important; transition-delay:0s !important;
+  }
+}
+
+/* ==========================================================================
+   INTEGRAÇÃO — largura de tela, e o ritmo vertical da seção
+
+   Mesma decisão do Villa Gávea e da galeria: o `width:min(1440px,100%)` era
+   o teto do arquivo-demo, onde o componente era a página. Aqui componente
+   ocupa a tela, borda a borda, e o canto arredondado sai junto — ele diz
+   "card dentro de uma página", que é o oposto do que a peça é aqui.
+
+   Tudo interno está em cqw sobre `container-type:inline-size`, então a cena
+   reescala inteira com o container. Os textos dos cards têm clamp com teto
+   (19px), então param de crescer e não viram cartaz.
+   ========================================================================== */
+.hub{
+  width:100%;
+  max-width:none;
+  border-radius:0;
+}
+
+/* ==========================================================================
+   EXTENSÃO — A SEÇÃO TRAVA E ACENDE UM ÍCONE POR ROLAGEM (23/08/2026)
+
+   Gêmea da extensão do Villa Gávea: `.hub-pin` (cabeçalho + cena) preso por
+   uma tela, um ponto por rolagem, e a última fatia do curso reservada para a
+   cena montada ficar à vista antes de a seção sair.
+
+   Motor em js/secao-passos.js, que chama o `escreve()` que o próprio núcleo
+   já chamava no clique — a contagem continua morando no componente.
+   ========================================================================== */
+.hub-pin{ position:relative; }
+
+/* ==========================================================================
+   A CENA OCUPA A TELA E O CABEÇALHO VIRA CAMADA (23/08/2026)
+
+   Mesmo movimento do Villa Gávea, e a razão é a mesma: enquanto o cabeçalho
+   estava no FLUXO, a cena só podia usar o que sobrava. Em 1920×1080 eram 88 de
+   navbar + 123 de texto + 16 de gap = 227px comidos, e a cena ficava com 1558
+   de largura numa janela de 1920 — sempre com duas tiras de página nas
+   laterais, e com canto arredondado, que é o que faz um bloco ler como card
+   dentro de uma página em vez de cena.
+
+   AQUI O TEXTO NÃO PODE FICAR NO MEIO DA LARGURA INTEIRA, e essa é a diferença
+   para o Villa Gávea. Os cards do topo ocupam x 33..279 e 655..948 das 1000
+   unidades do palco, começando em y=32 — ou seja, a faixa de cima já é
+   ocupada nas duas pontas. Entre eles sobram 376 unidades (37,6% da largura),
+   e é exatamente nesse vão que o cabeçalho entra: ele fica ENTRE os dois
+   cards, não por cima deles. As porcentagens abaixo são as bordas desse vão,
+   com um respiro de 1% de cada lado.
+
+   O `padding-top` da navbar saiu pelo mesmo motivo do Villa Gávea: o topo da
+   cena agora é preto (o fundo do vídeo, que em `screen` não compõe nada), então
+   não existe aresta para a navbar cortar.
+
+   SEM `html:not(.pmode-active)`: o enquadramento é o mesmo nos dois modos. O
+   que continua sendo só do modo site é o CURSO da rolagem.
+   ========================================================================== */
+@media (min-width:1025px){
+  #ecossistema{ padding-block:0; }
+
+  /* `align-content:end` e não center: a cena é 2,008:1 e a janela 1,778:1, então
+     sobram ~124px de altura. Centrada, eles viram 62 em cima e 62 embaixo —
+     nenhum dos dois serve para nada. Encostando a cena embaixo, os 124 juntam-se
+     no topo e viram o espaço em que o cabeçalho cabe sem encavalar no anel. */
+  #ecossistema .hub-pin{
+    position:relative;
+    min-height:100svh;
+    display:grid; align-content:end;
+    overflow:clip;
+  }
+
+  #ecossistema .hub-pin > .wrap{
+    position:absolute; z-index:5;
+    /* o vão entre os dois cards do topo: 27,9% a 65,5% do palco, com 1% de
+       respiro de cada lado. Fora daí o texto encavalaria nos cards. */
+    left:28.9%; right:35.5%;
+    top:calc(88px + clamp(4px,1.2vh,18px));
+    width:auto; max-width:none; padding-inline:0;
+    pointer-events:none;
+  }
+  #ecossistema .hub-pin .shead{ margin-bottom:0; }
+  /* O TÍTULO CEDE DOIS DEGRAUS, e é medida, não gosto. O espaço disponível vai
+     da navbar (88px) até o topo do anel; com a cena encostada embaixo e o anel
+     em raio 150, isso são ~110px. No tamanho de seção (48px) o título sozinho
+     ocuparia 100px em duas linhas dentro do vão de 37,6% da largura — e a
+     terceira linha, mais o lead, cairiam em cima do arco. */
+  #ecossistema .hub-pin .title-section{ font-size:clamp(20px,1.72vw,32px); line-height:1.1; }
+  #ecossistema .hub-pin .lead{ font-size:clamp(12px,.82vw,15px); line-height:1.4; }
+  #ecossistema .hub-pin .kicker{ font-size:clamp(9px,.62vw,11px); }
+  /* O VÉU ATRÁS DO TÍTULO SAIU (25/08/2026).
+
+     Ele existia por uma razão escrita: "o anel é a única coisa acesa da cena e
+     ele varre a faixa do cabeçalho enquanto gira — sem um piso conhecido, o
+     contraste do título mudaria a cada quadro".
+
+     ESSA RAZÃO DEIXOU DE VALER quando a seção virou faixa grafite chapada. Fui
+     medir a geometria antes de tirar: numa janela de 1440×900 o título ocupa
+     y 399–426 e o anel começa em y=576, com o halo em 483 — 57px de folga para
+     o mais próximo dos dois. O anel nunca chega ao cabeçalho.
+
+     E o que sobrava era só o custo: sobre `#333333` o núcleo do véu compunha
+     uma elipse escura de bordas visíveis em volta do texto. Recalibrei de .97
+     para .42 mais cedo hoje, e o dono olhou de novo — "essa faixa preta no
+     fundo do texto, tire ele". Com o fundo chapado o título tem 11,59:1 sem
+     ajuda nenhuma.
+
+     Se um dia a cena voltar a ter algo aceso passando pela faixa do cabeçalho,
+     o véu volta com ela — e o número dele terá de ser recalculado para a base
+     de então, que é a lição que este projeto já aprendeu duas vezes. */
+
+  /* O LEAD SOBE DE 64% PARA 88% DE OPACIDADE, só aqui. O `--ink-dim` do sistema
+     pressupõe fundo chapado; sobre o véu, com o arco aceso variando atrás a
+     cada quadro, 64% some. É o mesmo raciocínio do `.vg__sub` do Villa Gávea,
+     que subiu para 82% pela mesma razão. */
+  #ecossistema .hub-pin .lead{ color:color-mix(in srgb, var(--ink) 88%, transparent); }
+
+  #ecossistema .hub-pin #hub{
+    width:min(100%, calc(var(--sp-livre, 100svh) * 1000 / 498));
+    margin-inline:auto;
+    border-radius:0;    /* borda a borda não tem canto */
+  }
+
+  /* --- só o modo site: o curso da rolagem --- */
+  html:not(.pmode-active) #ecossistema{
+    min-height:calc(100svh + var(--sp-n,5) * 56svh);
+  }
+  html:not(.pmode-active) #ecossistema .hub-pin{
+    position:sticky; top:0;
+  }
+}
+
+
+/* ==========================================================================
+   A MARCA QUADRADA NO NÚCLEO (24/08/2026 — correção 11 do roteiro)
+
+   Entrou no lugar do ícone de torre + "WTC Tower". Vêm duas polaridades no
+   DOM e o disco escolhe qual mostrar: o disco de hoje é claro
+   (`--hub-disco: var(--ink)`, que no tom grafite resolve para #F5F5F5), então
+   vale a POSITIVA. Se um dia o disco escurecer, é uma linha — e não um
+   arquivo novo, nem um recorte no Photoshop na véspera da apresentação.
+
+   As duas empilham na mesma célula da grade (`grid-area:1/1`) para que trocar
+   de polaridade não mova nada.
+   ========================================================================== */
+.hub__quadrada{
+  grid-area:1 / 1;
+  width:74%; height:auto; display:block;
+  transition:opacity .3s var(--hub-curva, ease);
+}
+.hub__quadrada--negativa{ opacity:0; }
+
+/* o disco é claro: vale a positiva. A regra existe explicitamente para que a
+   inversão futura seja uma troca de seletor, e não uma caçada. */
+.hub__quadrada--positiva{ opacity:1; }

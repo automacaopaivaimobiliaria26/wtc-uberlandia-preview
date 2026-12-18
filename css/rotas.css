@@ -1,0 +1,853 @@
+/* ==========================================================================
+   ROTAS ESTRATÉGICAS — folha do componente, traduzida para o sistema do site
+
+   Veio inteira de
+   components/rotas_interativo/wtc_mapa_rotas_interativo/mapa-rotas.html.
+   O que mudou:
+
+   1. OS 14 TOKENS. Traduzidos no bloco abaixo — menos as três cores de rota,
+      e o comentário lá explica por quê.
+   2. OS @font-face DO COMPONENTE SAÍRAM. Ele trazia Inter Display própria; o
+      site já tem a fonte dele carregada, e duas famílias na mesma página é
+      peso duplicado para um resultado pior.
+   3. O DESFOQUE DOS CARDS SUBIU (9→16 na legenda, 10→14 no passador), que é a
+      referência que o dono mandou junto com o pedido.
+   4. UM BLOCO NOVO no fim: o encaixe da seção no motor de pin do site
+      (js/secao-passos.js), no mesmo molde da anatomia e do ecossistema.
+
+   O mecanismo — a máscara de duas camadas, a variável única `--rot-passo`, a
+   velocidade constante do traço — está como veio.
+   ========================================================================== */
+
+
+/* ============================================================
+   AS CORES — troque só isto.
+
+   Os tokens vivem em .rot, NÃO em :root: a peça é embutida em página
+   alheia por definição, e declarar --acc ali sequestraria o site.
+
+   As três cores das rotas saem da própria imagem, medidas nos
+   pixels dos traçados originais. Elas não são decorativas: cada uma
+   é um ESTADO da obra, e trocar uma sem trocar a legenda quebra a
+   leitura da peça inteira.
+   ============================================================ */
+.rot{
+  /* TRADUÇÃO PARA O SISTEMA DO SITE.
+     O fundo do palco é o cinza da casa, porque a peça não cobre a tela
+     inteira: o mapa é 1064×748 (1,42:1) e a janela é 16:9, então sobram
+     barras laterais — e é nelas que a faixa cinza aparece. */
+  --rot-bg:        var(--grafite);
+  --rot-ink:       var(--marfim);
+  /* .86 E NÃO .66 (25/08/2026). Mesmo motivo da placa: o texto de apoio era
+     rebaixado contra um mapa cinza e agora vive sobre placa, com fotografia em
+     cor atrás dela. Medido, ele dava 3,05:1 — e ele NÃO é texto grande (20px
+     regular no teto), então o alvo dele é 4,5 e não 3,0.
+
+     Rebaixar tinta é o jeito certo de dizer "isto é apoio" enquanto sobra
+     contraste. Quando não sobra, o rebaixamento deixa de ser hierarquia e vira
+     texto que não se lê — e aí ele não é apoio, é ausência. */
+  --rot-dim:       rgba(246,241,231,.86);
+
+  /* AS TRÊS CORES DE ROTA NÃO FORAM TRADUZIDAS, e isso é decisão, não
+     esquecimento. Elas não são decorativas: cada uma é um ESTADO DA OBRA e
+     está DENTRO DA FOTO — no modo máscara, a cor que se vê no mapa vem do
+     próprio satélite. Trocar o token pelo laranja da marca (#EF9F54) faria a
+     legenda dizer uma cor e o mapa mostrar outra. O PROMPT do componente é
+     explícito: ajusta-se o token à foto, nunca o contrário. */
+  --rot-existente: #F2D64B;   /* amarelo — via que já existe */
+  --rot-realizar:  #FF8A2B;   /* laranja — via a realizar */
+  --rot-andamento: #2ED9F0;   /* ciano  — obra em andamento */
+
+  /* OS CARDS EM BLUR — a referência que o dono mandou. Superfície quase
+     opaca sobre o desfoque, borda de um fio, canto generoso: o card não
+     compete com o mapa, ele flutua sobre ele. */
+  /* .88 E NÃO .72 (25/08/2026). A placa foi desenhada contra um mapa CINZA e
+     escuro, onde .72 já bastava. A base nova é uma fotografia em cor, com
+     telhados claros: medido dentro da placa do título, o pior pixel dava 0,1176
+     de luminância e o laranja caía a 2,91:1 — abaixo dos 3,0 de texto grande, e
+     o texto de apoio a 2,58 contra os 4,5 que ele precisa.
+
+     `backdrop-filter` não salva isso: ele DESFOCA o que passa, não escurece.
+     Um telhado branco borrado continua branco.
+
+     A placa é o único chão que estes dois blocos têm desde que o véu global
+     saiu — ela precisa carregar a leitura sozinha. */
+  --rot-card:      rgba(10,11,15,.88);
+  --rot-linha:     rgba(246,241,231,.14);
+  --rot-sombra:    rgba(0,0,0,.5);
+
+  /* ESCURECIMENTO DO MAPA. A foto de satélite é ruidosa por
+     natureza: telhados, vegetação e solo exposto ocupam a cena
+     inteira com contraste alto. Sem véu, uma rota de 3px compete com
+     um telhado laranja de 40px, e a leitura se perde.
+     .55 é onde as ruas ainda se leem e as rotas passam a dominar. */
+  /* .28 E NÃO OS .55 DO COMPONENTE. O número original foi calibrado contra
+     a base ANTIGA, uma foto de satélite colorida com luminância média 127,5 —
+     ali .55 era o ponto em que as ruas ainda se liam e as rotas passavam a
+     dominar. A base nova já vem cinza E escura: média 55,7, menos da metade.
+     Manter .55 sobre ela apagaria o território, e o mapa é o conteúdo. */
+  --rot-veu:       .20;   /* só assenta a foto; quem protege texto agora é a placa */
+
+  --rot-vel:       190;    /* velocidade do traço, em unidades por segundo */
+
+  /* LARGURA DO CORREDOR revelado pela máscara, em unidades do
+     viewBox. 14 contra as 3,4 do traço da rota: o suficiente para
+     mostrar a via colorida E um pouco do terreno ao redor dela, que
+     é o que faz o corredor parecer parte do mapa em vez de um risco
+     por cima. Abaixo de ~8 sobra só a linha e o efeito vira o mesmo
+     de antes; acima de ~22 o corredor come os quarteirões vizinhos e
+     a leitura de "via" se perde. */
+  --rot-corredor:  14;
+  --rot-cinza:     0;      /* a base nova já vem em cor — ver o bloco da base */
+  --rot-curva:     cubic-bezier(.16,1.1,.3,1);
+}
+
+
+/* ============================================================
+   PALCO — a proporção é a do mapa, 1064/748.
+   Não 16/9: o mapa é o conteúdo, e recortá-lo para caber num
+   formato de slide cortaria rota fora da cena.
+   ============================================================ */
+.rot{
+  position:relative;
+  container-type:inline-size;
+  width:min(1440px,100%);
+  margin-inline:auto;
+  aspect-ratio:1064/748;
+  overflow:clip;              /* clip, não hidden: hidden cria contexto de scroll */
+  isolation:isolate;
+  border-radius:clamp(8px,1cqw,16px);
+  background:var(--rot-bg);
+  color:var(--rot-ink);
+  font:inherit;   /* a fonte é a do site; ver o cabeçalho */
+  -webkit-font-smoothing:antialiased;
+  touch-action:pan-y;   /* o dedo na vertical é lido pelo modo apresentação */
+  cursor:pointer;       /* a cena inteira avança */
+}
+.rot *{box-sizing:border-box}
+.rot:focus{outline:none}
+.rot:focus-visible{outline:2px solid var(--rot-existente); outline-offset:4px}
+
+/* ============================================================
+   O MAPA — duas camadas da MESMA imagem.
+
+   A de baixo é dessaturada; a de cima é colorida e mascarada pelas
+   rotas. Onde a máscara abre, aparece a foto original — com a via
+   colorida que já está nela, mais um corredor do terreno em volta.
+   O resto do território fica cinza.
+
+   Isso substitui as linhas desenhadas por cima: a rota deixa de ser
+   um traço sobre o mapa e passa a ser uma FAIXA DO PRÓPRIO MAPA que
+   recuperou a cor. Uma linha por cima diz "aqui passa uma via"; o
+   corredor revelado diz "esta parte do território é a via".
+
+   DUAS CAMADAS, não quatro. Uma <image> mascarada por rota daria
+   quatro composições de 1064×748; com uma máscara só, cujos paths
+   acendem por --acesa, são duas. Metade do custo, e a máscara
+   continua derivando da variável única.
+
+   O filter:grayscale é ESTÁTICO — ele nunca anima. O que varia é a
+   máscara. Animar filter numa imagem recomputa a matriz de cor da
+   imagem inteira a cada quadro; assim a GPU guarda as duas texturas
+   e só faz o recorte.
+   ============================================================ */
+/* ==========================================================================
+   AS BORDAS DA IMAGEM DISSOLVEM  (25/08/2026, pedido do dono)
+
+   "as bordas da imagem devem ser suaves, uma máscara entre as extremidades de
+   0/100, para que ela não fique parecendo um print."
+
+   E é exatamente esse o problema: o mapa É um print. Ele tem quatro arestas
+   retas, e aresta reta sobre fundo chapado é a assinatura de uma captura de
+   tela colada na página. Dissolvendo as quatro bordas no --rot-bg — que a
+   partir de hoje é o mesmo #333333 do resto do deck — a foto deixa de ter
+   moldura e passa a ser o próprio fundo mudando de textura.
+
+   DUAS RAMPAS COMPOSTAS, e não uma. Uma máscara só, em 90deg, dissolveria as
+   laterais e deixaria topo e base retos. `mask-composite:intersect` (e o
+   `source-in` prefixado, que é como o Safari escreve a mesma operação) cruza a
+   horizontal com a vertical: o pixel só aparece onde AS DUAS deixam.
+
+   NA CAMADA DO MAPA E NO VÉU, e não no `.rot`. Duas razões, e as duas são
+   armadilhas já documentadas neste projeto:
+
+     1. `mask-image` cria Backdrop Root e mata o `backdrop-filter` de qualquer
+        DESCENDENTE. Mascarar o `.rot` levaria junto o desfoque dos dois cards
+        que vivem dentro dele — a legenda e o passador —, que são justamente a
+        referência que o dono mandou.
+     2. O véu é uma camada separada por cima do mapa. Sem a mesma máscara, ele
+        continuaria escurecendo além de onde a foto termina, e a borda voltaria
+        a existir — agora como um retângulo escuro em vez de um recorte.
+
+   A MEDIDA em `cqw` e não em px: o palco é `container-type:inline-size`, então
+   a rampa acompanha a peça em vez de ficar grossa no celular e fina no
+   desktop. 7cqw dá 90px numa peça de 1280 e 23 numa de 335.
+   ========================================================================== */
+/* ==========================================================================
+   A MÁSCARA DE BORDA SAIU  (25/08/2026, pedido do dono: "ajuste as imagens até
+   as bordas")
+
+   Havia aqui uma rampa de até 96px dissolvendo o mapa nos quatro lados. Ela
+   servia a uma peça que era um CARTÃO no meio da lâmina — a borda macia é o
+   que impedia o retângulo de ter quina dura contra o fundo do palco.
+
+   Agora a peça é a lâmina. Dissolver a borda de uma imagem que vai de canto a
+   canto da tela não faz moldura: faz o slide parecer mal exportado, com quatro
+   faixas apagando na beira do projetor.
+   ========================================================================== */
+
+.rot__mapa{position:absolute; inset:0; z-index:0}
+.rot__mapa svg{position:absolute; inset:0; width:100%; height:100%; display:block}
+/* ==========================================================================
+   A BASE JÁ VEM EM COR  (25/08/2026)
+
+   ── O TINGIMENTO QUE EXISTIU POR UMA HORA ────────────────────────────────
+
+   Houve aqui uma cadeia `brightness → sepia → hue-rotate → saturate`, escrita
+   quando o pedido foi "ponha a cor" e o arquivo em uso era cinza puro —
+   saturação média 0,00 e máxima 3 em 255, medida. Não havia cor para
+   restaurar, então a saída era DAR cor: o sépia introduzia croma e o
+   hue-rotate levava o marrom para a família do dourado.
+
+   Ela saiu inteira quando o dono apontou o arquivo certo, que estava em
+   `components/rotas_interativo/wtc_mapa_rotas_interativo/`. Medido nos dois:
+
+       antiga (cinza)   saturação média  0,0   luminância p50 0,0382
+       nova   (cor)     saturação média 21,8   luminância p50 0,2253
+
+   Seis vezes mais clara e com croma de verdade. Tingir uma fotografia que já
+   tem cor é somar duas decisões cromáticas e obter uma terceira que ninguém
+   escolheu — o sépia por cima do verde da vegetação daria um oliva que não
+   existe nem na foto nem na marca.
+
+   `--rot-cinza` vai a 0 pelo mesmo motivo: ele existia para dessaturar uma
+   base que o corredor mascarado revelaria em cor, e o corredor saiu.
+
+   O QUE FICA É NADA. Sem filtro, a foto é a foto. Quem faz o trabalho de
+   composição agora é o véu, que é onde o trabalho deve estar: ele responde
+   "onde o texto precisa de chão", e a foto responde "como é o território".
+   ========================================================================== */
+.rot__base{ filter:grayscale(var(--rot-cinza)); }
+
+.rot__mapa img{
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  object-fit:cover; object-position:center;
+  display:block; max-width:none;
+}
+/* véu em CAMADA, não opacity na imagem: baixar a opacity da <img>
+   clareia contra o fundo do palco em vez de escurecer, porque o que
+   aparece por baixo é --rot-bg. O gradiente escurece de verdade e
+   ainda permite deixar o canto da legenda mais fechado. */
+/* ==========================================================================
+   O VÉU FOI REFEITO PORQUE A BASE MUDOU DE TOM  (25/08/2026)
+
+   É o defeito recorrente já nomeado no DESIGN.md — um véu com alfa fixo,
+   calibrado contra um tom de base que depois mudou. A rampa antiga
+   (.86 → .42 → .12, com `--rot-veu:.28`) protegia o texto sobre uma foto de
+   luminância mediana 56/255. Dar cor à base levou a mediana para 101, e medi o
+   estrago no pior pixel sob a faixa do texto:
+
+       título laranja   1,42:1   (alvo 3,0 para texto grande)
+       lead marfim      2,71:1   (alvo 4,5)
+
+   ── SUBIR SÓ A OPACIDADE NÃO RESOLVIA ────────────────────────────────────
+
+   Varri o token antes de mexer na rampa:
+
+       --rot-veu   .28    .50    .66    .80
+       título     1,42   1,76   2,03   2,30      ← nem no talo chega a 3,0
+
+   O motivo é geométrico, não de intensidade: a rampa já estava em .42 aos 34%
+   da largura, e o TEXTO VAI ATÉ ~40%. Os piores pixels — telhados claros entre
+   x 600 e 800 — caíam justamente onde o véu já tinha aberto. Aumentar a
+   opacidade escurecia o mapa inteiro sem cobrir o lugar certo.
+
+   ── A CORREÇÃO É MOVER OS PONTOS, NÃO O TOTAL ────────────────────────────
+
+   A parte escura passa a segurar até 34% e só então abre. Medido:
+
+       pior pixel sob o texto  0,2945 -> 0,0441
+       título                   1,42  ->  5,18:1
+       lead                     2,71  ->  9,91:1
+       mapa à direita (p50)    0,0882 -> 0,0794   ← praticamente intacto
+
+   É essa última linha que valida a escolha: o véu ficou muito mais forte onde
+   o texto mora e quase não mexeu nos dois terços onde a cor nova é o assunto.
+   ========================================================================== */
+.rot__veu{
+  position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:
+    linear-gradient(104deg,
+      rgba(6,9,12,.94)  0%,
+      rgba(6,9,12,.90) 34%,   /* segura até onde o texto termina */
+      rgba(6,9,12,.44) 50%,
+      rgba(6,9,12,.08) 70%),
+    radial-gradient(128% 100% at 46% 46%, transparent 34%, rgba(4,6,9,.62) 100%);
+  opacity:var(--rot-veu);
+}
+
+/* ============================================================
+   A VARIÁVEL ÚNICA
+   O JS escreve --rot-passo (inteiro, 0..N) e nada mais por gesto.
+
+     --acesa : já foi revelado   clamp(0, passo - i, 1)
+     --foco  : é o item atual    1 quando passo = i+1
+     --capa  : é o passo 0       max(0, 1 - passo)
+
+   A SEQUÊNCIA TEM UM PASSO A MAIS QUE AS ROTAS:
+     passo 0 .... a capa: só o título
+     passo 1 .... o MAPA LIMPO, com a legenda inteira e nenhuma rota
+     passo 2..4 . uma rota por gesto
+
+   O mapa antes das rotas é o que faz a peça ser lida como mapa: quem
+   vê primeiro o território e a legenda já sabe o que cada cor vai
+   significar, e cada rota que entra depois responde a uma pergunta
+   que já foi feita.
+   ============================================================ */
+.rot__g,.rot__it{
+  --acesa: clamp(0, calc(var(--rot-passo,0) - var(--i)), 1);
+  --d: calc(var(--rot-passo,0) - var(--i) - 1);
+  --foco: max(0, calc(1 - max(var(--d), calc(var(--d) * -1))));
+}
+.rot__mapa,.rot__veu,.rot__legenda{
+  --acesa: clamp(0, var(--rot-passo,0), 1);
+}
+
+/* ---------- as rotas ---------- */
+/* O CORREDOR SE DESENHA DENTRO DA MÁSCARA. --len é o comprimento de
+   cada traçado, somado na EXTRAÇÃO por aritmética sobre a polilinha
+   — não por getTotalLength(), que pertence a SVGGeometryElement e em
+   navegador mais velho só existe em <path>. Se lançasse, o script
+   morria na montagem com um sintoma traiçoeiro: tudo no DOM, nada
+   visível, erro nenhum.
+
+   Custo: o dashoffset repinta a MÁSCARA, e o navegador recompõe só o
+   recorte — 3,7% da cena, contra os 100% que um filter animado na
+   imagem custaria. */
+.rot__m{
+  fill:none; stroke:#fff;
+  stroke-width:var(--rot-corredor);
+  stroke-linecap:round; stroke-linejoin:round;
+  stroke-dasharray:var(--len,120);
+  stroke-dashoffset:calc(var(--len,120) * (1 - var(--acesa)));
+  opacity:var(--acesa);
+  /* VELOCIDADE constante, não duração constante. Os traços vão de 59
+     a 277 unidades: com 0,8s para todos, o longo desenharia 4,7x mais
+     rápido que o curto, e o olho lê isso como erro em vez de ritmo.
+     A duração sai do comprimento dividido pela velocidade, e o CSS
+     faz a conta sozinho — o JS não precisa saber que ela existe. */
+  transition:stroke-dashoffset calc(var(--len,120) / var(--rot-vel) * 1s) var(--rot-curva),
+             opacity .4s ease;
+  transition-delay:calc(var(--k) * 70ms);   /* os traços de uma rota
+     entram em cascata, não todos de uma vez: a rota é uma sequência
+     de trechos, e vê-los aparecer em ordem conta o percurso */
+}
+/* a rota em foco abre um corredor um pouco mais largo. Não muda de
+   cor: a cor vem da própria foto e é o estado da obra — ela não pode
+   virar destaque também. */
+.rot__g--foco .rot__m{stroke-width:calc(var(--rot-corredor) * 1.35)}
+.rot__m{transition-property:stroke-dashoffset, opacity, stroke-width}
+
+/* ---------- o modo "off" perdeu as duas metades ----------
+   `data-mask="off"` ligava os traços por cima e desligava o corredor
+   mascarado. As duas camadas saíram do mapa em 25/08/2026 (ver js/rotas.js),
+   e as regras que as governavam saíram junto.
+
+   A TERCEIRA REGRA ERA A ARMADILHA. Havia aqui um
+   `.rot[data-mask="off"] .rot__base{filter:none}` — ele existia porque, no
+   modo de traços, a base ERA o mapa e não devia aparecer dessaturada. Com
+   `data-mask="off"` fixo no HTML, ele vencia por especificidade e engolia
+   inteiro o tratamento de cor recém-escrito: medi a lâmina depois de aplicar
+   o sépia e a saturação continuava 0,3 em 255. O filtro estava certo e nunca
+   chegava ao elemento.
+
+   Fica a lição, que é a mesma do pino do mapa três horas antes: regra de
+   estado sobrevive à morte do estado, e continua ganhando disputa de
+   especificidade contra a regra nova que ninguém suspeita. */
+.rot__linhas{display:none}
+.rot__g--linha .rot__m{
+  stroke-width:calc(var(--rot-corredor) * .28);
+  /* a sombra dá o descolamento que a máscara conseguia pelo recorte:
+     sem ela, um traço amarelo sobre telhado claro some.
+
+     ELA ENCOLHEU JUNTO COM O TRAÇO (25/08/2026). O halo é medido em unidades
+     do viewBox, como tudo aqui: 2 unidades ao redor de um traço de 6 é um
+     terço da largura dele; ao redor de um traço de 3,4 seria mais da metade, e
+     o que se veria não seria uma linha fina — seria uma linha fina embrulhada
+     numa mancha escura tão larga quanto a grossa que saiu. 1,3 mantém a mesma
+     razão de antes. */
+  filter:drop-shadow(0 0 1.3px rgba(0,0,0,.75));
+}
+.rot__g--linha.rot__g--foco .rot__m{stroke-width:calc(var(--rot-corredor) * .38)}
+.rot__g--linha.rot__g--existente .rot__m{stroke:var(--rot-existente)}
+.rot__g--linha.rot__g--realizar  .rot__m{stroke:var(--rot-realizar)}
+.rot__g--linha.rot__g--andamento .rot__m{stroke:var(--rot-andamento)}
+
+/* ============================================================
+   A CAPA E A LEGENDA
+   ============================================================ */
+/* ==========================================================================
+   O TÍTULO GANHOU CHÃO PRÓPRIO  (25/08/2026, pedido do dono: "tire esse fundo
+   preto")
+
+   O véu escurecia o MAPA INTEIRO para proteger dois blocos de texto que juntos
+   ocupam menos de um quinto da lâmina. Era o instrumento errado: uma foto de
+   satélite em cor, coberta de ponta a ponta, deixa de ser território e vira
+   fundo — que é literalmente o que o dono apontou.
+
+   A legenda já resolvia isso sozinha desde sempre, com placa própria (fundo
+   `--rot-card`, borda, desfoque). O título passa a usar A MESMA, e o véu cai
+   de .82 para .20: some a lavagem preta, ficam duas placas.
+
+   PLACA E NÃO SOMBRA NO TEXTO: `text-shadow` sobre fotografia funciona em
+   tipografia grande e falha no `eyebrow` de 11px, que é justamente o que tem
+   menos massa para se defender. E o deck inteiro já fala em placas — o cartão
+   de filme, a dica da trilha, a legenda aqui do lado.
+   ========================================================================== */
+.rot__cabeca{
+  --capa: max(0, calc(1 - var(--rot-passo,0)));
+  position:absolute; z-index:4;
+  left:3.4cqw; top:calc(6% + var(--capa) * 16%);
+  width:calc(38cqw + var(--capa) * 12cqw);
+  padding:clamp(11px,1.3cqw,22px) clamp(13px,1.5cqw,26px) clamp(12px,1.4cqw,24px);
+  border-radius:clamp(5px,.62cqw,10px);
+  background:var(--rot-card);
+  border:1px solid var(--rot-linha);
+  backdrop-filter:blur(16px) saturate(1.05);
+  -webkit-backdrop-filter:blur(16px) saturate(1.05);
+  box-shadow:0 clamp(5px,.9cqw,15px) clamp(16px,2.6cqw,44px) var(--rot-sombra);
+  opacity:0; transform:translateY(14px);
+  transition:opacity .8s ease, transform .9s var(--rot-curva),
+             top .8s var(--rot-curva), width .8s var(--rot-curva);
+}
+.rot--vivo .rot__cabeca{opacity:1; transform:none}
+.rot__eyebrow{
+  margin:0 0 clamp(5px,.62cqw,10px);
+  font-size:clamp(8px,.76cqw,13px); font-weight:500;
+  letter-spacing:.24em; text-transform:uppercase; color:var(--rot-dim);
+}
+.rot__titulo{
+  margin:0; font-weight:400;
+  font-size:calc(clamp(19px,2.9cqw,48px) + var(--capa) * clamp(8px,1.5cqw,25px));
+  letter-spacing:-.022em; line-height:1.06;
+  transition:font-size .8s var(--rot-curva);
+}
+/* a chamada existe só na capa. max-height zerada tira o espaço dela
+   do fluxo quando o título sobe — sem isso o bloco continuaria alto
+   e empurraria a legenda. */
+/* A CHAMADA NÃO DEPENDE MAIS DA CAPA (25/08/2026).
+
+   `--capa` vale 1 só no passo 0, e a peça não tem mais passo 0 — ela nasce no
+   estado final. Com o gate antigo, a frase "o que já existe, o que está em
+   obra e o que vem" ficava com `max-height:0` e opacidade 0 PARA SEMPRE:
+   presente no DOM, lida por leitor de tela, invisível na tela. Some sem erro,
+   que é o pior jeito de sumir.
+
+   Ela é a única linha da lâmina que diz do que o mapa trata — a legenda nomeia
+   as três cores, mas não conta a ideia. Fica visível. */
+.rot__chamada{
+  overflow:hidden;
+  transition:opacity .5s ease;
+}
+.rot__chamada p{
+  margin:clamp(8px,1cqw,17px) 0 0;
+  font-size:clamp(11px,1.18cqw,20px); line-height:1.4;
+  color:var(--rot-dim); max-width:38ch;   /* medida de linha em ch */
+}
+.rot__convite{
+  display:inline-flex; align-items:center; gap:.6em;
+  margin-top:clamp(9px,1.1cqw,19px);
+  font-size:clamp(8px,.76cqw,13px); font-weight:500;
+  letter-spacing:.2em; text-transform:uppercase; color:var(--rot-existente);
+}
+.rot__convite i{
+  width:clamp(14px,1.5cqw,26px); height:1px; background:var(--rot-existente);
+  transform-origin:left center;
+  animation:rot-convite 2.4s ease-in-out infinite;
+}
+@keyframes rot-convite{0%,100%{transform:scaleX(.4)} 50%{transform:scaleX(1)}}
+.rot--pausa .rot__convite i{animation-play-state:paused}
+
+/* ---------- legenda ---------- */
+.rot__legenda{
+  position:absolute; z-index:4; left:3.4cqw; bottom:clamp(46px,6.2cqw,86px);
+  display:flex; flex-direction:column; gap:clamp(5px,.62cqw,10px);
+  padding:clamp(9px,1.1cqw,19px) clamp(11px,1.35cqw,23px);
+  border-radius:clamp(5px,.62cqw,10px);
+  background:var(--rot-card);
+  border:1px solid var(--rot-linha);
+  backdrop-filter:blur(16px) saturate(1.05);
+  -webkit-backdrop-filter:blur(16px) saturate(1.05);
+  box-shadow:0 clamp(5px,.9cqw,15px) clamp(16px,2.6cqw,44px) var(--rot-sombra);
+  opacity:var(--acesa);
+  transform:translateY(calc((1 - var(--acesa)) * 12px));
+  transition:opacity .6s ease .2s, transform .7s var(--rot-curva) .2s;
+}
+.rot__it{
+  display:flex; align-items:center; gap:clamp(7px,.85cqw,15px);
+  font-size:clamp(10px,1.02cqw,17px); line-height:1.2;
+  /* o item da legenda acende com a rota que ele nomeia: enquanto a
+     rota não entrou, ele fica apagado mas OCUPA o lugar — a legenda
+     não pode mudar de tamanho no meio da apresentação */
+  color:color-mix(in srgb, var(--rot-dim), var(--rot-ink) calc(var(--acesa) * 100%));
+  opacity:calc(.42 + var(--acesa) * .58);
+  transition:color .5s ease, opacity .5s ease;
+}
+.rot__pt{
+  flex:0 0 auto; width:clamp(16px,1.7cqw,29px); height:3px; border-radius:999px;
+  transform:scaleX(calc(.35 + var(--acesa) * .65)); transform-origin:left center;
+  transition:transform .6s var(--rot-curva);
+}
+.rot__it--existente .rot__pt{background:var(--rot-existente)}
+.rot__it--realizar  .rot__pt{background:var(--rot-realizar)}
+.rot__it--andamento .rot__pt{background:var(--rot-andamento)}
+.rot__it b{font-weight:500}
+.rot__it span{color:var(--rot-dim); font-size:.88em}
+
+/* ==========================================================================
+   O CONVITE E O PASSADOR SAÍRAM  (25/08/2026)
+
+   "Toque para percorrer" convidava para um percurso que não existe mais, e o
+   passador media uma posição numa sequência de um item só. Os dois são o
+   padrão que este projeto já nomeou cinco vezes: a variante estática herdando
+   os controles do componente animado que ela substituiu.
+
+   `display:none` e não remoção do HTML: a marcação é do componente, e o dia em
+   que os passos voltarem, voltam com ela. O que não pode é ficar na tela
+   prometendo um gesto que não responde.
+   ========================================================================== */
+.rot__convite,
+.rot__nav{ display:none; }
+
+/* ============================================================
+   O PASSADOR — sem setas, por decisão de padrão.
+   Setas dizem "há mais coisa" e nada sobre ONDE se está.
+   ============================================================ */
+.rot__nav{
+  position:absolute; z-index:5; left:3.4cqw; bottom:clamp(10px,1.35cqw,23px);
+  display:flex; align-items:center;
+  padding:clamp(4px,.45cqw,8px) clamp(8px,.9cqw,16px);
+  border-radius:999px;
+  background:rgba(8,11,14,.62);
+  border:1px solid var(--rot-linha);
+  backdrop-filter:blur(14px) saturate(1.05);
+  -webkit-backdrop-filter:blur(14px) saturate(1.05);
+  opacity:0; transition:opacity .6s ease .6s;
+}
+.rot--vivo .rot__nav{opacity:1}
+.rot__pista{
+  position:relative; width:clamp(105px,13cqw,230px); height:24px;
+  display:flex; align-items:center; cursor:grab; touch-action:none;
+}
+.rot__pista[data-arrasto="1"]{cursor:grabbing}
+.rot__trilho,.rot__cheio{position:absolute; left:0; right:0; height:2px; border-radius:999px}
+.rot__trilho{background:rgba(255,255,255,.14)}
+.rot__cheio{
+  background:var(--rot-existente); transform-origin:left center;
+  transform:scaleX(var(--p,0));    /* scaleX, nunca width */
+  transition:transform .45s var(--rot-curva);
+}
+.rot__thumb{
+  position:absolute; left:0; width:clamp(22px,2.1cqw,38px); height:9px;
+  border-radius:999px; background:var(--rot-existente);
+  /* --curso é a pista útil em px, escrita só no resize: porcentagem
+     em translateX se refere ao próprio elemento, então não dá para
+     expressar "pista menos thumb" sem medir uma vez. */
+  transform:translateX(calc(var(--p,0) * var(--curso,0px)));
+  box-shadow:0 0 clamp(6px,.85cqw,15px) rgba(242,214,75,.5);
+  transition:transform .45s var(--rot-curva);
+}
+.rot__pista[data-arrasto="1"] .rot__cheio,
+.rot__pista[data-arrasto="1"] .rot__thumb{transition:none}
+.rot__pista:focus{outline:none}
+.rot__pista:focus-visible{outline:2px solid var(--rot-existente); outline-offset:6px; border-radius:999px}
+
+/* ---------- modo estreito ----------
+   CONTAINER query, não media. Abaixo de 720cqw o mapa tem menos de
+   720px e as rotas — que têm 3,4 unidades de 1064 — caem para menos
+   de 2,3px na tela: finas demais para se ler contra o ruído da foto
+   de satélite. A legenda sai de cima do mapa e desce para baixo
+   dele, e o traço engrossa. */
+@container (max-width: 720px){
+  .rot{aspect-ratio:auto; cursor:default; padding-bottom:clamp(44px,12cqw,60px)}
+  .rot__mapa{position:relative; aspect-ratio:1064/748}
+  .rot__veu{height:auto; bottom:auto; aspect-ratio:1064/748}
+  /* o corredor engrossa para sobreviver à redução: em 390px de
+     container, 14 unidades de 1064 dão 5,1px de faixa — fino demais
+     contra o ruído de uma foto de satélite. 26 dá 9,5px. */
+  .rot{--rot-corredor:26}
+    .rot__cabeca{position:static; width:auto; padding:clamp(13px,3.6cqw,22px) clamp(12px,3.4cqw,20px) 0}
+  .rot__titulo{font-size:calc(clamp(18px,5.4cqw,28px) + var(--capa) * clamp(4px,1.6cqw,9px))}
+  .rot__chamada p{font-size:clamp(12px,3.4cqw,15px)}
+  .rot__legenda{position:static; margin:clamp(12px,3.4cqw,20px) clamp(12px,3.4cqw,20px) 0;
+                bottom:auto; left:auto}
+  .rot__it{font-size:clamp(12px,3.2cqw,15px)}
+  .rot__nav{position:static; margin:clamp(12px,3.4cqw,20px) auto 0; width:max-content; left:auto}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .rot__m,.rot__cabeca,.rot__titulo,.rot__chamada,.rot__legenda,
+  .rot__it,.rot__pt,.rot__cheio,.rot__thumb,.rot__nav{
+    transition-duration:.01ms !important; transition-delay:0s !important;
+  }
+  .rot__convite i{animation:none}
+}
+
+/* ==========================================================================
+   O ENCAIXE NA PÁGINA — a seção que trava enquanto as rotas passam
+
+   Mesmo molde da anatomia e do ecossistema: `js/secao-passos.js` prende o
+   `.rot-pin` com o ScrollTrigger e converte o progresso da rolagem em passo.
+   O componente não prende mais nada sozinho (ver SITE_PIN em js/rotas.js).
+
+   A ALTURA MANDA, e aqui mais do que nas outras. A peça é 1064×748 — 1,42:1,
+   e não 16:9. Numa janela 1920×1080 a altura livre é que decide: a largura sai
+   de `--sp-livre × 1064/748`, o que dá 1536 numa tela de 1920 e deixa 192px de
+   cada lado. É NESSAS BARRAS QUE O CINZA APARECE, e é por isso que a seção é
+   `data-tom="grafite"` — o pedido do dono, "no fundo cinza também".
+
+   O CANTO ARREDONDADO FICA, ao contrário da anatomia. Lá a regra da casa
+   mandou tirar porque a cena ocupa a tela de borda a borda e canto redondo
+   diria "card dentro de página". Aqui ela NÃO ocupa: já existem barras
+   laterais, a peça já é um objeto sobre o fundo, e o canto reto é que ficaria
+   estranho ao lado dos cards em blur que ela carrega dentro.
+
+   `--sp-folga:0`: o motor reserva 12px de respiro ao medir a altura livre, o
+   que está certo para uma cena que divide a tela com texto. Esta não divide —
+   o título é da própria peça, desenhado na capa dela.
+   ========================================================================== */
+.rot-pin{ position:relative; }
+
+@media (min-width:1025px){
+  #rotas{ padding-block:0; --sp-folga:0; }
+
+  #rotas .rot-pin{
+    position:relative;
+    min-height:100svh;
+    display:grid; align-content:center;
+    /* o respiro lateral SAIU junto com a moldura: a cena vai de canto a canto */
+    padding-inline:0;
+    overflow:clip;
+  }
+  /* ------------------------------------------------------------------------
+     A CENA PREENCHE O QUADRO INTEIRO  (25/08/2026)
+
+     "Ajuste as imagens até as bordas."
+
+     `#rotas` era uma das DUAS seções deixadas de fora quando as outras cinco
+     foram corrigidas (ver "A CENA PREENCHE O QUADRO INTEIRO" em
+     css/bento.css). O motivo estava escrito e era bom: os 34 traços de rota
+     viviam no viewBox do mapa, e abrir mão da proporção desencontraria desenho
+     e posição.
+
+     OS TRAÇOS SAÍRAM. Com a fotografia sozinha, não há geometria calibrada
+     contra a proporção — e a cena passa a ter a largura da tela e a altura
+     livre, como as outras cinco. O interior se acomoda porque é elástico: a
+     `<img>` é `object-fit:cover` e as caixas de texto são `inset`.
+
+     Medido em 1915×964 na correção original: a fórmula antiga devolvia 1714px
+     de cena e deixava **201px de página** repartidos entre os dois lados. Era
+     essa a borda.
+     ------------------------------------------------------------------------ */
+  #rotas .rot-pin .rot{
+    width:100%;
+    aspect-ratio:auto;
+    height:var(--sp-livre, 100svh);
+    max-width:none;
+    margin-inline:0;
+    border-radius:0;   /* quina arredondada é de cartão; isto é lâmina */
+  }
+
+  /* --- só o modo site: o curso da rolagem ---
+     46svh por passo é a mesma medida da anatomia. Com 4 passos (a capa, o
+     mapa limpo e as três rotas somam N=4) o curso fica em 100 + 184 = 284svh:
+     quase três telas de rolagem para percorrer a peça, que é o ritmo das
+     outras seções travadas do deck. */
+  /* SEM CURSO DE ROLAGEM (25/08/2026). A seção mostra tudo de uma vez, então
+     não há o que percorrer. `--sp-n` nem chega a ser escrito — js/secao-passos.js
+     volta antes de criar o pin quando `total` é 0 —, e o padrão do `var()` era
+     4: sem esta regra fora do caminho, a seção continuaria pedindo quatro telas
+     de rolagem para nada acontecer. */
+  html:not(.pmode-active) #rotas{ min-height:100svh; }
+}
+
+/* ==========================================================================
+   ABAIXO DE 1024 A SEÇÃO NÃO TRAVA — é a mesma regra das outras cenas do
+   deck (js/secao-passos.js nem registra nesse tamanho). A peça vira uma cena
+   normal no fluxo, com o passador e o toque no palco fazendo o percurso.
+   ========================================================================== */
+@media (max-width:1024px){
+  #rotas{ padding-block:clamp(48px,8vh,90px); }
+  #rotas .rot-pin{ padding-inline:var(--gutter); }
+}
+
+/* ==========================================================================
+   A ESPESSURA DO TRAÇO — medida no arquivo de referência (25/08/2026)
+
+   A peça está fixa em `data-mask="off"` (ver a marcação da seção), e nesse
+   modo a regra do componente deriva a espessura de `--rot-corredor * .28` =
+   3,9 unidades. Isso é fino demais para o que a referência mostra.
+
+   O número saiu de uma divisão, e não do olho: o arquivo
+   `mapa-rotas linhas.png` tem 15.232 pixels de amarelo para 2.526 unidades de
+   traçado extraído — 6,0 de largura média. É essa a linha que o dono desenhou,
+   e é essa que a peça passa a desenhar.
+
+   O foco continua engrossando, na mesma proporção de 1,35 que o componente já
+   usava entre traço normal e traço em foco.
+   ========================================================================== */
+/* ── E DEPOIS AFINOU  (25/08/2026, pedido do dono: "estão muito grossas,
+   deixe mais finas e sutis") ───────────────────────────────────────────────
+
+   Os 6 do parágrafo acima são a largura MÉDIA do traço no arquivo de
+   referência, e a conta estava certa. O que a conta não sabia é em que tamanho
+   aquele arquivo seria visto: numa janela 1920×1080 o `.rot` tem 1.536px, cada
+   unidade do viewBox vale 1,44px, e as 6 unidades viram **8,7px de traço** por
+   cima de uma foto de satélite. É desenho de mapa de metrô, não de rota.
+
+   3,4 unidades = **4,9px** na mesma tela. Continua sendo uma linha cheia e com
+   ponta arredondada, e passa a ler como sobreposição a uma foto em vez de
+   substituí-la.
+
+   O FOCO MANTÉM A RAZÃO DE 1,35 que o componente usa desde o começo: 4,6
+   unidades. Engrossar em proporção é o que faz o realce ser lido como realce e
+   não como outra rota.
+
+   NO ESTREITO A REDUÇÃO É MENOR, e de propósito. A regra de baixo existe
+   porque num contêiner de 335px cada unidade vale 0,31px — as 6 originais
+   davam 1,9px, um fio de cabelo. Aplicar a mesma proporção deixaria 1,07px, ou
+   seja, o defeito que aquela regra foi escrita para consertar. Ela cai de 10
+   para 7 (2,2px em 335px, 3,7px em 560), que é o mínimo para uma linha ainda
+   ser uma linha num telefone. */
+.rot[data-mask="off"] .rot__g--linha .rot__m{ stroke-width:3.4; }
+.rot[data-mask="off"] .rot__g--linha.rot__g--foco .rot__m{ stroke-width:4.6; }
+
+/* NO MODO ESTREITO O TRAÇO ENGROSSA, pela mesma razão que o corredor
+   engrossava: em 335px de container, 6 unidades de 1064 dão 1,9px de tela — um
+   fio de cabelo. O componente já tratava isso subindo --rot-corredor; aqui a
+   espessura é explícita, então o ajuste também precisa ser. */
+@container (max-width:560px){
+  .rot[data-mask="off"] .rot__g--linha .rot__m{ stroke-width:7; }
+  .rot[data-mask="off"] .rot__g--linha.rot__g--foco .rot__m{ stroke-width:9.5; }
+}
+
+/* ==========================================================================
+   AJUSTES DO DONO — 25/08/2026, à vista da tela
+
+   Quatro pedidos, e os quatro moram aqui em vez de dentro do bloco do
+   componente: mantendo a folha original intacta, dá para ver de relance o que
+   é dele e o que é nosso — e reverter qualquer um é apagar uma regra.
+   ========================================================================== */
+
+/* 1 · O CABEÇALHO ESTAVA POR BAIXO DA NAVBAR.
+
+   O componente põe a cabeça em `top:6%`. Ele foi desenhado para abrir sozinho
+   num arquivo, onde 6% é folga de sobra; aqui a peça ocupa a tela inteira e os
+   6% de 900px dão 54 — a navbar tem 81 e passava por cima do "MOBILIDADE
+   URBANA".
+
+   A FORMA É `max(piso, proporção)`, E NÃO `calc(max(...) + ...)`. A primeira
+   versão foi escrita com o `max` DENTRO do calc — `calc(max(6%,96px) + var(--capa)*14%)`
+   — e o navegador devolveu 96px em todos os passos: o termo da capa
+   simplesmente sumiu, sem erro nenhum no console. Aninhar `max()` de unidades
+   mistas dentro de uma soma com porcentagem é onde a conta se perde. Com o
+   `max` POR FORA, os dois lados são expressões inteiras e cada uma resolve
+   sozinha.
+
+   E o piso é o que resolve o problema: a porcentagem sozinha dá 6% de 900 =
+   54px, e a navbar tem 81 — era ela que cobria o "MOBILIDADE URBANA". Em
+   janela alta o lado proporcional volta a ganhar e o cabeçalho desce com a
+   peça, que é o comportamento que o componente queria. */
+@media (min-width:1025px){
+  .rot .rot__cabeca{
+    top:max(96px, calc(6% + var(--capa) * 14%));
+  }
+}
+
+/* 2 · O PASSADOR SAI DE CENA.
+
+   Ele era a única leitura de posição quando a peça andava por gesto próprio.
+   Aqui quem anda é a rolagem da página (ver SITE_PIN em js/rotas.js) — e a
+   posição já é dita duas vezes: pelo próprio percurso da barra de rolagem e,
+   em apresentação, pelo trilho de pontos do deck. Um terceiro indicador no
+   canto do mapa é ruído.
+
+   `display:none` e não `visibility`: sem ele o ResizeObserver do componente
+   continua medindo uma caixa de zero e escrevendo `--curso:0`, que é inócuo, e
+   o elemento sai da árvore de acessibilidade em vez de virar um slider
+   invisível que o leitor de tela anuncia. */
+.rot .rot__nav{ display:none; }
+
+/* 3 · "TOQUE PARA PERCORRER" MAIOR E LARANJA.
+   4 · "ROTAS ESTRATÉGICAS" TAMBÉM LARANJA.
+
+   O LARANJA É O DA MARCA (`--gold`, #EF9F54) E NÃO O DA ROTA (#FF8A2B), e a
+   diferença importa: o laranja das rotas é um ESTADO DA OBRA — "projeto
+   aprovado, obra não iniciada" — e está na legenda dizendo isso. Pintar o
+   título com ele faria o cabeçalho parecer parte da legenda. São dois laranjas
+   próximos de propósito: um é a marca, o outro é dado. */
+.rot .rot__titulo{ color:var(--gold); }
+.rot .rot__convite{
+  color:var(--gold);
+  /* de clamp(8,.76cqw,13) para cá: o convite é a única instrução da tela, e
+     no tamanho antigo ele era menor que a legenda que explica as cores. */
+  font-size:clamp(11px,1.12cqw,19px);
+  letter-spacing:.16em;
+  margin-top:clamp(12px,1.5cqw,26px);
+}
+.rot .rot__convite i{
+  background:var(--gold);
+  width:clamp(20px,2.2cqw,38px); height:2px;
+}
+
+/* ==========================================================================
+   "TOQUE PARA PERCORRER" SAI NO MODO APRESENTAÇÃO  (25/08/2026)
+
+   Ele é a única instrução da tela e continua certo no site: lá quem percorre
+   as quatro rotas é o gesto de quem está lendo a página sozinho.
+
+   Em apresentação a frase é falsa por dois motivos, e o segundo é o que
+   importa. O primeiro é o óbvio: quem conduz não toca em nada, usa o passador
+   de slide. O segundo é que a instrução está apontada para a PLATEIA — é ela
+   que vê a tela —, e a plateia não tem como tocar em coisa nenhuma. Uma
+   instrução dirigida a quem não pode obedecê-la lê como um controle que não
+   está funcionando.
+
+   `display:none` e não `visibility:hidden`: nada mede esta caixa (ao
+   contrário do `.rot__nav`, cujo ResizeObserver é o motivo de ele ficar de pé
+   e invisível logo acima), e sair da árvore de acessibilidade é o
+   comportamento certo para um texto que deixou de valer.
+   ========================================================================== */
+html.pmode-active .rot .rot__convite{ display:none; }
+
+/* ==========================================================================
+   5 · UMA PLACA ATRÁS DO CABEÇALHO — e o número dela é conta, não gosto
+
+   O laranja da marca sobre a foto de satélite não fecha sozinho. Medido no
+   quadro renderizado, na faixa do texto mas FORA dos glifos:
+
+     mediana do mapa ..... laranja 4,97:1   (passa)
+     p99 do mapa ......... laranja 2,89:1   (não passa)
+
+   O p99 é o telhado claro que passa atrás de uma palavra — 30px de mancha que
+   arruínam a palavra que estiver ali e somem numa média. É por ele que se
+   calibra.
+
+   DE ONDE SAI O ALFA. Para o laranja #EF9F54 chegar a 4,5:1 o fundo precisa
+   cair de L=0,119 para L=0,054 — em canal sRGB, de 100 para 69 de 255. A
+   composição sobre preto é `c' = c × (1 − a)`, logo a = 0,31. O núcleo fica
+   acima disso porque a placa é RADIAL e se dissolve: no centro ela sobra, na
+   borda ela some, e o que precisa passar é a média sob as letras.
+
+   RADIAL E NÃO RETANGULAR, pela mesma razão do véu do ecossistema: caixa com
+   aresta no meio de uma foto lê como um card a mais. E não é `--rot-veu`
+   subindo: aquele escurece o mapa INTEIRO, e o mapa é o conteúdo.
+   ========================================================================== */
+.rot .rot__cabeca{ isolation:isolate; }
+.rot .rot__cabeca::before{
+  content:''; position:absolute; z-index:-1; pointer-events:none;
+  inset:-16% -40% -24% -22%;
+  background:radial-gradient(66% 74% at 24% 46%,
+    rgba(6,9,12,.66) 0%, rgba(6,9,12,.52) 44%, rgba(6,9,12,.2) 74%, rgba(6,9,12,0) 100%);
+}

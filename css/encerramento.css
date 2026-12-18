@@ -1,0 +1,264 @@
+/* ==========================================================================
+   Encerramento (#obrigada) — o filme que termina na assinatura.
+
+   A foto `inv-15-conector-global.jpg` deu lugar ao `encerramento.mp4`: 33,5s
+   de renders da torre que terminam no logotipo do World Trade Center
+   Uberlândia, em branco sobre preto.
+
+   ── É CENA, NÃO FUNDO ────────────────────────────────────────────────────
+
+   `data-cena` + `js/cena-video.js`: toca UMA vez quando a seção entra em foco
+   e trava no último quadro, sem seek (o motor usa `requestVideoFrameCallback`
+   para pausar exatamente no quadro que já está na tela — o porquê está
+   escrito lá). O `data-fps="30"` no HTML não é decoração: sem saber o tamanho
+   de um quadro o motor não consegue decidir "falta menos de um quadro".
+
+   Pôr em laço um filme de encerramento desfaria o próprio encerramento.
+
+   ── POR QUE O CONTEÚDO SE ABRIU AO MEIO ──────────────────────────────────
+
+   Medido no último quadro, o logotipo ocupa x 21,3%–78,8% e **y 43,0%–57,1%**
+   — a faixa central inteira. A copy desta seção morava toda no rodapé, num
+   bloco de 352px que, numa tela de 900, começava em y=467 (51,9%): ela caía
+   POR CIMA do logotipo, que é justamente o que o filme passou 33 segundos
+   construindo.
+
+   Então a lâmina virou três faixas:
+
+     topo   (0–38%)   kicker + título
+     meio   (38–62%)  vazio — é onde o logotipo aterrissa
+     base   (62–100%) palavras de fecho + QR
+
+   A faixa livre de 40%–60% não é chute. Ela cobre todas as proporções de tela
+   porque `object-fit:cover` só corta na direção sobrando:
+
+     4:3 a 16:9 ....... o vídeo preenche pela altura, e a faixa fica onde
+                        está no arquivo: 43,0%–57,1%
+     21:9 (ultrawide) . o vídeo preenche pela largura e é cortado em cima e
+                        embaixo; medido, a faixa cresce para 40,6%–59,5%
+
+   Ou seja: 40–60% é exatamente o pior caso, e as duas rampas (38→42 e 58→62)
+   ficam fora dele.
+
+   ── A CORTINA, MEDIDA — E ELA SAI DE CENA NO FIM ─────────────────────────
+
+   A `.scrim-blackout` que a seção usava põe `opacity:.4` na imagem e um preto
+   quase sólido por cima — some com o filme e some com o logotipo junto.
+
+   E aqui está o problema que não tem solução por cortina fixa: o logotipo é
+   BRANCO sobre PRETO. Qualquer véu uniforme derruba o branco sem mexer no
+   preto. A .44 do meio desta cortina ele cairia para 5,2:1 contra o próprio
+   fundo — legível, mas cinza, e cinza não é a assinatura de ninguém.
+
+   A primeira tentativa foi geométrica: cortina densa nas duas faixas de
+   texto e ABERTA entre 42% e 58%, onde o logotipo aterrissa. Passou nos
+   números (gold 5,60 e 6,35) e reprovou nos olhos — durante os 29 segundos de
+   filme claro, a abertura vira uma TARJA HORIZONTAL brilhante cortando a
+   torre ao meio. Parecia defeito de renderização, não decisão.
+
+   O que resolve é o tempo, não o espaço. A cortina é uma vinheta suave — que
+   é como um filme costuma ser tratado — e ela SAI DE CENA quando o filme
+   chega ao trecho preto. Medido quadro a quadro, a média do quadro cai para
+   ~0,02 a partir de 29,5s e não sobe mais: dali em diante o que existe é a
+   marca desenhando-se sobre preto. O `data-assina="29.6"` no HTML é esse
+   ponto, e o motor está em js/encerramento.js.
+
+   Ou seja: cortina enquanto há filme claro atrás do texto; preto limpo,
+   cortina nenhuma, quando o logotipo entra. O logotipo aterrissa em branco de
+   verdade.
+
+   Pior pixel em P99 sobre 134 quadros do filme, nas faixas onde há texto:
+
+                        faixa do topo          faixa da base
+     sem cortina        gold 1,70 · ink 1,12   gold 1,70 · ink 1,12
+     esta vinheta       gold 5,38 · ink 10,26  gold 5,65 · ink 10,75
+
+   O filme é claro do começo ao fim (P99 entre 0,68 e 0,98 em TODAS as dez
+   faixas horizontais), e por isso os números sem cortina são iguais nas duas:
+   não existe canto escuro para aproveitar. Foi medida também uma vinheta mais
+   aberta no meio (.30 em vez de .44): bonita, e gold 3,95 — reprovada.
+
+   ── E ELA É PRETO PURO, NÃO O rgba(8,9,12) DA CASA ───────────────────────
+
+   Este é o único lugar do site onde a diferença aparece. O último quadro é
+   preto ZERO fora do logotipo — medido, rgb(0,0,0) em toda a largura. O
+   cinza-tinta da casa sobre preto zero devolve rgb(6,7,9), e toda variação de
+   alfa da cortina passa a desenhar uma emenda visível sobre a assinatura.
+   Preto sobre preto não tem emenda.
+
+   ========================================================================== */
+
+/* `.hero` é flex com `align-items:flex-end` e um `padding-bottom` — as duas
+   coisas empurrariam tudo para o rodapé, que é de onde a copy está saindo. */
+.enc{ display:block; padding-bottom:0; overflow:hidden; }
+
+.enc .enc__midia{ z-index:0; }
+.enc .enc__midia video{
+  width:100%; height:100%; object-fit:cover; display:block;
+}
+
+.enc__veu{
+  position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:linear-gradient(180deg,
+    rgba(0,0,0,.84)   0%,
+    rgba(0,0,0,.80)  30%,
+    rgba(0,0,0,.44)  50%,
+    rgba(0,0,0,.80)  70%,
+    rgba(0,0,0,.86) 100%);
+  opacity:1;
+  transition:opacity 1s ease;
+}
+/* A ASSINATURA. js/encerramento.js põe esta classe quando o filme entra no
+   trecho preto — dali em diante não há mais nada claro atrás do texto, e a
+   cortina só atrapalharia o branco do logotipo. */
+.enc.enc--assina .enc__veu{ opacity:0; }
+
+/* O wrap deixa de ser um bloco no fluxo e passa a ser a moldura das faixas.
+   `inset:0` com `max-width` + `margin:0 auto` continua centrando: as margens
+   automáticas resolvem a sobra entre left:0 e right:0. */
+.enc .enc__wrap{
+  position:absolute; inset:0; z-index:2;
+  pointer-events:none;
+}
+.enc__topo, .enc__base{ position:absolute; left:0; right:0; pointer-events:auto; }
+.enc__topo{
+  top:clamp(96px,13vh,150px);
+  padding-inline:var(--gutter-desktop);
+}
+.enc__base{
+  bottom:clamp(40px,6vh,76px);
+  padding-inline:var(--gutter-desktop);
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:clamp(30px,5vw,80px);
+  align-items:end;
+}
+
+.enc__topo .title-display{ margin-bottom:0; }
+
+.enc__palavras{ display:grid; gap:clamp(14px,2vh,24px); align-content:end; }
+.enc__palavras .lead-hero,
+.enc__palavras .lead,
+.enc__palavras .title-statement{ margin:0; }
+
+/* O CARD DO QR ENCOLHEU. Ele tinha 352px de altura — mais que os 279 que a
+   faixa de baixo oferece numa tela de 900. O que cedeu foi o miolo (o QR de
+   170px virou 132) e não a largura do botão: um QR de 132px projetado numa
+   tela de reunião ainda é lido de longe, e um botão espremido não. */
+.enc__qr .card-glass{
+  text-align:center;
+  padding:20px 22px;
+  max-width:230px;
+}
+.enc__qr img{
+  width:132px; height:132px;
+  border-radius:12px;
+  margin:0 auto 12px;
+  display:block;
+}
+.enc__qr .btn{ margin-top:12px; width:100%; }
+
+/* ── TELA EM PÉ: A TIRA ENTRA NO FLUXO ───────────────────────────────────
+   Duas coisas quebram o arranjo de três faixas num telefone.
+
+   A primeira é o recorte: o logotipo ocupa 57,5% da largura do quadro, e num
+   375×812 o `cover` guarda só a faixa 34,7%–65,3% — sobraria "TRADE CEN".
+
+   A segunda é a altura: a copy desta seção, numa coluna de 375px, é MAIS ALTA
+   que a tela. Com o vídeo em `position:absolute`, a tira 16:9 fica presa no
+   centro da SEÇÃO enquanto o texto corre por cima dela — foi exatamente o que
+   aconteceu na primeira tentativa: "verdadeiro lastro" atravessando o
+   logotipo.
+
+   A correção resolve as duas: no telefone o vídeo SAI do fundo e vira um
+   elemento no fluxo, uma tira 16:9 entre os dois blocos de texto. O logotipo
+   aparece inteiro, nada se sobrepõe, e a leitura fica título → filme → fecho.
+
+   `display:contents` no wrap é o que permite isso: ele some como caixa e
+   `.enc__topo` e `.enc__base` viram itens diretos da seção, ao lado da tira,
+   podendo ser ordenados entre ela. Some também o `max-width` do `.wrap`, que
+   num telefone não fazia diferença — o recuo lateral já vem das duas faixas.
+
+   E a cortina sai: sem texto atrás do vídeo, ela não tem o que proteger. */
+@media (max-width:1024px){
+  .enc{
+    display:grid;
+    grid-template-rows:auto auto 1fr;
+    align-content:start;
+    min-height:100svh;
+  }
+  .enc .enc__wrap{ display:contents; }
+
+  .enc .enc__midia{
+    position:static; inset:auto;
+    order:2;
+    width:100%; aspect-ratio:16/9;
+    margin-block:clamp(28px,5vh,52px);
+  }
+  /* o contêiner já é 16:9, igual ao arquivo: `cover` não corta nada e evita a
+     tarja de meio pixel que o `contain` deixa em alturas fracionárias */
+  .enc .enc__midia video{ object-fit:cover; }
+
+  .enc__veu{ display:none; }
+
+  .enc__topo{ order:1; position:static; padding-top:clamp(80px,12vh,120px); }
+  .enc__base{
+    order:3; position:static; bottom:auto;
+    grid-template-columns:minmax(0,1fr);
+    gap:clamp(24px,4vh,40px);
+    align-items:start; align-content:start;
+    padding-bottom:clamp(36px,6vh,64px);
+  }
+  .enc__qr{ justify-self:start; }
+
+  /* ══════════════════════════════════════════════════════════════════════
+     FASE 6 — A ORDEM DO ENCERRAMENTO NO CELULAR  (25/08/2026)
+
+     Pedido do dono: "o vídeo tem um espaçamento muito grande; suba o QR Code
+     para cima e a parte de obrigado desça ela".
+
+     ── O QUE ESTAVA LÁ, MEDIDO A 390 ────────────────────────────────────
+
+         y   0–137   "Obrigado."     com 101px de padding acima dele
+         y 137–180   nada             43px
+         y 180–399   o vídeo
+         y 399–441   nada             42px
+         y 441–565   as duas frases
+         y 565–598   nada             33px
+         y 598–885   o cartão do QR
+
+     Cento e oitenta e seis pixels de vão só em volta do vídeo, e a chamada
+     para ação — o QR — no ponto mais baixo da lâmina mais baixa do deck.
+
+     ── A ORDEM NOVA ─────────────────────────────────────────────────────
+
+     Vídeo, QR, frases, "Obrigado.". O QR sobe para logo abaixo da imagem, que
+     é onde a pessoa ainda está olhando; as frases sustentam; e o "Obrigado." —
+     que é despedida, não abertura — passa a fechar a lâmina, encostado no
+     rodapé que assina.
+
+     No desktop nada disso muda: lá a composição é em duas colunas, com o
+     "Obrigado." no alto à esquerda e o QR no canto inferior direito, e as duas
+     coisas convivem porque há largura para as duas.
+
+     ── E O RESPIRO EM VOLTA DO VÍDEO ────────────────────────────────────
+
+     `margin-block` de 28–52px em cima E embaixo, mais os 80–120 de padding do
+     bloco do título. Somados, quase um quinto da lâmina em nada. O vídeo é a
+     imagem de fechamento: ele quer encostar no que vem antes e no que vem
+     depois, não flutuar. */
+  #obrigada .enc__midia{ order:1; margin-block:clamp(10px,1.8vh,20px); }
+  #obrigada .enc__base { order:2; }
+  #obrigada .enc__topo {
+    order:3;
+    padding-top:clamp(22px,3.6vh,38px);
+    padding-bottom:clamp(28px,5vh,48px);
+  }
+  #obrigada .enc__qr      { order:1; justify-self:center; }
+  #obrigada .enc__palavras{ order:2; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  /* o motor já não toca o vídeo; fica o pôster, e a cortina continua valendo */
+  .enc .enc__midia video{ opacity:1; }
+}

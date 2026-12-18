@@ -1,0 +1,391 @@
+/* ==========================================================================
+   FORMAS DE CENA — o overlay decorativo (integrado em 25/08/2026)
+
+   Componente pronto, de components/formas/formas cenas/. O PROMPT-FORMAS.md
+   de lá é a fonte sobre o motor; aqui ficam só as decisões da INTEGRAÇÃO.
+
+   ── AS CORES APONTAM PARA OS TOKENS DA CASA ──────────────────────────────
+
+   O componente veio com dois hexadecimais medidos em capturas do site:
+   `#E58D40` e `#D7D4DC`. O próprio PROMPT manda trocá-los por referência
+   quando o site tiver tokens, e a razão é a de sempre: copiar o hex funciona
+   hoje e cria uma segunda fonte da verdade para amanhã.
+
+     laranja  ->  var(--gold)   #EF9F54, a cor da marca
+     branco   ->  NÃO existe como token, e não podia mesmo
+
+   O "branco" do componente é uma linha CLARA, e ela nasceu de capturas de
+   lâminas escuras. Cinco das seis seções que vão receber formas são de PAPEL:
+   uma linha `#D7D4DC` sobre branco tem 1,3:1 — ela não fica discreta, ela
+   desaparece. Por isso o token daqui é declarado POR TOM, e não uma vez só.
+
+   ── E O LARANJA NO TOM LARANJA ───────────────────────────────────────────
+
+   Na matriz o laranja é o FUNDO. Uma forma laranja ali seria invisível pelo
+   mesmo motivo. Ela não recebe formas hoje, mas a regra fica escrita: no tom
+   laranja a tinta das formas é o grafite, como a do texto.
+
+   ── O EMPILHAMENTO É O RISCO REAL ────────────────────────────────────────
+
+   O PROMPT diz, com todas as letras, que o erro mais provável da instalação é
+   o z-index: a regra de espaço impede SOBREPOSIÇÃO DE ÁREA, não empilhamento.
+   Aqui o `.wrap` da casa já resolve quatro das seis seções — ele é
+   `position:relative; z-index:1` desde sempre, e o overlay fica em 0. As duas
+   que não usam `.wrap` (a anatomia e o comercial, que montam a cena dentro de
+   um pin) ganham a promoção explícita no fim deste arquivo.
+   ========================================================================== */
+/* ============================================================
+   AS CORES — troque só isto.
+
+   Os tokens vivem em .fmz, NÃO em :root: este overlay é embutido em
+   página alheia por definição, e declarar --laranja no :root
+   sequestraria o site inteiro.
+
+   Medidos nas capturas:
+     laranja ..... rgb(229,141,64)
+     branco ...... rgb(215,212,220)
+     borda ....... 1 px em TODAS as formas de contorno
+   1px não é "fino demais": é o que faz a forma ler como marcação de
+   diagramação e não como caixa de conteúdo.
+   ============================================================ */
+.fmz{
+  /* ver o cabeçalho: hex viraram token, e o "branco" virou por-tom */
+  --fmz-laranja:  var(--gold);
+  --fmz-branco:   rgba(51,51,51,.30);
+  --fmz-borda:    1px;
+
+  /* ---------- as três regras de espaço ----------
+
+     MARGEM: faixa morta nas quatro bordas do overlay, em % da
+     largura. Nenhuma forma para dentro dela. Sem isso a forma encosta
+     no limite da seção e some a sensação de composição.
+
+     RESPIRO: distância mínima entre a forma e qualquer texto ou
+     imagem, em % da largura. É o que impede o encostar — colisão
+     zero já bastaria para não sobrepor, mas uma forma a um pixel do
+     texto lê como erro de alinhamento.
+
+     Os dois são em % da LARGURA nos dois eixos, de propósito: uma
+     margem que muda de tamanho conforme o eixo faz a composição
+     parecer torta em seção larga e baixa. */
+  --fmz-margem:   3.5;
+  --fmz-respiro:  2.6;
+
+  /* FOLGA além da borda, em % da largura. O curso de cada forma é
+     CALCULADO: uma forma a 60% da largura que vem da direita precisa
+     de 40% só para chegar na borda. Com curso fixo, forma perto do
+     meio começava DENTRO do enquadramento e aparecia em vez de
+     entrar. 6% é o quanto ela fica escondida antes de começar —
+     margem para o antecipar da curva, que passa do ponto. */
+  --fmz-folga:    6;
+
+  /* VELOCIDADE, em % da largura por segundo. A duração de cada forma
+     é derivada: curso ÷ velocidade. Todas viajam no mesmo ritmo, e
+     não no mesmo tempo — com duração igual, a que percorre 46%
+     andaria quase o dobro da que percorre 26%, e o olho lê isso como
+     erro. 42 põe as durações entre 0,5s e 1,1s, na faixa do reveal
+     da casa. */
+  /* MAIS SUAVE, SEGUNDA PASSADA (25/08/2026, pedido do dono: "entrando de
+     forma mais suave e mais duração, e não rápida — com framer motion").
+
+     Três valores mudam, e os três pelo mesmo motivo: a forma tem de chegar
+     DEPOIS da palavra que ela acompanha, não junto.
+
+     ── velocidade  30 -> 18 ────────────────────────────────────────────────
+     42 era a origem do componente (0,5–1,1s); 30 foi a primeira correção
+     (0,87–1,53s). Os cursos que os três conjuntos realmente usam ficam entre
+     26 e 40% da largura — as formas pousam perto das bordas, e o curso é
+     calculado até a borda mais próxima. A 18 isso vira:
+
+         curso 26%  ->  1,44s        curso 34%  ->  1,89s
+         curso 30%  ->  1,67s        curso 40%  ->  2,22s
+
+     Contra os 0,95s do reveal de texto, a forma passa a levar de uma vez e
+     meia a duas vezes o tempo de uma palavra. É essa razão que faz a
+     decoração parecer estar acompanhando o texto, e não competindo com ele.
+
+     ── passo  150ms -> 230ms ───────────────────────────────────────────────
+     Alongar a viagem sem alongar o intervalo faria as quatro formas do
+     conjunto do hero viajarem quase todas ao mesmo tempo, e a coreografia
+     viraria um bloco. A 230ms a quarta parte aos 690ms e o conjunto fecha
+     perto de 2,9s.
+
+     ── curva: a MOLA, e é isto que o dono chama de "framer motion" ─────────
+     Era `cubic-bezier(.16,1.1,.3,1)`, a curva de saída do componente: rápida
+     no começo, freando no fim. Passa a ser a MESMA de `--mot-mola`, em
+     css/texto-motion.css — `cubic-bezier(.22,1.22,.36,1)`.
+
+     Ela passa do ponto e volta: no pico chega a 1,016 do percurso, ou seja
+     ~1,6% do curso além do lugar de descanso, e assenta. Num curso de 30% da
+     largura isso são 9 px numa janela de 1920 — pequeno demais para se ler
+     como erro e grande o bastante para o olho sentir peso. É a diferença
+     entre "a forma parou" e "a forma se acomodou", e é literalmente o que a
+     biblioteca que ele citou faz.
+
+     O hexadecimal da curva está escrito aqui em vez de apontar para
+     `--mot-mola` porque aquele token vive em `.mot`, e `.fmz` não descende
+     de `.mot`. Uma cópia de um valor que não é herdável é cópia; apontar
+     para um token fora do escopo seria um `var()` que não resolve. */
+  /* `--fmz-vel` NÃO GOVERNA MAIS NADA, e nem `--fmz-folga`. Continuam sendo
+     lidos pelo motor (js/formas-cena.js), que escreve `--curso` e `--lado` por
+     forma. `--lado` a entrada usa; `--curso` não, porque o percurso agora é
+     fixo em 46px, como o do card da trajetória.
+
+     Não foram arrancados do motor de propósito: aquele arquivo é do
+     componente, o cálculo custa nada, e voltar à entrada por curso é trocar o
+     bloco "AS FORMAS" abaixo — não remexer no algoritmo de posicionamento, que
+     é a parte que o PROMPT do componente pede para não tocar. */
+  --fmz-vel:      18;
+
+  /* ---------- a entrada é a do CARD DA TRAJETÓRIA (25/08/2026) ----------
+
+     "Queria esse efeito que tem nesse texto para as formas no modo site."
+
+     O texto da captura é o card de marco da trajetória (o "9 anos / De mercado
+     consolidado"), e o efeito dele está em js/trajetoria.js, na linha que
+     acende o marco:
+
+         gsap.to(card, { autoAlpha:1, x:0, duration:.75, ease:'power3.out' })
+         partindo de  { autoAlpha:0, x: ±46 }
+
+     Ou seja: DESLIZE LATERAL CURTO de 46px, mais aparecer, em 0,75s, sem
+     repique. Os quatro números abaixo são esse mesmo gesto — não uma
+     interpretação dele.
+
+     E É POR ISSO QUE A MOLA SAIU. A curva anterior (`--mot-mola`) passa do
+     ponto e volta; `power3.out` freia e para. Num deslize de 46px o repique
+     seria metade do percurso — o que numa palavra de título é vida, numa caixa
+     de 250 × 175px é tremor. `cubic-bezier(.165,.84,.44,1)` é o gêmeo em CSS
+     do `power3.out` do GSAP (os dois são quárticos de saída).
+
+     O DESFOQUE TAMBÉM SAIU. O card da trajetória não desfoca, e o desfoque só
+     fazia sentido enquanto a entrada era vertical e longa: ele é o que dá
+     profundidade de campo a uma coisa que vem de longe. Numa passada de 46px
+     não há longe.
+
+     PASSO 150ms e não 230: é a mesma proporção de antes (20% da duração), e
+     proporção é o que mantém a coreografia legível quando a duração muda. */
+  --fmz-dur:      .75s;
+  --fmz-passo:    150ms;   /* atraso entre uma forma e a seguinte */
+  --fmz-desliza:  46px;    /* o mesmo x do card da trajetória */
+  --fmz-curva:    cubic-bezier(.165,.84,.44,1);   /* = power3.out do GSAP */
+}
+
+/* ============================================================
+   O OVERLAY
+
+   Absoluto, cobrindo o pai inteiro, pointer-events:none. Zero layout
+   shift: não ocupa espaço no fluxo e não intercepta um clique.
+
+   O pai precisa de position != static. O JS confere e promove para
+   relative se necessário — em vez de deixar o overlay escapar para o
+   ancestral posicionado mais próximo e cobrir meia página.
+
+   overflow:hidden é o que esconde a forma antes de ela entrar. Sem
+   isso ela apareceria voando por cima da seção vizinha.
+   ============================================================ */
+.fmz{
+  position:absolute; inset:0;
+  pointer-events:none;
+  overflow:hidden;
+  z-index:var(--fmz-z, 1);
+}
+
+/* ============================================================
+   AS FORMAS — A ENTRADA É A DO CARD DA TRAJETÓRIA  (25/08/2026)
+
+   O gesto está descrito nos tokens acima, com a linha de js/trajetoria.js de
+   onde ele veio. Aqui é a tradução:
+
+     autoAlpha 0 -> 1   vira  opacity
+     x ±46 -> 0         vira  translateX(--lado × --fmz-desliza)
+
+   ── O LADO JÁ ESTAVA CALCULADO ──────────────────────────────────────────
+
+   `--lado` é escrito pelo motor (js/formas-cena.js) e vale 1 ou -1: a borda
+   mais próxima de onde a forma pousou. Na trajetória o sinal vem da coluna em
+   que o card está (`.jl` entra de -46, `.jr` de +46) — é a mesma ideia, "vem
+   do lado a que pertence", e por isso não precisei de nada novo.
+
+   `--curso` continua sendo escrito e agora NÃO É USADO: o percurso é fixo em
+   46px, como o do card. Ver a nota nos tokens sobre por que ele não foi
+   arrancado do motor.
+
+   ── E POR QUE NÃO É MAIS A MESMA ENTRADA DO TEXTO ───────────────────────
+
+   Foi, por algumas horas: subida de 34% da própria altura, desfoque de 9px e a
+   mola do `--mot-mola`. O dono apontou outro texto, e o outro texto tem outro
+   gesto. Os dois são "framer motion" no vocabulário dele; a diferença é que o
+   card da trajetória é uma CAIXA e o título é uma PALAVRA — e o que serve para
+   uma linha de tipografia (subir e sair de foco) não é o que serve para um
+   retângulo (chegar de lado e parar).
+   ============================================================ */
+.fmz__f{
+  position:absolute;
+  left:calc(var(--x) * 1%);
+  top:calc(var(--y) * 1%);
+  width:calc(var(--w) * 1%);
+  height:calc(var(--h) * 1%);
+  opacity:0;
+}
+.fmz--vivo .fmz__f{
+  /* `will-change` só sob `--vivo`: declarado na regra base ele promoveria a
+     camada das dezenove formas do documento inteiro, paradas, por causa de uma
+     animação de três quartos de segundo. */
+  will-change:transform, opacity;
+  animation:fmz-entra var(--fmz-dur) var(--fmz-curva) both;
+  animation-delay:calc(var(--i) * var(--fmz-passo));
+}
+
+@keyframes fmz-entra{
+  from{
+    opacity:0;
+    transform:translate3d(calc(var(--lado) * var(--fmz-desliza)), 0, 0);
+  }
+  to{
+    opacity:1;
+    transform:translate3d(0, 0, 0);
+  }
+}
+
+/* cor e estilo são DIMENSÕES INDEPENDENTES: quatro combinações com
+   quatro classes, não com oito. currentColor liga as duas — a cor
+   decide o valor, o estilo decide onde ele é pintado. */
+.fmz__f--cheio  {background:currentColor}
+.fmz__f--linha  {border:var(--fmz-borda) solid currentColor}
+.fmz__f--laranja{color:var(--fmz-laranja)}
+.fmz__f--branco {color:var(--fmz-branco)}
+
+/* ---------- diagnóstico ----------
+   data-debug="1" no overlay pinta o que o motor entendeu: vermelho
+   onde há conteúdo, verde onde a forma pousou. É como se confere que
+   a regra está sendo obedecida sem adivinhar olhando. */
+.fmz[data-debug="1"] .fmz__o{
+  position:absolute; background:rgba(255,60,60,.16);
+  outline:1px dashed rgba(255,80,80,.5);
+  left:calc(var(--x) * 1%); top:calc(var(--y) * 1%);
+  width:calc(var(--w) * 1%); height:calc(var(--h) * 1%);
+}
+.fmz__o{display:none}
+.fmz[data-debug="1"] .fmz__f{outline:1px dashed rgba(80,255,120,.6)}
+
+/* Sem movimento a forma simplesmente está lá — decoração que não se move é
+   decoração; decoração que não aparece é falta. */
+@media (prefers-reduced-motion: reduce){
+  .fmz--vivo .fmz__f{ animation:none; opacity:1; }
+}
+
+/* ==========================================================================
+   A TINTA POR TOM — ver o cabeçalho
+
+   Sobre papel a linha clara do componente sumiria (1,3:1); sobre mídia e
+   grafite é a escura que some. O mesmo overlay, dois valores.
+
+   `.30` e `.34` e não `--ink-dim` (que vale .78 e .64): estas são marcas de
+   DIAGRAMAÇÃO, não conteúdo. Na força de um texto de apoio elas deixariam de
+   ser acento e passariam a competir com a lâmina.
+   ========================================================================== */
+[data-tom="midia"]   .fmz,
+[data-tom="grafite"] .fmz{ --fmz-branco: rgba(246,241,231,.34); }
+[data-tom="laranja"] .fmz{ --fmz-laranja: var(--grafite); }
+
+/* ==========================================================================
+   AS TRÊS SEÇÕES PRESAS — O OVERLAY MORA NO QUADRO, NÃO NO CURSO  (25/08/2026)
+
+   "Aqui entra por cima do bento grid e não por trás."
+
+   O EMPILHAMENTO ERA O SINTOMA; A CAIXA ERA O DEFEITO. Três das seis seções
+   com formas prendem a cena e usam a altura da <section> como CURSO DA
+   ROLAGEM:
+
+     #presenca-global   (n+1) × 74svh   ≈ 4 telas
+     #anatomia          100svh + 7 × 46svh   ≈ 4,2 telas
+     #comercial         100svh + 8 × 38svh   ≈ 4,0 telas
+
+   O overlay é `inset:0`. Filho da <section>, a caixa dele era o CURSO INTEIRO
+   — quatro telas de altura — enquanto a cena ocupa UMA e fica parada nela do
+   começo ao fim. As três regras de espaço continuavam sendo obedecidas ao pé
+   da letra: no instante da medição a cena ocupava só o primeiro quarto da
+   caixa, e o motor, corretamente, pousava as formas nos três quartos que
+   sobravam. Só que aqueles três quartos são exatamente o caminho que a cena
+   presa percorre depois. Toda forma acabava atravessando o bento.
+
+   Nenhum z-index conserta isso: uma forma atrás de um card que está a 14% de
+   opacidade (`.bt__c` em css/bento.css, enquanto não foi acesa) continua
+   sendo vista, e vista onde não devia estar.
+
+   A CORREÇÃO É DE DOM: o overlay passou a ser filho do PIN. A caixa dele vira
+   o quadro, os obstáculos viram a cena de verdade, e o `overflow:clip` do pin
+   segura o que entra de fora.
+
+   ── E A PROFUNDIDADE VOLTOU PARA A FRENTE  (25/08/2026) ──────────────────
+
+   A primeira versão desta correção mandou o overlay para trás da cena
+   (`--fmz-z:-1`), que era o remédio que o dono tinha proposto para o defeito
+   de cima. Com a caixa consertada, o remédio virou o problema:
+
+     "Quando eu passo o scroll do mouse, as formas vão para o fundo."
+
+   E vão mesmo, e o motivo é o bento. `.bt__c` entra com
+   `opacity: .14 + acesa × .86` — enquanto o card não foi aceso ele é quase
+   transparente e a forma atrás dele aparece; a cada passo da rolagem um card
+   sobe para 100% e ENGOLE a forma. A decoração ia desaparecendo conforme a
+   pessoa apresentava.
+
+   POR QUE "ATRÁS" FUNCIONA NAS OUTRAS QUATRO SEÇÕES E NÃO AQUI: lá o conteúdo
+   é TEXTO SOBRE A PÁGINA — transparente por natureza, e o `.wrap` por cima do
+   overlay não esconde nada. Aqui o conteúdo são PAINÉIS OPACOS. Atrás de um
+   painel opaco não existe "atrás discreto"; existe "não existe".
+
+   Então o overlay volta para a frente, e quem garante que ele não atrapalha
+   continua sendo a REGRA DE ESPAÇO, não a profundidade — que é como o
+   componente foi desenhado desde o começo. No quadro do bento sobram as duas
+   flancos vazias do card de fluxo (os números vivem no terço central), e é
+   exatamente ali que o motor pousa: em cima da superfície branca, longe de
+   qualquer número.
+
+   `--fmz-z: 6` e não 1: a anatomia e o mapa usam z-index interno até 5
+   (`.an__lista`, `.wtc__passos`). Um valor acima do teto dos dois vale para
+   os três casos sem eu precisar saber, em cada um, se o componente cria
+   contexto de empilhamento próprio. `pointer-events:none` continua no
+   overlay, então nada disso rouba um clique das âncoras do mapa.
+
+   SE UM DIA ISTO PRECISAR VOLTAR PARA TRÁS, é uma linha: o `--fmz-z` abaixo.
+   A geometria — o overlay morar no pin — é que não pode voltar.
+
+   CONSEQUÊNCIA A CONFERIR NO NAVEGADOR: dentro do quadro o espaço livre é
+   MUITO menor. Se não couber nada, o motor avisa no console e não monta —
+   comportamento correto, e a resposta honesta para uma cena que ocupa o
+   quadro inteiro.
+   ========================================================================== */
+#anatomia .an-pin,
+#comercial .bt-pin{ position:relative; z-index:1; }
+#presenca-global .wtc__pin{ z-index:0; }
+
+#presenca-global .wtc__pin > .fmz,
+#anatomia .an-pin > .fmz,
+#comercial .bt-pin > .fmz{ --fmz-z: 6; }
+
+/* ==========================================================================
+   AS FORMAS SÃO DO QUADRO DO DESKTOP  (25/08/2026 — fase 5)
+
+   Elas são posicionadas em porcentagem da LÂMINA, e as porcentagens foram
+   escolhidas olhando um quadro de 16:9: a barra laranja passa ao lado da
+   coluna de texto, os quadrados vazados pousam na margem que sobra à direita.
+
+   No celular não sobra margem — a lâmina é uma coluna só, de borda a borda. As
+   mesmas porcentagens jogam a barra em cima do card e os quadrados em cima do
+   texto. Medido no bento a 900px: o retângulo laranja no meio da primeira
+   carta, um quadrado vazado sobre o "15% de ato" e outro sobre o rodapé do
+   segundo card. Foi parte do que o dono chamou de "totalmente desordenado".
+
+   Elas são DECORAÇÃO — `aria-hidden`, sem conteúdo, sem função. Numa tela onde
+   atrapalham a leitura, o certo é não desenhá-las. Reposicionar cada uma das
+   dezenove para o retrato seria calibrar à mão dezenove números que não
+   informam nada.
+
+   Se um dia elas voltarem ao celular, voltam com posições próprias — não com
+   as do desktop. */
+@media (max-width:1024px){
+  .fmz{ display:none; }
+}

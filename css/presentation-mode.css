@@ -1,0 +1,564 @@
+/* ==========================================================================
+   Modo Apresentação — UI (desktop only)
+   Aditivo: nada aqui altera o layout/animações existentes. Toda a UI é
+   injetada por js/presentation-mode.js. Abaixo de 1024px fica tudo oculto
+   (rede de segurança; o JS também tem gate desktop).
+   Tokens herdados de css/tokens.css (--gold, --ink, --ink-dim, --line, --bg).
+   ========================================================================== */
+
+/* ---- grupo: toggle + "Fale conosco" juntinhos, alinhados ---- */
+.pmode-cta-group{ display:flex; align-items:center; gap:12px; }
+
+/* ---- botão que ATIVA o modo (redondo, mesma altura do CTA, ANTES dele) ---- */
+.pmode-toggle{
+  display:flex; align-items:center; justify-content:center;
+  width:41px; height:41px; padding:0; flex:none;
+  /* aro a .28 e não o --line de .14: --line é medida de FIO entre blocos que
+     já se distinguem pelo fundo. Aqui o aro é a única coisa que separa o
+     botão do papel — a .14 ele lia como sombra de impressão. */
+  border:1px solid rgba(51,51,51,.28); border-radius:50%;
+  background:rgba(51,51,51,.045); color:var(--ink);
+  cursor:pointer;
+  transition:background .2s, transform .2s, border-color .2s, box-shadow .2s;
+}
+@media (hover:hover){
+  .pmode-toggle:hover{
+    background:rgba(201,125,58,.16); border-color:rgba(201,125,58,.62);
+    transform:translateY(-1px); box-shadow:0 2px 10px rgba(0,0,0,.14);
+  }
+}
+.pmode-toggle svg{ display:block; width:21px; height:21px; }
+.pmode-toggle .pm-frame{ stroke:currentColor; }
+.pmode-toggle .pm-play{ fill:var(--gold); }
+
+/* ---- estado ATIVO: some o menu, fica só a logo ---- */
+html.pmode-active .nav-cta,
+html.pmode-active .pmode-toggle{
+  opacity:0 !important;
+  visibility:hidden !important;
+  pointer-events:none !important;
+  transition:opacity .3s ease, visibility .3s ease;
+}
+/* a navbar continua no topo, só com a logo.
+
+   SEM FUNDO PRÓPRIO AQUI. A regra que existia neste ponto pintava um véu
+   BRANCO fixo, e o modo apresentação abre justamente no hero, que é vídeo:
+   véu branco + logomarca negativa (branca) = marca invisível. O véu é
+   assunto de --nav-veu, que segue o tom do que está passando sob a barra
+   (ver "TOM DO CROMO" em site.css) e vale igual nos dois modos. */
+
+/* NOTA: sem ScrollSmoother aqui, o scroll é o nativo da janela — travar
+   overflow:hidden no body bloquearia o próprio window.scrollTo() do motor
+   (sweepTo). O bloqueio do scroll livre fica só no wheel/touch (JS). */
+
+/* ==========================================================================
+   Rail vertical à esquerda (fora do #smooth-content)
+   ========================================================================== */
+.pmode-rail{
+  position:fixed; left:24px; top:50%; transform:translateY(-50%) translateX(-14px);
+  z-index:900;
+  display:flex; flex-direction:column; align-items:center; gap:14px;
+  padding:16px 12px;
+  border:1px solid var(--line); border-radius:999px;
+  background:rgba(255,255,255,.86);
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  box-shadow:0 12px 44px rgba(0,0,0,.16);
+  opacity:0; pointer-events:none;
+  transition:opacity .35s ease, transform .45s cubic-bezier(.16,1.1,.3,1);
+}
+html.pmode-active .pmode-rail{
+  /* 960 e não os 900 do repouso: o portfólio abre a foto grande num overlay de
+     z-index 950 como PASSO da apresentação, e com o rail por baixo dele os
+     controles ficavam inalcançáveis justamente durante o passo — clicar na
+     seta acertava o overlay, que fecha ao clique. */
+  z-index:960;
+  opacity:1; pointer-events:auto; transform:translateY(-50%) translateX(0);
+}
+
+/* ==========================================================================
+   E SOME DEPOIS DE 2,6s SEM PONTEIRO  (25/08/2026)
+
+   A barra é alta — vinte e dois pontos e mais quatro controles — e mora na
+   margem esquerda, que é onde a coluna de texto de metade das lâminas começa.
+   Enquanto se apresenta ela é ruído; quando se precisa dela, um movimento do
+   mouse a traz de volta.
+
+   A classe é escrita por js/presentation-mode.js, e o TECLADO não a tira: o
+   passador de slide manda seta a cada fala, e se tecla acordasse a barra ela
+   ficaria acesa a apresentação inteira.
+
+   `visibility` junto da opacidade porque `opacity:0` sozinho continua sendo
+   alvo de clique em alguns navegadores — e uma barra invisível que intercepta
+   o clique é pior que uma barra visível. O `pointer-events:none` já resolveria
+   sozinho; os dois juntos tiram também do alcance do TAB, que é o que faz um
+   controle invisível receber foco e ninguém entender por que a seta parou de
+   responder.
+
+   Sai por transição e não por corte: some em 0,5s (mais lento que os 0,35 da
+   entrada, porque desaparecer não pode chamar atenção) e volta na velocidade
+   normal. */
+html.pmode-active.pmode-quieto .pmode-rail{
+  opacity:0; visibility:hidden; pointer-events:none;
+  transform:translateY(-50%) translateX(-14px);
+  transition:opacity .5s ease, visibility .5s, transform .5s cubic-bezier(.16,1.1,.3,1);
+}
+
+/* O PONTEIRO DORME JUNTO COM A BARRA  (25/08/2026, pedido do dono).
+
+   Ele é o último pedaço de interface que sobra no quadro, e num slide escuro
+   uma seta branca parada no meio do texto é exatamente o tipo de coisa que a
+   plateia olha sem querer. O mesmo temporizador que esconde a barra o esconde:
+   um estado só, e nada para o apresentador aprender — mover o mouse traz os
+   dois de volta.
+
+   O `*` NÃO É EXCESSO. `cursor` é herdada, mas dezenas de elementos declaram a
+   sua (`.pmode-ctrl` é `pointer`, `.an` e `.tri` são `pointer` porque a cena
+   inteira avança ao clique), e cada uma dessas declarações venceria a herança.
+   O `!important` é pelo mesmo motivo, e é o único do arquivo.
+
+   FICA DE FORA A BARRA. Enquanto o ponteiro está sobre os controles, o
+   temporizador foi reiniciado pelo `pointermove` — mas se ele parar ali quieto
+   por 2,6s, esconder a seta em cima de um botão é o pior momento possível. */
+html.pmode-active.pmode-quieto,
+html.pmode-active.pmode-quieto *{ cursor:none !important; }
+html.pmode-active.pmode-quieto .pmode-rail,
+html.pmode-active.pmode-quieto .pmode-rail *{ cursor:auto !important; }
+
+/* botões de controle (sair, setas, play) — mesma linguagem visual */
+.pmode-ctrl{
+  display:flex; align-items:center; justify-content:center;
+  width:34px; height:34px; padding:0; flex:none;
+  border:1px solid var(--line); border-radius:50%;
+  background:rgba(51,51,51,.035); color:var(--ink-dim);
+  cursor:pointer;
+  transition:color .2s, background .2s, border-color .2s, transform .2s, opacity .2s;
+}
+@media (hover:hover){
+  .pmode-ctrl:hover{ color:var(--ink); background:rgba(201,125,58,.16); border-color:rgba(201,125,58,.55); }
+}
+.pmode-ctrl:active{ transform:scale(.92); }
+.pmode-ctrl:disabled{ opacity:.3; cursor:default; }
+.pmode-ctrl svg{ display:block; width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.pmode-exit svg{ width:15px; height:15px; }
+/* TELA CHEIA — dois ícones, um botão. `is-cheia` é escrita pelo
+   `fullscreenchange`, nunca pelo clique: F11 e Esc mudam o estado sem passar
+   pelo nosso handler, e um ícone que acredita no próprio clique mente na
+   primeira vez que isso acontece. */
+.pmode-tela .pm-telasai{ display:none; }
+.pmode-tela.is-cheia .pm-telaentra{ display:none; }
+.pmode-tela.is-cheia .pm-telasai{ display:block; }
+.pmode-tela.is-cheia{ color:var(--gold-txt); border-color:rgba(201,125,58,.70); }
+
+/* separador sutil */
+.pmode-sep{ width:18px; height:1px; background:var(--line); flex:none; }
+
+/* ---- carrossel de dots ---- */
+.pmode-dots{
+  list-style:none; margin:0; padding:0;
+  display:flex; flex-direction:column; align-items:center; gap:12px;
+}
+.pmode-dots li{ display:flex; }
+/* dot de secao desligada (on:false) sai do rail. Precisa ser explicito: o `display:flex` da
+   regra acima VENCE o display:none que o atributo [hidden] traz do user-agent, entao sem esta
+   linha o `li.hidden = true` do renderDotsState nao esconderia nada. */
+.pmode-dots li[hidden]{ display:none; }
+.pmode-dot{
+  position:relative; width:11px; height:11px; padding:0; flex:none;
+  border:1px solid var(--ink-dim); border-radius:50%;
+  background:transparent; cursor:pointer;
+  transition:background .25s, border-color .25s, transform .25s, box-shadow .25s;
+}
+/* O ALVO DE CLIQUE É MAIOR QUE O PONTO  (25/08/2026)
+
+   O ponto tem 11px e os vizinhos ficam a 12px. Isso dá um alvo de 11×11 numa
+   coluna de 22 — abaixo dos 24px que qualquer diretriz de toque pede, e abaixo
+   do que a mão de quem está APRESENTANDO acerta, com a atenção na fala e não no
+   mouse. Errar por 3px cai no `li`, que não faz nada: "clico e não vai".
+
+   `::before` transparente e não `padding`: padding mudaria a caixa do ponto, e
+   é a caixa que o `border-radius:50%` desenha. O alvo cresce, o desenho não.
+
+   `inset:-5px -14px` deixa os alvos verticais ENCOSTANDO (5 + 5 = os 12px de
+   vão, menos 2 de folga para não haver ambiguidade entre dois pontos) e largos
+   o suficiente para o percurso lateral do ponteiro. */
+.pmode-dot::before{
+  content:''; position:absolute; inset:-5px -14px;
+  border-radius:999px;
+}
+.pmode-dot:disabled::before, .pmode-dot.is-disabled::before{ display:none; }
+
+/* ==========================================================================
+   A DICA — qual lâmina é esta, antes de clicar
+
+   ELA NÃO TEM MAIS ESTILO PRÓPRIO  (25/08/2026)
+
+   Era uma pílula com número e nome. Virou O MESMO CARTÃO DA TRILHA DO SITE —
+   `.dot-dica`, desenhado em css/site.css, com a miniatura da lâmina. Ver o
+   bloco "A DICA DO PONTO" em js/presentation-mode.js, que explica por que nome
+   de seção não responde a pergunta que a dica existe para responder.
+
+   O QUE SOBRA AQUI É O LADO. No site a trilha mora na borda direita e o cartão
+   abre para a ESQUERDA; aqui o rail mora na esquerda e ele abre para a
+   DIREITA. Só isso, mais o degrau de empilhamento e o sono junto da barra.
+
+   Se esta classe voltar a ter cor, fundo ou tipografia, é sinal de que os dois
+   cartões começaram a divergir — e aí são dois objetos parecidos em vez de um,
+   que é o que a casa passa o tempo todo evitando.
+   ========================================================================== */
+.pmode-dica{
+  /* o cartão do site repousa deslocado 8px para a DIREITA porque entra vindo
+     de lá; este entra do lado oposto, então o repouso espelha. `.dot-dica.is-on`
+     (dois níveis de classe) leva os dois para zero. */
+  transform:translateX(-8px);
+  /* 961 contra os 960 do rail aceso: o cartão nasce a 14px do ponto e não pode
+     passar por baixo da barra que o gerou. */
+  z-index:961;
+}
+
+/* a barra dormindo leva a dica junto: ela é filha do mesmo gesto */
+html.pmode-active.pmode-quieto .pmode-dica{ opacity:0; visibility:hidden; }
+@media (hover:hover){
+  .pmode-dot:hover{ border-color:var(--gold); transform:scale(1.15); }
+}
+.pmode-dot.is-visited{ border-color:rgba(201,125,58,.85); background:rgba(201,125,58,.28); }
+.pmode-dot.is-active{
+  border-color:var(--gold); background:var(--gold);
+  transform:scale(1.35); box-shadow:0 0 0 3px rgba(201,125,58,.28);
+}
+/* seções ainda não habilitadas (rollout por etapas) */
+.pmode-dot:disabled, .pmode-dot.is-disabled{ opacity:.26; cursor:default; box-shadow:none; }
+@media (hover:hover){
+  .pmode-dot:disabled:hover, .pmode-dot.is-disabled:hover{ transform:none; border-color:var(--ink-dim); }
+}
+.pmode-dot:disabled::after, .pmode-dot.is-disabled::after{ display:none; }
+.sr-only{
+  position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+}
+
+/* rótulo flutuante da seção ao passar o mouse no dot */
+.pmode-dot::after{
+  content:attr(data-label);
+  position:absolute; left:22px; top:50%; transform:translateY(-50%);
+  padding:5px 11px; border:1px solid var(--line); border-radius:8px;
+  background:rgba(255,255,255,.94); color:var(--ink);
+  font-size:12.5px; white-space:nowrap; letter-spacing:-.01em;
+  opacity:0; pointer-events:none; transition:opacity .2s;
+}
+@media (hover:hover){
+  .pmode-dot:hover::after{ opacity:1; }
+}   /* rótulo só no hover (não fixo no ativo) */
+
+/* ==========================================================================
+   Segurança: nada disso aparece no mobile/tablet
+   ========================================================================== */
+@media (max-width:1024px){
+  .pmode-toggle, .pmode-rail{ display:none !important; }
+  .pmode-cta-group{ display:contents; }   /* CTA volta a ser filho direto do menu */
+}
+
+/* respeita quem prefere menos movimento: sem transições longas no rail */
+@media (prefers-reduced-motion: reduce){
+  .pmode-rail, .pmode-toggle, .pmode-ctrl, .pmode-dot{ transition:none; }
+}
+
+/* ==========================================================================
+   Desktop menor (1025–1500px): o rail fica RECOLHIDO — só uma coluna discreta
+   de dots colada na borda (orientação sutil, sem cobrir o conteúdo) — e EXPANDE
+   ao aproximar o mouse da lateral (ou foco via teclado). Acima de 1500px, o rail
+   segue completo como antes (há margem de sobra).
+   ========================================================================== */
+.pmode-railzone{ display:none; }
+@media (min-width:1025px) and (max-width:1500px){
+  /* zona de hover invisível colada na lateral esquerda */
+  html.pmode-active .pmode-railzone{ display:block; position:fixed; left:0; top:0; bottom:0; width:64px; z-index:899; }
+
+  /* recolhido: sem pílula/blur, só os dots, discreto e colado na borda */
+  html.pmode-active .pmode-rail{
+    left:6px; padding:10px 5px; gap:12px; opacity:.5;
+    background:transparent; border-color:transparent; box-shadow:none;
+    -webkit-backdrop-filter:none; backdrop-filter:none;
+    transition:opacity .25s ease, left .32s cubic-bezier(.16,1.1,.3,1),
+               background .3s ease, padding .3s ease, transform .45s cubic-bezier(.16,1.1,.3,1);
+  }
+  html.pmode-active .pmode-rail .pmode-ctrl,
+  html.pmode-active .pmode-rail .pmode-sep{ display:none; }
+  html.pmode-active .pmode-rail .pmode-dot{ width:8px; height:8px; }
+
+  /* aberto (hover/foco): rail completo desliza pra dentro */
+  html.pmode-active .pmode-rail.pmode-rail-open{
+    left:22px; padding:16px 12px; opacity:1;
+    background:rgba(255,255,255,.86); border-color:var(--line);
+    box-shadow:0 12px 44px rgba(0,0,0,.16);
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  }
+  html.pmode-active .pmode-rail.pmode-rail-open .pmode-ctrl{ display:flex; }
+  html.pmode-active .pmode-rail.pmode-rail-open .pmode-sep{ display:block; }
+  html.pmode-active .pmode-rail.pmode-rail-open .pmode-dot{ width:11px; height:11px; }
+}
+
+/* ==========================================================================
+   O SLIDE INTEIRO NA TELA — o que o CSS resolve antes de a escala entrar
+
+   O motor (js/presentation-mode.js) mede cada seção e aplica UMA escala
+   proporcional para ela caber no quadro do slide. Escala é o último recurso,
+   não o primeiro: encolher tudo por igual também encolhe o texto, e há folga
+   nesta página que só existe para a ROLAGEM — e aqui não se rola dentro da
+   seção. Tirar essa folga primeiro faz a escala necessária subir, e escala
+   maior é texto maior.
+
+   Piso da escala no motor: 0,62. Estes blocos existem para que nenhuma seção
+   precise de menos que isso.
+   ========================================================================== */
+
+/* O RESPIRO ENTRE SEÇÕES é de página, não de slide. `--sec-y` dá 140px em cima
+   e embaixo numa tela de 1080 — 280px que, no modo apresentação, são só borda:
+   o enquadramento já reserva os 88px da navbar e mais 28 de folga. Devolvidos
+   ao conteúdo, valem ~0,1 de escala nas seções mais cheias. */
+html.pmode-active .section{ padding-block:clamp(20px,2.6vh,34px); }
+
+/* A MATRIZ ESCAPAVA DESSA DEVOLUÇÃO, por especificidade e em silêncio
+   (25/08/2026). `#matriz-efeito` em css/matriz.css declara o próprio
+   `padding-block:clamp(90px,12vh,150px) clamp(60px,9vh,120px)` — um seletor de
+   ID (1,0,0) contra a regra acima (0,2,1). Numa tela de 1080 são 227px de
+   laranja vazio em cima e embaixo, dentro de um quadro em que a tabela é a
+   única coisa que existe.
+
+   Em modo site esse respiro é o certo: lá a lâmina é atravessada por rolagem e
+   o ar antes e depois é o que a separa das vizinhas. Aqui não há vizinha no
+   quadro, e os 227px saem direto do tamanho que a tabela pode ter — é o
+   orçamento vertical de que a escala de tipo dela precisa.
+
+   ID + classe (1,1,0) para vencer a regra da folha da seção. */
+html.pmode-active #matriz-efeito{ padding-block:clamp(24px,3.4vh,48px); }
+
+/* ==========================================================================
+   LÂMINA CURTA NÃO PODE DEIXAR A DE BAIXO APARECER  (25/08/2026)
+
+   O RELATO: "essa tela ficou pegando informação da tela de baixo no modo
+   apresentação" — no portfólio, com o título "Presença local, negócios
+   globais." da lâmina SEGUINTE dentro do quadro, embaixo dos quatro cards.
+
+   NÃO É VAZAMENTO DE `overflow`. É o contrário do defeito que o resto deste
+   arquivo trata. Aqui a seção não é alta DEMAIS: ela é BAIXA DEMAIS.
+
+   O motor enquadra pelo TOPO — `buildSectionStops` rola até `rect.top - foff`.
+   Isso enquadra qualquer seção que tenha, no mínimo, a altura do quadro. O
+   portfólio não tem, e o que sobra abaixo dele não é fundo: é a próxima seção,
+   que continua no fluxo da página.
+
+   E O BURACO CRESCE COM A TELA, que é o que fazia a coisa parecer intermitente.
+   A altura do portfólio quase não depende da janela — os cards são desenhados
+   em `cqw`, contra a largura. Medido aqui, com a janela em 1710 de largura:
+
+       janela 1710× 863  →  seção 734  ·  quadro 775  ·  sobra   41px
+       janela 1710× 974  →  seção 740  ·  quadro 886  ·  sobra  146px
+       janela 1920×1080  →  seção 752  ·  quadro 992  ·  sobra  240px
+
+   Em 1080 são 240px da lâmina de baixo dentro do quadro — o título inteiro
+   dela mais a primeira linha do texto. Foi exatamente a captura do dono.
+
+   O CONSERTO É DAR AO SLIDE A ALTURA DO SLIDE. `min-height` só, sem tocar em
+   `height`: seção mais alta que o quadro continua sendo o que era, e só a
+   curta cresce até encostar nas bordas do enquadramento.
+
+   O NÚMERO TEM DE SER `espaco`, E NÃO O QUADRO INTEIRO. `encaixaSlides` pula
+   quem já cabe com `h <= espaco + 1`, e `espaco` é `vh - foff - RESPIRO_SLIDE`.
+   Pedindo o quadro cheio (`100svh - 88px`) a seção passaria a medir 28px a
+   mais que `espaco` e o encaixe aplicaria uma escala de 0,968 — encolheria o
+   portfólio inteiro em 3% para caber numa folga que ele mesmo acabou de criar.
+   Casando com `espaco`, a conta do motor não muda e nenhuma escala nasce.
+
+   `justify-content:center` PORQUE SENÃO A CORREÇÃO SÓ TROCA O DEFEITO DE COR.
+   Com a altura resolvida e o conteúdo ainda ancorado no topo, os 240px viram
+   papel em branco no rodapé e o título fica colado na navbar — uma lâmina
+   desequilibrada em vez de uma lâmina com informação alheia. Centrado, o
+   respiro se divide em cima e embaixo e o portfólio ocupa o quadro.
+
+   Só `#empreendimentos` porque só ele tem o problema. Varri as 22 lâminas nas
+   quatro janelas acima: as full-bleed são 100svh (já são o slide), as altas
+   são encolhidas ou divididas em paradas, e a única outra com sobra é
+   `#esferas` — 28px fixos, que são o próprio RESPIRO_SLIDE do encaixe, ou
+   seja, a folga de desenho e não um buraco.
+   ========================================================================== */
+html.pmode-active #empreendimentos{
+  /* 88 = a navbar (`frameOff` padrão) · 28 = RESPIRO_SLIDE, em
+     js/presentation-mode.js. Os dois vivem lá; se mudarem, mudam aqui junto. */
+  min-height:calc(100svh - 88px - 28px);
+  display:flex; flex-direction:column; justify-content:center;
+}
+
+/* A LINHA DO TEMPO (#inconew) NÃO É MAIS COMPRIMIDA (23/08/2026)
+
+   Aqui havia duas regras que espremiam o ritmo vertical da trilha — o rabo
+   embaixo da curva de 320 para 64px e o vão entre marcos de 150 para 44px —
+   para a seção caber num quadro só. Mesmo assim ela não cabia: o encaixe do
+   motor ainda aplicava escala 0,756 numa tela de 1080, e as duas coisas
+   somadas entregavam uma trilha curta com texto a 76%.
+
+   As duas saíram, e a seção ganhou `semEscala:true` no
+   js/presentation-mode.js. Ela volta a ser dividida em paradas — dois
+   cliques —, e cada marco aparece do tamanho e com o respiro em que foi
+   desenhado, igual ao modo site.
+
+   A TROCA, dita em voz alta: perde-se "a trajetória inteira num quadro" e
+   ganha-se a trajetória legível. Para uma peça cujo assunto É o percurso, uma
+   trilha espremida a 76% não é a mesma informação menor: é outra informação. */
+
+/* A REGRA DE #salas-comerciais SAIU em 23/08/2026. Ela dava teto de altura ao
+   diagrama de plantas para ele não ser partido em duas paradas. A seção não
+   existe mais: virou o quarto estado de #plantas, que é `frameOff:0` e não
+   passa pela escala do modo apresentação — a cena já nasce do tamanho da
+   janela. Ficar aqui seria um seletor que nunca casa. */
+
+/* ==========================================================================
+   O CHÃO DA APRESENTAÇÃO SEGUE O TOM DA LÂMINA  (25/08/2026)
+
+   O DEFEITO. Em apresentação, uma seção que não cabe na altura do quadro é
+   ENCOLHIDA por `transform:scale()` (ver `encaixaSlides` em
+   js/presentation-mode.js). Escala encolhe o elemento inteiro — inclusive o
+   `background` que ele carrega. A matriz, que é a única lâmina com fundo
+   próprio chapado, saiu com 0,885 de escala e o laranja parou a 111px de cada
+   borda; o que apareceu em volta foi o `.bg-fixed`, que é o papel da página.
+
+   Em tela cheia isso ficou gritante, porque não há mais janela nenhuma em
+   volta para justificar a moldura clara.
+
+   POR QUE NÃO COMPENSAR A LARGURA. A saída óbvia — dar à seção
+   `width:calc(100% / s)` para o `scale` devolver os 100% — tem um laço: mais
+   largura muda a quebra do texto, que muda a altura, que muda a escala, que
+   muda a largura. O encaixe deixaria de convergir.
+
+   O QUE SE FAZ É PINTAR O CHÃO. Em apresentação o quadro mostra UMA lâmina, e
+   `data-tom-cromo` já diz de que tom ela é — é o mesmo atributo que a navbar
+   usa para escolher o véu (ver js/tom-cromo.js). Com o `.bg-fixed` no tom da
+   lâmina, a sobra da escala deixa de existir como coisa visível: o que aparece
+   em volta é a mesma cor que apareceria dentro.
+
+   O GRÃO SAI JUNTO. Ele é textura de papel — sobre laranja ou grafite ele não
+   lê como papel, lê como sujeira de compressão.
+   ========================================================================== */
+/* O CHÃO DA PÁGINA VOLTOU A SER O CHÃO DA PÁGINA  (25/08/2026)
+
+   Aqui o `.bg-fixed` era pintado com o tom da lâmina, para tapar a moldura
+   clara que a escala do encaixe deixava em volta da matriz. Resolvia a lâmina
+   PARADA e criava um defeito no MOVIMENTO: o chão é um só, e durante a
+   varredura ele teria de ser de duas cores ao mesmo tempo — a de quem sai e a
+   de quem entra. Metade do percurso ficava com a moldura errada, e foi isso que
+   o dono viu descendo da matriz.
+
+   O conserto verdadeiro está em `escalaAlvo` (js/presentation-mode.js): a
+   matriz passou a encolher só o MIOLO, e o fundo dela ficou do tamanho do
+   quadro. Sem margem, não há o que pintar aqui.
+
+   `data-tom-piso` continua sendo escrito, e continua servindo — mas só para o
+   `::backdrop` da tela cheia, logo abaixo, que fica ATRÁS de tudo e por isso
+   não tem esse problema de estar certo para dois lugares ao mesmo tempo. */
+
+/* ==========================================================================
+   TELA CHEIA: O CHÃO PRECISA SER PINTADO DUAS VEZES  (25/08/2026)
+
+   O relato: "no efeito ímã também, no modo apresentação em tela cheia fica
+   cinza — todas as de fundos brancos estão com esse bug".
+
+   SÃO DUAS SUPERFÍCIES, e nenhuma delas é a que o resto do site usa.
+
+   1. O ELEMENTO EM TELA CHEIA. O fundo da página, neste projeto, é do `body`
+      (`background:var(--bg)` em css/tokens.css) e chega à tela por PROPAGAÇÃO:
+      o `html` não tem fundo, então o do `body` é promovido para o canvas. Em
+      tela cheia o `html` vai para a TOP LAYER, e o que era propagação vira um
+      elemento comum sem fundo nenhum.
+
+   2. O `::backdrop`. É o pseudo-elemento que o navegador pinta ATRÁS do
+      elemento em tela cheia, e o valor inicial dele é PRETO. É ele que aparece
+      em qualquer pixel que o conteúdo não cobrir — e cobre a tela inteira
+      antes de o `.bg-fixed` desenhar.
+
+   Pintar as duas com o tom da lâmina resolve os dois casos de uma vez, e o
+   `data-tom-piso` já é escrito pelo modo apresentação com o tom do DESTINO
+   (ver `pintaPiso` em js/presentation-mode.js) — então isto acompanha a
+   varredura em vez de correr atrás dela.
+
+   `:-webkit-full-screen` junto porque Safari antigo não entende `:fullscreen`,
+   e as duas não podem ir na MESMA regra: seletor desconhecido invalida a lista
+   inteira, e a versão que funciona cairia junto com a que não funciona.
+   ========================================================================== */
+html:fullscreen{ background:#FFFFFF; }
+html:-webkit-full-screen{ background:#FFFFFF; }
+html:fullscreen::backdrop{ background:#FFFFFF; }
+html:-webkit-full-screen::backdrop{ background:#FFFFFF; }
+
+html[data-tom-piso="grafite"]:fullscreen,
+html[data-tom-piso="midia"]:fullscreen{ background:var(--grafite); }
+html[data-tom-piso="grafite"]:-webkit-full-screen,
+html[data-tom-piso="midia"]:-webkit-full-screen{ background:var(--grafite); }
+html[data-tom-piso="grafite"]:fullscreen::backdrop,
+html[data-tom-piso="midia"]:fullscreen::backdrop{ background:var(--grafite); }
+
+html[data-tom-piso="laranja"]:fullscreen{ background:var(--gold); }
+html[data-tom-piso="laranja"]:-webkit-full-screen{ background:var(--gold); }
+html[data-tom-piso="laranja"]:fullscreen::backdrop{ background:var(--gold); }
+
+/* ==========================================================================
+   A ASSINATURA DA INCONEW NO LUGAR DO BOTÃO  (25/08/2026)
+
+   Em apresentação o canto direito da barra perde a função de controle — o
+   botão sai (regra lá em cima) e quem passa lâmina é o passador. O que sobra
+   ali é o melhor lugar do quadro para o crédito de quem apresenta.
+
+   POSICIONAMENTO ABSOLUTO, e é o que faz a troca ser troca. O botão continua
+   ocupando os 41px dele (ele sai por `visibility`, não por `display`, para não
+   remexer o layout da barra a cada entrada e saída do modo). A marca é
+   ancorada pela DIREITA no mesmo ponto e cresce para a esquerda — as duas
+   ocupam o mesmo canto, e nenhuma empurra a outra.
+
+   `right:0` e não `left`: a marca é 3,7:1, então em telas diferentes ela muda
+   de largura. Ancorada à esquerda, a borda direita dela dançaria; ancorada à
+   direita, ela fica alinhada com o botão que substitui e com o `--pad-conteudo`
+   da barra.
+   ========================================================================== */
+.site-nav .nav-actions{ position:relative; }
+
+.nav-marca{
+  position:absolute; right:0; top:50%;
+  translate:0 -50%;
+  display:block; line-height:0; white-space:nowrap;
+  opacity:0; visibility:hidden; pointer-events:none;
+  transition:opacity .4s var(--ease-standard), visibility .4s;
+}
+/* IDÊNTICA À DO HERO — mesma altura e mesma opacidade que `.hero__marca`
+   (25/08/2026, pedido do dono: "a logo deve estar idêntica à de baixo no lado
+   esquerdo da tela"). São a mesma marca na mesma tela; duas escalas diferentes
+   leem como duas versões da marca.
+
+   `max-width:none` E ELE É O CONSERTO. `css/site.css` declara
+   `img{ max-width:100% }` para o documento inteiro, e o `100%` de um elemento
+   ABSOLUTO é o bloco continente dele — aqui, `.nav-actions`, que mede os 41px
+   do botão. A marca é 3,74:1: capada em 41px de largura, ela caía para ~11px
+   de altura, e a regra de `height` não tinha como vencer, porque `max-width`
+   com `width:auto` decide os dois eixos.
+
+   Foi por isso que a marca apareceu com um terço do tamanho pedido, com a
+   altura declarada certa o tempo todo. */
+.nav-marca__i{
+  display:block; max-width:none;
+  height:clamp(22px,2.4vw,34px); width:auto;
+  opacity:.92;
+}
+/* a negativa por cima da positiva, as duas no mesmo ponto: o que troca é a
+   opacidade, e trocar `src` daria um quadro em branco a cada mudança de tom. */
+.nav-marca--negativa{
+  position:absolute; right:0; top:0; opacity:0;
+  transition:opacity .35s var(--ease-standard);
+}
+.nav-marca--positiva{ transition:opacity .35s var(--ease-standard); }
+
+html[data-tom-cromo="midia"]   .nav-marca--negativa,
+html[data-tom-cromo="grafite"] .nav-marca--negativa{ opacity:1; }
+html[data-tom-cromo="midia"]   .nav-marca--positiva,
+html[data-tom-cromo="grafite"] .nav-marca--positiva{ opacity:0; }
+/* no laranja a tinta é o grafite — mesma regra do texto naquele tom */
+html[data-tom-cromo="laranja"] .nav-marca--negativa{ opacity:0; }
+html[data-tom-cromo="laranja"] .nav-marca--positiva{ opacity:1; }
+
+html.pmode-active .nav-marca{ opacity:1; visibility:visible; }

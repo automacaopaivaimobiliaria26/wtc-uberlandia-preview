@@ -1,0 +1,171 @@
+/* ==========================================================================
+   ALVOS DE TOQUE — 44px, a regra dura da referência
+
+   O DESIGN-Referencia.md, seção 8: "Mínimo 44px de altura em controle de
+   mobile". A auditoria desta página encontrou SETE controles abaixo disso, e
+   todos abaixo de 1025px, que é a faixa onde o dedo é o ponteiro. Medidos no
+   navegador, na largura em que cada um é pior:
+
+       .px__dot .............  8×8      (passador das plantas)
+       .asn__passo .......... 34×3      (passos das assinaturas)
+       .vg__acao ............ 77×22     ("ver mais" do card)
+       .lx__abre ............ 38×38     (abrir o vídeo em nomes de peso)
+       .site-footer .foot-marca 98×26   (assinatura da Inconew)
+
+   ── POR QUE UM ARQUIVO E NÃO SETE BLOCOS ─────────────────────────────────
+
+   Porque é UMA regra, e regra espalhada por sete folhas volta a ser quebrada
+   na próxima peça — cada autor só vê o seu componente. Aqui a regra e o
+   inventário estão no mesmo lugar: quem criar um controle novo tem onde
+   olhar, e quem auditar tem uma lista para conferir.
+
+   Carrega por último no <head> de propósito: assim ele ganha os empates de
+   especificidade com a folha de cada componente sem precisar inflar seletor.
+
+   ── A ÁREA CRESCE, O DESENHO NÃO ─────────────────────────────────────────
+
+   Um ponto de 8px que vira um ponto de 44px deixa de ser um ponto — vira um
+   botão, e a fila deles vira uma barra. O que cresce é a ÁREA SENSÍVEL, por
+   um `::after` transparente sobre o controle. O desenho na tela continua o
+   mesmo; o que muda é onde o dedo pode cair.
+
+   ── E A FILA PRECISA DE PASSO 44, SENÃO DUAS ÁREAS SE SOBREPÕEM ──────────
+
+   É a metade que costuma ser esquecida. Medido: os pontos das plantas têm
+   passo de 19px (8 de ponto + 11 de vão) e os do bento, 16px. Dar 44px de
+   área a cada um sem abrir o vão faz as áreas se cruzarem — e o dedo que mira
+   o segundo ponto aciona o primeiro, que é PIOR do que o alvo pequeno, porque
+   erra em silêncio. Por isso o vão sobe junto, até o passo bater 44.
+
+   ── A CONSULTA É UNIÃO, E NÃO SÓ LARGURA ─────────────────────────────────
+
+   `(max-width:1024px), (pointer:coarse)`. A referência escreve a regra por
+   largura, e ela vale — mas um tablet de 1180px de largura é dedo do mesmo
+   jeito, e `pointer:coarse` é o teste que pergunta isso diretamente. União
+   das duas: nenhum aparelho de toque escapa, e a faixa da referência continua
+   coberta inteira.
+   ========================================================================== */
+/* ==========================================================================
+   E A OUTRA METADE DA REGRA: HOVER NÃO EXISTE NO DEDO
+
+   A referência gasta uma linha inteira nisso — os efeitos de hover só entram
+   em `(hover:hover) and (min-width:1025px)` — e o motivo é o "hover grudado":
+   no toque, o navegador entrega `:hover` ao tocar e SÓ TIRA quando o dedo cai
+   em outro lugar. O card fica levantado, a seta fica acesa, e na trajetória a
+   animação que o hover PARA fica parada para sempre.
+
+   A auditoria achou 36 regras de `:hover` fora de qualquer consulta de hover,
+   em dez folhas. Todas foram envolvidas em `@media (hover:hover)`, no lugar
+   onde já estavam — inclusive as que moram dentro de outra consulta, onde a
+   envoltória ficou aninhada (aninhar `@media` é válido e não muda peso).
+
+   `(hover:hover)` sozinho, sem o `min-width:1025px` da referência: aqui a
+   pergunta é sobre o PONTEIRO, e um monitor de 1024px com mouse merece o hover
+   tanto quanto um de 1920. A largura já governa o que é layout; o ponteiro
+   governa o que é interação.
+
+   NÃO FICAM AQUI, e é de propósito: uma regra de hover envolvida em outro
+   arquivo continua ao lado do componente que ela desenha. O que este arquivo
+   guarda é o INVENTÁRIO e o porquê — quem for escrever hover novo lê isto e
+   sabe onde pôr.
+   ========================================================================== */
+
+@media (max-width:1024px), (pointer:coarse){
+
+  /* ---------- os passadores de ponto: área E passo ---------- */
+
+  /* A ÁREA É UMA CAIXA DE 44 CENTRADA, e não um `inset` negativo.
+
+     Tentei primeiro `inset:-18px`, que é a receita comum, e ela ERRA por um
+     pixel: a área nasce do tamanho do ponto, então 8+36 dá 44 e 7+36 dá 43.
+     Dois pontos de tamanhos diferentes precisariam de dois insets diferentes,
+     e o próximo ponto que mudar de tamanho quebra de novo em silêncio.
+
+     Com `width:44px` centrado, o número 44 aparece literalmente na folha e não
+     depende do desenho do ponto. É a mesma técnica em qualquer um deles.
+
+     E A ÁREA É QUADRADA, ainda que o ponto seja redondo. Escrevi
+     `border-radius:50%` na primeira versão, por reflexo de acompanhar o
+     desenho, e o teste reprovou: o Chrome recorta a área de toque pelo raio,
+     então os quatro cantos do quadrado de 44 deixavam de acertar. Num alvo
+     redondo de 44 de diâmetro sobram 21% de área a menos que num quadrado de
+     44 — e é justo nos cantos que o dedo cai quando erra. O que é redondo é o
+     ponto; a área não precisa ser nada.
+
+     Sem fundo: ela existe para o dedo, não para a vista. */
+  .px__dot{ position:relative; }
+  .px__dot::after,
+  .lx__abre::after{
+    content:''; position:absolute;
+    left:50%; top:50%; translate:-50% -50%;
+    width:44px; height:44px;
+  }
+
+  /* E O VÃO SOBE PARA O PASSO PASSAR DE 44, senão as áreas se encostam.
+
+     PLANTAS: ponto 8 + vão 11 = passo 19. Vão 37 dá passo 45 — um pixel de
+     folga, e não zero, porque encostado é onde o arredondamento sub-pixel
+     transforma "vizinhas" em "sobrepostas" (medido: com passo exatamente 44 o
+     verificador acusou um par cruzando).
+
+     O PONTO DO BENTO SAIU DESTA LISTA na mesma rodada em que a pinça da Villa
+     Gávea saiu, e pelo mesmo motivo: a cena do bento passou a chegar pronta no
+     estreito, os dois pontos deixaram de ter passo a passar e foram escondidos
+     (ver css/bento.css). Não há alvo onde não há controle. */
+  .px__dots{ gap:37px; }
+
+
+  /* E O PONTO ATIVO NÃO PODE LEVAR A ÁREA JUNTO. Ele cresce 35%
+     (`transform:scale(1.35)`, o realce de "você está aqui"), e transform escala
+     o pseudo-elemento também: a área ia de 44 para 59 e passava por cima da
+     área da vizinha. Quem perdia era a vizinha, não ele — o ativo vem antes no
+     DOM, então a de cima é a seguinte, e o dedo que mirava o ponto de trás
+     acionava o de frente.
+
+     `scale` individual desfaz só a escala, sem tocar no `translate` que centra
+     o pseudo — é a mesma razão pela qual o aro da matriz usa `rotate` solto em
+     vez de `transform`: as propriedades individuais compõem, a de atalho
+     sobrescreve. */
+  .px__dot.active::after{ scale:calc(1 / 1.35); }
+
+  /* ASSINATURAS — 34×3. O passo horizontal JÁ é 44 (34 de barra + 10 de vão),
+     então aqui só falta altura: a área sobe e desce 21px e alarga 5 de cada
+     lado, fechando 44×45. As duas vizinhas ficam encostadas e nenhuma invade a
+     outra — 34 de barra mais 10 de vão são exatamente os 44 da área. */
+  .asn__passo{ position:relative; }
+  .asn__passo::after{ content:''; position:absolute; inset:-21px -5px; }
+
+  /* A PINÇA DA VILLA GÁVEA SAIU DESTA LISTA  (25/08/2026)
+
+     Ela estava aqui como a única exceção: 5×5, pregada em coordenadas da FOTO,
+     com 33px entre as duas mais próximas em 768 — 44 de área faria as duas se
+     cruzarem, e área cruzada erra em silêncio. A saída era a maior área que
+     não colide, `clamp(28px,3.4cqw,44px)`, e uma nota explicando o que ela
+     cumpria (o mínimo AA de 24×24) e o que não.
+
+     A EXCEÇÃO DEIXOU DE EXISTIR porque a pinça deixou de ser controle no
+     toque. Abaixo de 1025 ela virou PLACA — no celular, a pastilha numerada
+     que diz qual torre é qual; no tablet, o ponto na ponta do fio. Sem clique,
+     não há alvo a medir. O motivo está em js/villa-gavea.js, e é o oposto de
+     acessibilidade: onde ela ainda respondia, o toque REBOBINAVA a cena e não
+     havia botão na tela para refazer.
+
+     Fica registrado porque é o tipo de coisa que alguém reintroduz sem querer:
+     se um dia a pinça voltar a ser clicável no toque, ela volta para esta
+     lista — e volta com o problema geométrico que nunca teve solução limpa. */
+
+  /* ---------- os controles com rótulo: altura mínima ---------- */
+
+  /* Aqui não há truque de área — são caixas de texto, e caixa de texto que
+     precisa de 44px de altura simplesmente ganha 44px de altura. Com
+     `align-items:center` o rótulo continua onde estava; o que cresce é a
+     caixa em volta dele. */
+  .vg__acao{ min-height:44px; display:inline-flex; align-items:center; }
+  .site-footer .foot-marca{ min-height:44px; }
+
+  /* NOMES DE PESO — o botão já mede 44×44, mas é REDONDO, e pelo mesmo motivo
+     do parágrafo acima os cantos não acertavam: 12 dos 27 pontos de prova
+     caíam na foto atrás. Ele mantém o desenho e ganha a área quadrada da regra
+     de cima (o seletor está lá em cima, junto dos pontos). */
+  .lx__abre{ position:absolute; }
+}

@@ -1,0 +1,420 @@
+/* ==========================================================================
+   Nomes de peso (#nomes-de-peso) — a galeria das três assinaturas.
+
+   Vindo de components/gpt/secao-Assinaturas (carousel-hover-luxe). A lâmina
+   exportada do deck virou três cards: hover destaca um e apaga os vizinhos, a
+   rolagem percorre, e o clique abre a vista de detalhe.
+
+   O QUE TEVE DE MUDAR ANTES DE ENTRAR NA PÁGINA — e é a mesma história do
+   comparativo:
+
+   1. O ARQUIVO DECLARAVA `:root` com `--bg`, `--text`, `--line`, `--radius`,
+      `--gap` e `--ease`. Três desses são tokens do site: `--bg` é o fundo de
+      toda a página, `--line` é a cor de TODA borda e divisor, e `--text` não
+      existe aqui mas `--radius` colidiria com a escala `--r-*`. Colar aquilo
+      repintaria o site inteiro sem um erro no console.
+      Aqui os tokens vivem em `.lx`, e só ali.
+
+   2. TODO SELETOR FOI ESCOPADO. `.detail`, `.eyebrow` e `h1` soltos numa
+      folha compartilhada pegariam conteúdo de outras seções — o `.eyebrow` do
+      comparativo, por exemplo, que é vizinho de rolagem.
+
+   3. AS IMAGENS ERAM placehold.co. Três requisições a um domínio externo num
+      deck que roda em apresentação, às vezes sem rede. Foram trocadas pelos
+      retratos reais, recortados da lâmina 47 do deck.
+
+   4. `html,body{...}` e `body{overflow-x:hidden}` eram do demo e saíram.
+   ========================================================================== */
+
+.lx{
+  /* ── OS TOKENS, TRADUZIDOS ────────────────────────────────────────────
+     A régua foi css/tokens.css. O componente não trazia acento nenhum (a
+     referência é preto e branco); o prompt manda usar o do site — §11 e §23,
+     "não usar laranja fixo se o site utilizar outra cor de accent". Aqui o
+     acento É laranja, mas o da marca: #F09F54, não o #fff da referência. */
+  --lx-acc:     var(--gold);
+  /* o mesmo laranja quando ele é LETRA no cabeçalho, que vive sobre papel:
+     --gold-txt dá #A9590F (5,09:1). Dentro do card, que é escuro, quem manda
+     é --lx-ink e o dourado cheio volta pelo escopo do próprio card.
+
+     ESTA SEÇÃO É DE PAPEL, E É DE PROPÓSITO (registrado em 25/08/2026 depois
+     de uma ida e volta). Cheguei a dar `data-tom="midia"` a ela ao caçar as
+     faixas brancas do deck — três cartões escuros sobre página branca parecem
+     uma seção sem fundo. Não são: são o contraponto claro entre a matriz
+     laranja e a lâmina de vídeo das assinaturas, e o dono desfez a mudança na
+     mesma hora. O fundo branco aqui é escolha, não esquecimento. */
+  --lx-acc-txt: var(--gold-txt);
+  --lx-acc-rgb: 240,159,84;
+  --lx-ink:     var(--ink);           /* era #f4f1eb */
+  --lx-dim:     var(--ink-dim);       /* era rgba(244,241,235,.58) */
+  --lx-linha:   var(--line-glass);    /* era rgba(255,255,255,.12) */
+  --lx-raio:    var(--r-3xl);         /* era 24px fixo; a casa tem escala */
+  --lx-vao:     12px;
+  /* a curva do componente é cubic-bezier(.22,1,.36,1) — um overshoot mais
+     largo que o --ease-standard da casa (.16,1.1,.3,1). Aqui ela FICA: é o
+     "spring-like motion" que a seção 6 do prompt pede, e trocá-la pela curva
+     padrão tiraria justamente a sensação física que o componente existe para
+     ter. É a única medida da referência que sobreviveu à tradução. */
+  --lx-mola:    cubic-bezier(.22,1,.36,1);
+
+  position:relative;
+  container-type:inline-size;
+  color:var(--lx-ink);
+  font-family:var(--font-d);
+}
+.lx *{ box-sizing:border-box; }
+
+/* O RECUO LATERAL MORA AQUI, NA BASE, e não só no bloco de desktop — foi
+   assim que ele nasceu e o celular ficou sem NENHUM: o `.lx-pin` não está
+   dentro de um `.wrap`, então não herda a calha da casa, e em 375px o título
+   começava em x=0 e "engenharia." saía pela direita.
+
+   E não é o `--pad-conteudo`: aquele token alinha o conteúdo à coluna de
+   1320px, o que em 1920 dá 348px de recuo de cada lado — os três retratos
+   caíam para 1.236px no meio de uma lâmina de 1920. Aqui a seção é de borda a
+   borda como as outras cinco, então o recuo é só margem de segurança de
+   projeção. */
+.lx-pin{ padding-inline:clamp(20px, 4.5vw, 110px); }
+
+/* ---------- o cabeçalho ---------- */
+.lx__cabeca{
+  display:flex; justify-content:space-between; align-items:flex-end;
+  gap:30px; margin-bottom:28px;
+}
+.lx__eyebrow{
+  margin:0 0 8px;
+  font-size:clamp(10px,.72cqw,13px);
+  letter-spacing:.22em; text-transform:uppercase;
+  color:var(--lx-acc-txt); font-weight:600;
+}
+.lx__titulo{
+  margin:0;
+  font-size:clamp(30px,3.2cqw,62px);
+  font-weight:300; line-height:1.02; letter-spacing:-.03em;
+}
+.lx__titulo .hl{ color:var(--lx-acc-txt); }
+.lx__copy{
+  max-width:42ch; margin:0;
+  color:var(--lx-dim);
+  font-size:clamp(13px,1cqw,19px); line-height:1.6;
+}
+
+/* ---------- a grade ---------- */
+.lx__grade{
+  display:grid; grid-template-columns:repeat(3,1fr);
+  gap:var(--lx-vao);
+}
+
+/* ==========================================================================
+   O PALCO É PAPEL, O CARD É MÍDIA (24/08/2026)
+
+   O `.lx` não tem fundo próprio: quem carrega imagem aqui são os CARDS, cada
+   um com a sua foto e o seu `.lx__veu`. Marcar o componente inteiro como
+   mídia deixava o cabeçalho ("Arte, design e engenharia") em marfim sobre o
+   papel — invisível. O palco volta a ser papel e o escopo de mídia desce para
+   onde a mídia de fato está, como no bento (`:has(.bt__veu)`).
+   ========================================================================== */
+.lx__card{
+  --lx-ink:   var(--marfim);
+  --lx-dim:   rgba(246,241,231,.64);
+  --lx-linha: rgba(255,255,255,.12);
+  --gold-txt: var(--gold);
+  color:      var(--marfim);   /* `color` junto: só o token não desfaz a herança */
+
+  position:relative; min-width:0; overflow:hidden;
+  border:1px solid var(--lx-linha);
+  border-radius:var(--lx-raio);
+  cursor:pointer; background:var(--surface-glass);
+  isolation:isolate;
+  transition:opacity .55s var(--lx-mola), filter .55s var(--lx-mola),
+             transform .72s var(--lx-mola), border-color .5s var(--lx-mola);
+}
+
+/* O DESTAQUE VEM DA CLASSE, NÃO DO `:hover`, e essa foi a mudança de fundo.
+
+   A seção 8 do prompt é explícita: "não criar dois sistemas independentes —
+   o estado ativo deve ser compartilhado". O arquivo original resolvia o
+   realce com `.luxe-grid:has(.luxe-card:hover) .luxe-card:not(:hover)`, que
+   é elegante e funciona só com mouse: a rolagem, o passador e o modo
+   apresentação não têm hover para oferecer, e ficariam sem realce nenhum.
+   Agora `is-ativo` é escrita pelo JS — e o mouse é só mais um dos quatro
+   gatilhos que a escrevem. */
+/* RECUAR NO PAPEL É PERDER COR, NÃO PERDER CORPO. Com `opacity:.46` sobre
+   preto o card ficava escuro e sumia no fundo — o efeito certo lá. Sobre
+   branco a mesma opacidade lava o card até quase o papel, e o texto marfim
+   que vive dentro dele vai junto. Aqui o card mantém o corpo (opacidade 1) e
+   recua dessaturando: vira a mesma foto em cinza, e só a ativa tem cor. */
+.lx__grade[data-tem-ativo] .lx__card:not(.is-ativo){
+  opacity:1;
+  filter:saturate(.28) brightness(.88);
+}
+.lx__card.is-ativo{
+  transform:translateY(-3px);
+  border-color:rgba(var(--lx-acc-rgb),.42);
+}
+
+.lx__foto{
+  position:absolute; inset:0; width:100%; height:100%;
+  object-fit:cover; object-position:center 22%;
+  /* os retratos vieram em preto e branco na lâmina; o realce devolve
+     contraste, não cor */
+  transition:transform 1.1s var(--lx-mola), filter .8s var(--lx-mola);
+}
+.lx__card.is-ativo .lx__foto{
+  transform:scale(1.045);
+  filter:contrast(1.06) brightness(1.04);
+}
+
+.lx__veu{
+  position:absolute; inset:0; z-index:2; pointer-events:none;
+  background:
+    linear-gradient(to top, rgba(8,9,12,.86), rgba(8,9,12,.28) 42%, transparent 62%),
+    linear-gradient(to bottom, rgba(8,9,12,.34), transparent 26%);
+}
+
+.lx__abre{
+  position:absolute; z-index:4; top:20px; right:20px;
+  width:38px; height:38px; padding:0;
+  display:grid; place-items:center;
+  border:1px solid rgba(var(--lx-acc-rgb),.42); border-radius:50%;
+  background:rgba(10,11,15,.42); color:var(--lx-acc);
+  font-size:15px; line-height:1; cursor:pointer;
+  opacity:0; transform:translateY(8px);
+  transition:opacity .5s var(--lx-mola), transform .5s var(--lx-mola);
+}
+.lx__card.is-ativo .lx__abre{ opacity:1; transform:none; }
+
+.lx__texto{ position:absolute; z-index:3; left:24px; right:24px; bottom:22px; }
+.lx__num{
+  font-size:clamp(10px,.7cqw,13px); letter-spacing:.18em;
+  color:var(--lx-acc); margin-bottom:8px; font-weight:600;
+}
+.lx__nome{
+  margin:0; font-size:clamp(20px,1.8cqw,34px);
+  font-weight:500; letter-spacing:-.02em; line-height:1.1;
+}
+.lx__papel{
+  margin:7px 0 0; color:var(--lx-dim);
+  font-size:clamp(12px,.86cqw,16px);
+}
+
+/* ==========================================================================
+   O PASSADOR E O PROGRESSO (seções 9 e 11 do prompt)
+
+   Não vinham no arquivo — o HTML entregue tinha só hover e clique. As duas
+   seções pedem `←  01 / 03  →` com barra de progresso "usando o accent do
+   Design System", e a §7 diz que a navegação por rolagem é obrigatória.
+   ========================================================================== */
+.lx__nav{
+  display:flex; align-items:center; gap:18px;
+  margin-top:22px;
+}
+.lx__seta{
+  width:42px; height:42px; padding:0;
+  display:grid; place-items:center;
+  border:1px solid var(--lx-linha); border-radius:50%;
+  background:transparent; color:var(--lx-ink);
+  cursor:pointer;
+  transition:border-color .3s var(--lx-mola), color .3s var(--lx-mola),
+             background .3s var(--lx-mola);
+}
+@media (hover:hover){
+  .lx__seta:hover:not(:disabled){
+    border-color:rgba(var(--lx-acc-rgb),.55);
+    color:var(--lx-acc);
+    background:rgba(var(--lx-acc-rgb),.07);
+  }
+}
+.lx__seta:disabled{ opacity:.3; cursor:default; }
+.lx__seta svg{ width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.lx__conta{
+  font-size:clamp(11px,.78cqw,14px); letter-spacing:.16em;
+  color:var(--lx-dim); font-variant-numeric:tabular-nums;
+}
+.lx__conta b{ color:var(--lx-ink); font-weight:600; }
+.lx__barra{
+  flex:1; height:2px; background:var(--lx-linha);
+  border-radius:2px; overflow:hidden;
+}
+.lx__barra i{
+  display:block; height:100%; width:33.33%;
+  background:var(--lx-acc);
+  box-shadow:0 0 12px rgba(var(--lx-acc-rgb),.6);
+  transition:width .55s var(--lx-mola), transform .55s var(--lx-mola);
+}
+
+/* ==========================================================================
+   A VISTA DE DETALHE (seções 12 a 14)
+
+   Mora em <body> e não aqui, e isso não é organização: o #smooth-content
+   carrega o transform do ScrollSmoother, e transform cria bloco de contenção
+   para `position:fixed`. Dentro dele o overlay se prenderia ao conteúdo
+   rolado em vez da janela. Mesma razão do js/galeria-lightbox.js.
+   ========================================================================== */
+.lx-det{
+  position:fixed; inset:0; z-index:960;
+  display:grid; place-items:center; padding:24px;
+  background:rgba(6,7,10,.74);
+  backdrop-filter:blur(18px);
+  opacity:0; visibility:hidden; pointer-events:none;
+  transition:opacity .45s ease, visibility .45s ease;
+  font-family:var(--font-d);
+}
+.lx-det.is-aberto{ opacity:1; visibility:visible; pointer-events:auto; }
+
+.lx-det__painel{
+  position:relative;
+  width:min(1180px,100%); max-height:min(850px,92svh);
+  overflow:hidden;
+  display:grid; grid-template-columns:1.1fr .9fr;
+  background:var(--surface-raised);
+  border:1px solid var(--line-glass);
+  border-radius:var(--r-3xl);
+  box-shadow:0 30px 100px rgba(0,0,0,.6);
+  transform:translateY(35px) scale(.97);
+  transition:transform .7s cubic-bezier(.22,1,.36,1);
+}
+.lx-det.is-aberto .lx-det__painel{ transform:none; }
+
+.lx-det__foto{ width:100%; height:100%; min-height:520px; object-fit:cover; object-position:center 20%; display:block; }
+.lx-det__info{
+  padding:clamp(28px,4vw,58px);
+  display:flex; flex-direction:column; justify-content:center;
+}
+.lx-det__num{
+  color:var(--gold); font-size:12px; letter-spacing:.2em;
+  margin:0 0 18px; font-weight:600; text-transform:uppercase;
+}
+.lx-det__titulo{ margin:0; font-size:clamp(30px,3vw,54px); font-weight:300; letter-spacing:-.03em; line-height:1.05; }
+.lx-det__papel{ margin:10px 0 0; color:var(--gold-light); font-size:15px; letter-spacing:.02em; }
+.lx-det__desc{ margin:20px 0 0; color:var(--ink-dim); line-height:1.7; font-size:15px; }
+.lx-det__fechar{
+  position:absolute; top:22px; right:22px; z-index:3;
+  width:42px; height:42px; padding:0;
+  display:grid; place-items:center;
+  border-radius:50%; border:1px solid var(--line-glass);
+  background:rgba(10,11,15,.55); color:var(--ink);
+  font-size:20px; line-height:1; cursor:pointer;
+}
+@media (hover:hover){
+  .lx-det__fechar:hover{ border-color:rgba(240,159,84,.55); color:var(--gold); }
+}
+
+.lx__card:focus-visible,
+.lx__seta:focus-visible,
+.lx__abre:focus-visible,
+.lx-det__fechar:focus-visible{ outline:2px solid var(--gold); outline-offset:3px; }
+
+/* ==========================================================================
+   INTEGRAÇÃO — a peça de borda a borda em #nomes-de-peso
+   ========================================================================== */
+@media (min-width:1025px){
+  #nomes-de-peso{ padding-block:0; --sp-folga:0; }
+
+  #nomes-de-peso .lx-pin{
+    position:relative;
+    min-height:100svh;
+    display:grid; align-content:center;
+    overflow:clip;
+  }
+  /* O `max-width` DERIVADO DA ALTURA SAIU (25/08/2026 — ver o bloco
+     "A CENA PREENCHE O QUADRO INTEIRO" em css/bento.css).
+
+     Aqui ele era ainda mais barato de tirar do que nas outras: a cena não tem
+     proporção própria — é um cabeçalho, uma grade de três cartões e o
+     passador, empilhados em fluxo. A altura da grade já vinha de
+     `--sp-livre` na regra logo abaixo, que é a medida certa; o `max-width`
+     só amarrava a LARGURA a essa mesma altura, e o resultado era a lâmina
+     encolhendo em toda janela que não fosse 16:9. */
+  #nomes-de-peso .lx-pin .lx{
+    width:100%;
+    margin-inline:0;
+  }
+  /* a grade come a altura que sobra depois do cabeçalho e do passador — sem
+     isto os cards ficam com a altura fixa do demo (620 a 760px) e a lâmina
+     ou sobra ou corta, conforme a janela */
+  #nomes-de-peso .lx__grade{
+    height:min(58svh, calc(var(--sp-livre, 100svh) - 300px));
+  }
+
+  /* --- só o modo site: o curso da rolagem ---
+     3 assinaturas = 2 transições, e 62svh cada. Mais folgado que as outras
+     seções porque aqui o passo não move nada: ele TROCA o realce, e um realce
+     que muda a cada meio gesto de rolagem lê como cintilação. */
+  html:not(.pmode-active) #nomes-de-peso{
+    min-height:calc(100svh + var(--sp-n,2) * 62svh);
+  }
+  html:not(.pmode-active) #nomes-de-peso .lx-pin{ position:sticky; top:0; }
+}
+
+/* ---------- tablet e celular ---------- */
+@media (max-width:1024px){
+  .lx__cabeca{ display:block; }
+  .lx__copy{ margin-top:12px; }
+  .lx__grade{ height:min(64svh, 620px); }
+}
+@media (max-width:700px){
+  .lx__grade{
+    grid-template-columns:1fr;
+    height:auto;
+    gap:14px;
+  }
+  .lx__card{ aspect-ratio:16/11; }
+  /* sem mouse não há hover, e apagar dois de três cards numa lista que se
+     rola seria esconder conteúdo */
+  .lx__grade[data-tem-ativo] .lx__card:not(.is-ativo){ opacity:1; filter:none; }
+  .lx__card.is-ativo{ transform:none; }
+  .lx__abre{ opacity:1; transform:none; }
+  .lx__texto{ left:18px; right:18px; bottom:18px; }
+  .lx__nav{ display:none; }        /* a lista já rola */
+  .lx-det__painel{ grid-template-columns:1fr; max-height:94svh; }
+  .lx-det__foto{ min-height:260px; max-height:42svh; }
+  .lx-det__info{ padding:24px; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .lx__card, .lx__foto, .lx__abre, .lx-det, .lx-det__painel{ transition:none; }
+  .lx__card.is-ativo .lx__foto{ transform:none; }
+  .lx__card.is-ativo{ transform:none; }
+}
+
+/* ==========================================================================
+   OS TRÊS AO MESMO TEMPO (24/08/2026 — correções 21 e 22 do roteiro)
+
+   "Pode deixar uma tela só com os 3 no mesmo momento sem precisar abrir um por
+   um, pois serão citados e nas imagens seguintes mostra cada um."
+
+   A seção já mostrava os três lado a lado, mas com um ATIVO por vez: os outros
+   dois recuavam (ver o bloco do recuo por dessaturação, mais acima). Como os
+   três vão ser citados na mesma fala, recuar dois deles é escurecer justamente
+   quem está sendo mencionado.
+
+   `[data-tem-ativo]` continua sendo escrito pelo JS; o que muda é que o recuo
+   deixou de responder a ele. O passador e a barra saem junto — não há mais
+   estado para passar.
+
+   Os numeradores "01 / 03" saíram do HTML pela correção 22.
+   ========================================================================== */
+.lx__grade[data-tem-ativo] .lx__card:not(.is-ativo){
+  opacity:1;
+  filter:none;
+}
+.lx__nav{ display:none; }
+
+/* ==========================================================================
+   O DETALHE NÃO EXISTE EM APRESENTAÇÃO  (25/08/2026)
+
+   O motor já se recusa a abri-lo (ver o cabeçalho de `abre` em
+   js/nomes-de-peso.js) e o passador já não tem a parada que o abria. Esta
+   regra é a terceira tranca, para o caso que as duas primeiras não cobrem:
+   entrar no modo apresentação com o detalhe JÁ ABERTO, aberto no modo site um
+   segundo antes.
+
+   O `fecha()` do passador cuida disso quando a seção é alcançada — mas até
+   lá, o overlay estaria de pé por cima de quantas lâminas quisesse.
+
+   `display:none` vence o `.is-aberto`, que só mexe em opacidade e
+   visibilidade. E a trava de rolagem que o `abre` liga não sobra pendurada,
+   porque em apresentação o ScrollSmoother nem está no comando.
+   ========================================================================== */
+html.pmode-active .lx-det{ display:none !important; }

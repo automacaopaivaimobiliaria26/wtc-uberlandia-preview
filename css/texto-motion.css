@@ -1,0 +1,83 @@
+/* ==========================================================================
+   ENTRADA DE TEXTO EM MOLA — o acabamento "Framer Motion" da casa
+
+   O motor está em js/texto-motion.js, e o cabeçalho de lá explica por que isto
+   é CSS e não a biblioteca. O que importa aqui:
+
+   O TEXTO NASCE VISÍVEL. `.mot-w` não tem estado inicial escondido — só a
+   animação, e ela só existe sob `.mot-play`. Se o gatilho falhar, o título
+   aparece sem animação, e não deixa de aparecer. É a inversão de `.inview`, e
+   ela veio de um defeito real: no modo apresentação o observador nem sempre
+   dispara, e a página chegou a ficar com "alguns textos não aparecem".
+
+   `both` no `fill-mode` fecha a outra ponta: durante o `animation-delay` a
+   palavra segura o primeiro quadro — é isso que produz a cascata — e no fim
+   segura o último.
+   ========================================================================== */
+
+.mot-w{
+  display:inline-block;
+  /* `will-change` só nas palavras que vão animar de fato, e por isso ele mora
+     em `.mot-play`: declarado aqui, ele promoveria a camada de TODA palavra de
+     TODO título do documento — centenas de camadas paradas na memória de vídeo
+     por causa de uma animação de 0,6s. */
+}
+.mot-play .mot-w{
+  will-change:transform, opacity, filter;
+  animation:mot-sobe var(--mot-dur, .95s) var(--mot-mola) both;
+  animation-delay:calc(var(--i) * var(--mot-passo, 42ms));
+}
+/* a promoção sai quando a última palavra assenta: `animationend` não é
+   necessário, porque `will-change` num elemento que não muda mais é só custo,
+   e o custo acaba junto com a classe (ver `mot-play` sendo trocada no JS). */
+
+.mot{
+  /* A MOLA. `cubic-bezier` com o segundo ponto acima de 1 é o que dá a
+     ultrapassagem — a palavra passa um fio do lugar e volta. É o que separa
+     "entrada com mola" de "fade que sobe".
+
+     .22/1.42 e não os .16/1.1 do `--ease-standard` da casa: aquele é a curva
+     de LAYOUT (card que abre, painel que desliza), onde ultrapassar é ruído.
+     Tipografia aguenta — e pede — um pouco mais de vida. */
+  /* MAIS LENTA (25/08/2026: "deixe o framer motion mais suave nos textos, ele
+     está muito rápido"). A duração subiu de 0,58s para 0,95 e o passo entre
+     palavras de 22–58ms para 34–86 — ver a conta em js/texto-motion.js.
+
+     E A MOLA PERDEU PARTE DA ULTRAPASSAGEM: 1,42 → 1,22. Numa animação curta o
+     repique é o que dá vida; numa longa ele fica VISÍVEL como repique, e o que
+     era mola vira gelatina. As duas coisas andam juntas — alongar sem baixar o
+     salto teria deixado o texto mais lento e mais agitado ao mesmo tempo. */
+  --mot-mola: cubic-bezier(.22, 1.22, .36, 1);
+}
+
+@keyframes mot-sobe{
+  from{
+    opacity:0;
+    /* em `em` e não em px: a palavra de um título de 62px sobe 26px e a de um
+       kicker de 12px sobe 5. Em px, o mesmo número seria salto num e tremor no
+       outro. */
+    transform:translate3d(0, .42em, 0);
+    /* O DESFOQUE É METADE DO EFEITO. Sem ele a palavra desliza; com ele ela
+       CHEGA — o olho lê como profundidade de campo, que é exatamente o que a
+       referência faz. Custa uma camada composta, e é por isso que ele sai
+       junto com o `will-change` no fim. */
+    filter:blur(7px);
+  }
+  to{
+    opacity:1;
+    transform:translate3d(0, 0, 0);
+    filter:blur(0);
+  }
+}
+
+/* ==========================================================================
+   QUEM NÃO ANIMA
+
+   `prefers-reduced-motion` já barra no JS — o arquivo volta antes de quebrar
+   qualquer texto, então nem `.mot` nem `.mot-w` chegam a existir. A regra
+   abaixo é a segunda tranca, para o caso de a preferência mudar com a página
+   aberta: aí as palavras já estão quebradas, e o que se desliga é a animação.
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce){
+  .mot-play .mot-w{ animation:none; }
+}

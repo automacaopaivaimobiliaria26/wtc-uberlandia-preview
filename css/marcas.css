@@ -1,0 +1,138 @@
+/* ==========================================================================
+   PAINEL DE MARCAS — #esferas  (12/11/2026)
+
+   Substituiu a órbita giratória a pedido do cliente: "colocar a logo real da
+   empresa de forma mais visual (...) ta meio feio essa parte". O motivo do
+   "feio" era medida, não gosto: girando sem colisão, o selo não passava de ~90
+   unidades do viewBox, e a logo branca ocupava 46% dele. Na TV, de longe,
+   eram doze quadradinhos pretos espalhados no papel.
+
+   Aqui as mesmas doze marcas viram cartões claros grandes, em dois andares:
+   multinacionais em cima (seis), nacionais e locais lado a lado embaixo
+   (três e três). O alcance continua sendo a leitura, agora pela posição e
+   pelo rótulo, e não pela distância até o núcleo.
+
+   Logos em assets/img/esferas/grafite/ (o desenho original, branco trocado
+   pelo grafite #22252A, partes coloridas mantidas). Nada de filtro na marca.
+
+   A ALTURA DO CARTÃO SAI DA ALTURA DA TELA (vh), e não da largura: a seção
+   inteira tem de caber numa lâmina 1920×1080 e numa TV em 1280×720. Em 720 o
+   cartão fica com 94px; em 1080, com 140px.
+   ========================================================================== */
+
+#esferas .mrc{
+  width:min(1320px, 100%);
+  margin:clamp(4px, 1vh, 14px) auto 0;
+  display:grid;
+  gap:clamp(18px, 3vh, 36px);
+}
+
+/* rótulo do grupo: a mesma voz dos rótulos de anel que existiam na órbita —
+   caixa-alta espaçada —, com um traço laranja na frente. Laranja como BLOCO,
+   nunca como letra (regra do papel). */
+#esferas .mrc__rotulo{
+  display:flex; align-items:center; gap:12px;
+  margin:0 0 clamp(10px, 1.4vh, 16px);
+  font-size:clamp(11px, .78vw, 13px);
+  font-weight:500; letter-spacing:.3em; text-transform:uppercase;
+  color:var(--ink-dim);
+}
+#esferas .mrc__rotulo::before{
+  content:''; flex:none; width:22px; height:2px; border-radius:2px;
+  background:var(--gold);
+}
+
+#esferas .mrc__lista{
+  list-style:none; margin:0; padding:0;
+  display:grid; grid-template-columns:repeat(3, 1fr);
+  gap:clamp(10px, .95vw, 18px);
+}
+#esferas .mrc__grupo--global .mrc__lista{ grid-template-columns:repeat(6, 1fr); }
+
+#esferas .mrc__linha{
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:clamp(18px, 2.2vw, 40px);
+}
+
+/* O CARTÃO. Papel sobre papel: um cinza de folder (#F5F5F5) com fio de 1px,
+   e não sombra pesada — a peça tem de ler como placa de diretório de prédio
+   corporativo, não como botão. */
+#esferas .mrc__card{
+  position:relative;
+  height:clamp(88px, 13vh, 150px);
+  display:grid; place-items:center;
+  background:#F5F5F5;
+  border:1px solid var(--line);
+  border-radius:14px;
+  overflow:hidden;
+  transition:transform .6s cubic-bezier(.22,1,.36,1),
+             box-shadow .6s cubic-bezier(.22,1,.36,1),
+             border-color .6s ease;
+}
+/* um fio laranja que acende na base ao passar o mouse — bloco, não letra */
+#esferas .mrc__card::after{
+  content:''; position:absolute; left:18%; right:18%; bottom:0; height:2px;
+  border-radius:2px 2px 0 0; background:var(--gold);
+  transform:scaleX(0); transition:transform .6s cubic-bezier(.22,1,.36,1);
+}
+@media (hover:hover){
+  #esferas .mrc__card:hover{
+    transform:translateY(-3px);
+    border-color:rgba(51,51,51,.22);
+    box-shadow:0 14px 30px -18px rgba(34,37,42,.38);
+  }
+  #esferas .mrc__card:hover::after{ transform:scaleX(1); }
+}
+
+/* A CALIBRAGEM ÓPTICA, herdada da órbita: logos de 6:1 e de 1,5:1 na mesma
+   largura leem com pesos muito diferentes. A razão entre elas é a mesma de
+   antes (90 : 77 : 76 : 58), em escala nova. */
+#esferas .mrc__card img{
+  display:block; width:var(--lw, 62%); height:auto;
+  max-height:48%; object-fit:contain;
+}
+#esferas .mrc__card[data-marca="tqi"]           img{ --lw:53%; }
+#esferas .mrc__card[data-marca="ibgc"]          img{ --lw:52%; }
+#esferas .mrc__card[data-marca="zurich"]        img{ --lw:40%; }
+#esferas .mrc__card[data-marca="mi"]            img{ --lw:34%; }
+#esferas .mrc__card[data-marca="tv-integracao"] img{ --lw:70%; }
+/* a Disney é traço fino em duas linhas, com o Mickey ao lado: na largura
+   padrão ela lia como a menor do painel (conferido na captura de 12/11) */
+#esferas .mrc__card[data-marca="disney"]        img{ --lw:82%; max-height:56%; }
+#esferas .mrc__card[data-marca="newsun"]        img{ --lw:70%; }
+
+/* ENTRADA EM CASCATA. O grupo usa o `.inview` da casa; os cartões entram um
+   a um depois dele. Só opacidade e transform. */
+#esferas .mrc__grupo .mrc__card{ opacity:0; transform:translateY(14px); }
+#esferas .mrc__grupo.is-visible .mrc__card{
+  opacity:1; transform:none;
+  transition:opacity .7s ease, transform .9s cubic-bezier(.22,1,.36,1),
+             box-shadow .6s cubic-bezier(.22,1,.36,1), border-color .6s ease;
+}
+#esferas .mrc__grupo.is-visible .mrc__card:nth-child(2){ transition-delay:.06s; }
+#esferas .mrc__grupo.is-visible .mrc__card:nth-child(3){ transition-delay:.12s; }
+#esferas .mrc__grupo.is-visible .mrc__card:nth-child(4){ transition-delay:.18s; }
+#esferas .mrc__grupo.is-visible .mrc__card:nth-child(5){ transition-delay:.24s; }
+#esferas .mrc__grupo.is-visible .mrc__card:nth-child(6){ transition-delay:.30s; }
+/* o atraso é só da entrada: no hover ele faria o cartão responder atrasado */
+@media (hover:hover){
+  #esferas .mrc__grupo.is-visible .mrc__card:hover{ transition-delay:0s; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  #esferas .mrc__grupo .mrc__card,
+  #esferas .mrc__grupo.is-visible .mrc__card{ opacity:1; transform:none; transition:none; }
+}
+
+/* TABLET: multinacionais em 3 + 3, nacionais e locais empilhados */
+@media (max-width:1024px){
+  #esferas .mrc__grupo--global .mrc__lista{ grid-template-columns:repeat(3, 1fr); }
+  #esferas .mrc__linha{ grid-template-columns:1fr; }
+  #esferas .mrc__card{ height:auto; aspect-ratio:16/9; }
+}
+/* CELULAR: duas colunas em tudo */
+@media (max-width:620px){
+  #esferas .mrc__lista,
+  #esferas .mrc__grupo--global .mrc__lista{ grid-template-columns:repeat(2, 1fr); }
+  #esferas .mrc__card img{ max-height:52%; }
+}

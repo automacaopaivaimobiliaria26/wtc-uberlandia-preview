@@ -1,0 +1,848 @@
+/* ==========================================================================
+   Informações comerciais (#comercial) — a grade bento de oito blocos.
+
+   Vindo de components/Sec23-Informacoes comerciais. Cada gesto revela um
+   bloco e o bloco em foco tem uma luz correndo pela borda; no fim os oito
+   estão visíveis, que é a leitura do material impresso de onde a peça veio.
+
+   ESTE FOI O COMPONENTE MAIS BEM-COMPORTADO DO DIA: os tokens já vinham em
+   `.bt` e não em `:root`, e nenhum seletor andava solto. Zero colisões de
+   nome com a folha do site — conferido regra a regra, 54 delas.
+
+   O que mudou: os 14 tokens, a fonte, os pesos 400 → 300 (a Urbane não tem
+   400 e o CSS cairia sozinho para 500), e o bloco de integração no fim.
+   ========================================================================== */
+
+/* ============================================================
+   AS CORES — troque só isto.
+
+   Os tokens vivem em .bt, NÃO em :root: a peça é embutida em página
+   alheia por definição, e declarar --acc ali sequestraria o site.
+
+   Medidos na referência (1672×941):
+     preto ...... 65,4% da área
+     laranja .... rgb(230,140,49), 2,03% dos pixels
+
+   Dois por cento. O acento é raro aqui pelo mesmo motivo de sempre —
+   ele marca o que se lê primeiro, e se estivesse em toda parte
+   deixaria de marcar coisa nenhuma.
+   ============================================================ */
+.bt{
+  /* ── OS 14 TOKENS, TRADUZIDOS (23/08/2026) ────────────────────────────
+     Já vinham em `.bt` e não em `:root` — este é o único dos componentes
+     de hoje que chegou com o escopo certo de fábrica. A régua foi
+     css/tokens.css.
+
+     O laranja da referência (#FF9B2F) é mais quente e mais saturado que o
+     dourado da marca (#F09F54). Projetado ao lado das outras 18 lâminas,
+     "quase igual" lê como erro de calibragem do projetor, não como
+     variação de acento. */
+  --bt-bg:       var(--bg);
+  --bt-card:     #FFFFFF;
+  /* mesmo degrau da anatomia: sobre papel o #EF9F54 da marca faz 2,15:1 e não
+     serve nem como fio. #C97D3A é o teto do laranja no claro, 3,24:1. Os dois
+     tokens andam juntos — o hex e os canais decimais são a MESMA cor. */
+  --bt-acc:      #C97D3A;
+  --bt-acc-rgb:  201,125,58;
+  --bt-ink:      var(--ink);
+  --bt-ink-dim:  rgba(51,51,51,.72);     /* 5,24:1 */
+  --bt-line:     var(--line-glass);
+  --bt-line-on:  rgba(201,125,58,1);     /* 3,24:1 — o teto; alfa menor não chega lá */
+  --bt-sombra:   rgba(0,0,0,.10);        /* no papel a sombra separa, não afunda */
+  --bt-ph-alto:  #EDEFF2;                /* placeholder de foto, agora claro */
+  --bt-ph-baixo: #FFFFFF;                /* é o --bg */
+
+  --bt-luz:      #A9590F;                /* o pico do chasing ESCURECE no papel: 5,09:1 */
+  --bt-giro:     5.2s;
+
+  --bt-curva:    cubic-bezier(.16,1.1,.3,1);   /* = --ease-standard da casa */
+}
+
+
+/* ============================================================
+   PALCO — 16:9, container-type:inline-size, tudo em cqw.
+   ============================================================ */
+.bt{
+  position:relative;
+  container-type:inline-size;
+  width:min(1920px,100%);
+  margin-inline:auto;
+  aspect-ratio:16/9;
+  overflow:clip;              /* clip, não hidden: hidden cria contexto de scroll */
+  isolation:isolate;
+  border-radius:clamp(8px,.9cqw,18px);
+  /* FUNDO PRÓPRIO REMOVIDO (23/08/2026): a página já é este preto. Ver a
+     nota "UM PRETO SÓ" em css/site.css. */
+  color:var(--bt-ink);
+  /* Urbane, a fonte da marca. As duas @font-face de 'Inter Display' que
+     vinham no demo saíram — a seção 7g do PROMPT manda apontar para a
+     fonte do site em vez de copiar os arquivos. */
+  font-family:var(--font-d);
+  -webkit-font-smoothing:antialiased;
+  touch-action:pan-y;   /* o dedo na vertical é lido pelo modo apresentação */
+}
+.bt *{box-sizing:border-box}
+.bt:focus{outline:none}
+.bt:focus-visible{outline:2px solid var(--bt-acc); outline-offset:4px}
+
+/* ---------- a grade ----------
+   As linhas viram fr com os NÚMEROS MEDIDOS na referência
+   (276·210·274·198). Em px elas somavam 1046 num palco de 1080 e
+   sobravam 34 — em fr a proporção é a mesma e a grade fecha sozinha
+   em qualquer altura, que é o que um palco em cqw exige. */
+/* A GRADE ACOMPANHOU A REDUÇÃO PARA DOIS BLOCOS (25/08/2026 — ver o cabeçalho
+   de CARDS em js/bento.js).
+
+   Eram `276fr 210fr 274fr 198fr`, os pesos medidos da lâmina de referência
+   quando havia oito cards. Com dois, aquelas quatro fileiras deixariam os dois
+   achatados no topo de uma grade desenhada para outra coisa.
+
+   `1fr auto`: o fluxo fica com toda a altura que sobrar e a frase de fecho pede
+   só o que o texto dela precisa. As quatro colunas continuam porque as `area`
+   dos blocos são escritas nelas — os dois ocupam de 1 a 5. */
+.bt__grade{
+  position:absolute; inset:clamp(8px,1.04cqw,20px);
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  grid-template-rows:1fr auto;
+  gap:clamp(6px,.83cqw,16px);
+}
+
+/* ============================================================
+   A VARIÁVEL ÚNICA
+   O JS escreve --bt-passo (inteiro, 0..N) e nada mais por gesto.
+   Cada card resolve sozinho a partir do próprio --i:
+
+     --acesa : já foi revelado   clamp(0, passo - i, 1)
+     --foco  : é o atual         1 quando passo = i+1
+
+   Como os dois são inteiros, clamp devolve exatamente 0 ou 1, e o
+   abs por max(x,-x) evita abs(), que só existe no Chrome 133+ e some
+   em silêncio em navegador atrasado.
+   ============================================================ */
+/* ==========================================================================
+   O CARD COM FOTO É UM PEDAÇO DE MÍDIA DENTRO DE UMA PÁGINA DE PAPEL
+
+   O bento vive no tom papel, mas os cards que carregam foto têm o
+   `.bt__veu` — uma cortina escura por cima da imagem, para o texto ler. Se
+   esses cards herdassem a tinta de papel, ficaria #333333 sobre a cortina
+   preta: 2,8:1, ilegível.
+
+   `:has(.bt__veu)` é exatamente a pergunta certa — "este card tem foto?" —
+   e o js/bento.js já responde por construção: `fundo()` só emite o véu
+   quando o card tem `img`. Um card novo com foto entra neste escopo sozinho.
+   ========================================================================== */
+.bt__c:has(.bt__veu){
+  color:        var(--marfim);   /* `color` junto: só o token não desfaz a herança */
+  --bt-ink:     var(--marfim);
+  --bt-ink-dim: rgba(246,241,231,.70);
+  --bt-line:    rgba(255,255,255,.13);
+  --bt-acc:     var(--gold);              /* sobre a cortina o laranja cheio volta: 9,1:1 */
+  --bt-acc-rgb: 239,159,84;
+  --bt-luz:     var(--gold-light);
+  --gold-txt:   var(--gold);
+  --bt-card:    #0C0E13;
+}
+
+.bt__c{
+  --acesa: clamp(0, calc(var(--bt-passo,0) - var(--i)), 1);
+  --d: calc(var(--bt-passo,0) - var(--i) - 1);
+  --foco: max(0, calc(1 - max(var(--d), calc(var(--d) * -1))));
+
+  position:relative; overflow:hidden;
+  border-radius:clamp(10px,1.15cqw,22px);
+  border:1px solid var(--bt-line);   /* neutra sempre: quem marca o
+     foco é o chasing gradient, não uma borda que muda de cor */
+  background:linear-gradient(145deg, rgba(0,0,0,.014), rgba(0,0,0,.003)), var(--bt-card);
+  padding:clamp(10px,1.35cqw,26px);
+  /* sombra preta = distância física; glow laranja = ESTADO. Nunca uma
+     no lugar da outra. Só o card em foco tem glow. */
+  box-shadow:
+    inset 0 1px rgba(0,0,0,.05),
+    0 clamp(6px,1.04cqw,20px) clamp(18px,2.86cqw,55px) var(--bt-sombra),
+    0 0 clamp(12px,1.82cqw,35px) rgba(var(--bt-acc-rgb), calc(var(--foco) * .07));
+
+  opacity:calc(.14 + var(--acesa) * .86);
+  transform:translateY(calc((1 - var(--acesa)) * 18px)) scale(calc(1 + var(--foco) * .008));
+  transition:opacity .55s ease, transform .65s var(--bt-curva),
+             border-color .5s ease, box-shadow .5s ease;
+}
+/* ============================================================
+   CHASING GRADIENT BORDER — o marcador de foco.
+
+   Um conic-gradient girando atrás de uma máscara que deixa visível
+   só o anel de 1px. A luz não tem começo nem fim: ela dá a volta.
+   É melhor marcador que uma borda mudando de cor, porque diz "este
+   está vivo agora" em vez de "este está diferente".
+
+   TRÊS COISAS QUE PRECISAM ESTAR CERTAS:
+
+   1. O QUADRADO COBRE A DIAGONAL DO CARD. Medi os oito: o pior caso
+      é o hero, com diagonal de 1.059 num card de 932 de largura.
+      200% da largura dá 1.864 — a pior razão diagonal/quadrado ficou
+      em 58%, então 200% basta para todos sem eu precisar de um
+      número por card. Menor que a diagonal e sobra canto sem luz
+      durante parte da volta.
+
+   2. A MÁSCARA SUBTRAI, não tampa. Tampar o miolo com bloco opaco
+      mataria a imagem e o gradiente do card. mask no content-box com
+      composite:exclude deixa exatamente o anel.
+      -webkit-mask-composite:xor é o mesmo, para Safari.
+
+   3. A ANIMAÇÃO É LIGADA PELA VARIÁVEL ÚNICA, não por classe do JS:
+      animation-duration: calc(--bt-giro * --foco).
+      Com --foco em 0 a duração é 0s e a animação simplesmente não
+      roda — só o card em foco gira, e não há oito keyframes vivos ao
+      mesmo tempo. Sem esse truque eu precisaria de uma segunda
+      escrita do JS por virada de passo. */
+.bt__aro{
+  position:absolute; inset:0; z-index:2; pointer-events:none;
+  border-radius:inherit;
+  padding:1px;
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+          mask-composite:exclude;
+  opacity:var(--foco);
+  transition:opacity .5s ease;
+  overflow:hidden;
+}
+.bt__aro::before{
+  content:''; position:absolute; left:50%; top:50%;
+  width:200%; aspect-ratio:1;
+  transform:translate(-50%,-50%) rotate(0deg);
+  background:conic-gradient(from 0deg,
+    transparent 0 56%,
+    rgba(var(--bt-acc-rgb),.487) 68%,
+    rgba(var(--bt-acc-rgb),1) 77%,
+    var(--bt-luz) 80%,
+    rgba(var(--bt-acc-rgb),1) 83%,
+    rgba(var(--bt-acc-rgb),.487) 92%,
+    transparent 100%);
+  animation:bt-gira calc(var(--bt-giro) * var(--foco)) linear infinite;
+}
+@keyframes bt-gira{ to{ transform:translate(-50%,-50%) rotate(360deg) } }
+
+/* fora da tela o giro PARA. É a única animação infinita da peça, e
+   animação que ninguém vê ainda custa quadro. */
+.bt--pausa .bt__aro::before{animation-play-state:paused}
+
+/* varredura diagonal fixa: dá volume sem custar nada, porque não anima */
+.bt__c::before{
+  content:''; position:absolute; inset:0; pointer-events:none; z-index:1;
+  background:linear-gradient(115deg, transparent 30%, rgba(var(--bt-acc-rgb),.038), transparent 70%);
+}
+
+/* ---------- imagem de fundo do card ---------- */
+.bt__img{position:absolute; inset:0; z-index:0}
+.bt__img img,.bt__img svg{
+  position:absolute; inset:0;
+  width:100%; height:100%; object-fit:cover; display:block; max-width:none;
+}
+/* o véu vem do CARD e não da imagem: baixar a opacity da <img>
+   clareia contra o fundo do palco em vez de escurecer, porque o que
+   aparece por baixo é --bt-card. O gradiente escurece de verdade e
+   ainda permite direcionar para o lado onde o texto vive. */
+.bt__veu{
+  position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:linear-gradient(var(--veu-ang,90deg),
+    rgba(11,14,18,.94) 0%, rgba(11,14,18,.82) 26%,
+    rgba(11,14,18,.28) 62%, rgba(11,14,18,.06) 100%);
+}
+.bt__corpo{position:relative; z-index:2; height:100%; display:flex; flex-direction:column}
+
+/* ---------- tipografia ---------- */
+.bt__kicker{
+  margin:0 0 clamp(6px,.72cqw,14px);
+  font-size:clamp(7px,.68cqw,13px); font-weight:500;
+  letter-spacing:.2em; text-transform:uppercase; color:var(--gold-txt);
+}
+.bt__h1{
+  margin:0; font-weight:300;
+  font-size:clamp(20px,2.55cqw,49px);
+  letter-spacing:-.005em; line-height:1.04; text-transform:uppercase;
+}
+.bt__h1 b{display:block; font-weight:500; color:var(--bt-acc)}
+.bt__lead{
+  margin:clamp(8px,1.04cqw,20px) 0 0;
+  font-size:clamp(10px,1.09cqw,21px); line-height:1.34;
+  color:var(--bt-ink-dim); max-width:26ch;   /* medida de linha em ch */
+}
+.bt__t{
+  margin:0; font-weight:500;
+  font-size:clamp(11px,1.15cqw,22px); line-height:1.2; letter-spacing:-.012em;
+}
+.bt__p{
+  margin:clamp(4px,.42cqw,8px) 0 0;
+  font-size:clamp(9px,.94cqw,18px); line-height:1.32;
+  color:var(--bt-ink-dim); max-width:30ch;
+}
+.bt__nota{
+  margin-top:auto; padding-top:clamp(6px,.62cqw,12px);
+  font-size:clamp(8px,.83cqw,16px); color:var(--bt-ink-dim);
+}
+
+/* ---------- o número grande ---------- */
+.bt__num{
+  margin:0; font-weight:500; color:var(--bt-acc);
+  font-size:clamp(30px,5.2cqw,100px);
+  letter-spacing:-.03em; line-height:.94;
+  font-variant-numeric:tabular-nums;   /* sem isto o contador "pula" de
+     largura a cada dígito trocado e a linha inteira treme */
+}
+.bt__num small{font-size:.42em; letter-spacing:-.01em}
+
+/* ---------- ícone em caixa ---------- */
+.bt__ic{
+  flex:0 0 auto;
+  width:clamp(30px,3.65cqw,70px); aspect-ratio:1;
+  display:grid; place-items:center;
+  border-radius:clamp(8px,.94cqw,18px);
+  border:1px solid rgba(var(--bt-acc-rgb),.401);
+  background:rgba(var(--bt-acc-rgb),.057);
+  color:var(--bt-acc);
+  /* o ícone responde ao foco com escala, não com brilho novo: um
+     segundo glow no card já em foco vira mancha */
+  transform:scale(calc(1 + var(--foco) * .06));
+  transition:transform .6s var(--bt-curva);
+}
+.bt__ic svg{width:52%; height:52%; fill:none; stroke:currentColor;
+            stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
+
+/* ---------- o anel de porcentagem ----------
+   SVG com dashoffset derivado de --acesa, não conic-gradient
+   animado. conic-gradient em keyframe repinta o disco inteiro a cada
+   quadro; o dash de um círculo é traçado de contorno e a transição é
+   uma só, disparada pela revelação. */
+.bt__anel{flex:0 0 auto; width:clamp(46px,5.2cqw,100px); aspect-ratio:1; position:relative}
+.bt__anel svg{width:100%; height:100%; transform:rotate(-90deg)}   /* começa no topo */
+.bt__anel circle{fill:none; stroke-width:9; stroke-linecap:round}
+.bt__anel .trilho{stroke:rgba(var(--bt-acc-rgb),.183)}
+.bt__anel .arco{
+  stroke:var(--bt-acc);
+  stroke-dasharray:var(--circ,283);
+  stroke-dashoffset:calc(var(--circ,283) * (1 - var(--pct,.4) * var(--acesa)));
+  transition:stroke-dashoffset 1.1s var(--bt-curva) .1s;
+}
+.bt__anel b{
+  position:absolute; inset:0; display:grid; place-items:center;
+  font-size:clamp(12px,1.35cqw,26px); font-weight:500;
+  font-variant-numeric:tabular-nums;
+}
+
+/* ==========================================================================
+   O FLUXO EM 2 / 1 / 1 — a disposição do slide 81  (25/08/2026)
+
+   Na referência as quatro caixas não estão em linha: duas em cima, uma no
+   meio e uma embaixo, cada fileira mais estreita que a anterior e todas
+   centradas. É uma forma que AFUNILA, e o afunilamento é o argumento — cada
+   parcela é menor que a de cima até chegar ao habite-se.
+
+   AS LARGURAS SAÍRAM DA MEDIÇÃO DA LÂMINA, e não do olho. Medi as caixas na
+   imagem de referência (1164px de largura) e converti para fração da PRIMEIRA
+   fileira, que é a mais larga:
+
+     fileira 1 (as duas juntas) ... 680px ... 100%
+     fileira 2 ................... 473px ....  70%
+     fileira 3 ................... 390px ....  57%
+     tarja do INCC ............... 435px ....  64%
+
+   A tarja é mais larga que a última caixa, e isso está na referência: ela não
+   é o fim do funil, é a régua que vale para as quatro parcelas.
+
+   ISSO SÓ COUBE PORQUE O CARD CRESCEU. Na grade de oito blocos ele tinha 253px
+   de altura — 37px por fileira depois de descontar kicker e tarja, contra os
+   70px que uma caixa mede. Empilhar ali obrigaria a derrubar o número de 34px
+   para 20, e o número é o assunto do card. Com dois blocos na lâmina ele ganha
+   a altura toda, e os corpos SOBEM em vez de descer.
+   ========================================================================== */
+.bt__fluxo{
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:clamp(5px,.62cqw,12px);
+  margin-top:clamp(8px,.94cqw,18px); flex:1 1 auto;
+  align-content:center;
+}
+/* A COLUNA DO FUNIL É ESTREITA, e é essa a medida que faltava (25/08/2026:
+   "deixe os cards menos largos").
+
+   Eu tinha convertido as larguras RELATIVAS das fileiras — 70% e 57% da
+   primeira — e esquecido a absoluta: na lâmina de referência a primeira
+   fileira não ocupa a largura toda, ocupa 680 de 1164px, ou seja **58%**, e
+   centrada. Sem isso as duas caixas de cima esticam de ponta a ponta e o funil
+   inteiro nasce grande demais, com as proporções internas certas.
+
+   Com a coluna em 60%, as quatro medidas caem em cima da referência:
+
+                        referência   aqui
+     fileira 1             58%        60%
+     fileira 2             41%        42%   (60 × ,70)
+     fileira 3           33,5%      34,2%   (60 × ,57)
+     tarja do INCC         37%        37%
+
+   A tarja é declarada contra o CORPO do card e não contra a coluna, porque ela
+   é irmã do funil e não filha dele — daí os 37% diretos em vez de uma fração
+   de 60. */
+.bt__c[data-id="fluxo"] .bt__fluxo{
+  /* 46% E NÃO 60% (segunda passada, 25/08/2026: "ainda continua largo as
+     extremidades dos cards").
+
+     Os 60 vinham da lâmina de referência, onde a primeira fileira mede 680 de
+     1164px. A conta estava certa e o resultado não: a referência é um slide de
+     PowerPoint com moldura, e aqui a lâmina é a janela inteira — 60% de 1.164
+     são 698px, 60% de 1.920 são 1.152. A mesma fração, quase o dobro de
+     tamanho absoluto.
+
+     46% devolve 883px em 1.920, que é a ordem de grandeza da referência. A
+     taxa de afunilamento não muda — as fileiras seguem em 70% e 57% da
+     primeira —, e a tarja acompanha na mesma proporção (28% contra os 37% de
+     antes, que é 37 × 46/60). */
+  width:min(100%, 46%);
+  margin-inline:auto;
+}
+.bt__c[data-id="fluxo"] .bt__f:nth-child(1){ grid-area:1 / 1; }
+.bt__c[data-id="fluxo"] .bt__f:nth-child(2){ grid-area:1 / 2; }
+.bt__c[data-id="fluxo"] .bt__f:nth-child(3){
+  grid-area:2 / 1 / 3 / -1; width:min(100%, 70%); justify-self:center;
+}
+.bt__c[data-id="fluxo"] .bt__f:nth-child(4){
+  grid-area:3 / 1 / 4 / -1; width:min(100%, 57%); justify-self:center;
+}
+/* a tarja acompanha o funil em vez de atravessar o card de ponta a ponta */
+.bt__c[data-id="fluxo"] .bt__nota--bloco{
+  width:min(100%, 28%); margin-inline:auto;
+}
+/* O CORPO CRESCE COM A CAIXA. Os `clamp` de antes foram calibrados para quatro
+   caixas numa fileira de um card de 253px; agora são duas por fileira num card
+   que ocupa a lâmina, e o mesmo número lê como legenda. */
+.bt__c[data-id="fluxo"] .bt__fv{ font-size:clamp(20px,3.1cqw,60px); }
+.bt__c[data-id="fluxo"] .bt__fr{ font-size:clamp(9px,1.1cqw,21px); }
+.bt__c[data-id="fluxo"] .bt__f{ padding:clamp(10px,1.3cqw,26px); gap:clamp(8px,1cqw,20px); }
+.bt__c[data-id="fluxo"] .bt__f .bt__ic{ width:clamp(28px,3.2cqw,62px); }
+
+/* `@container` e NÃO `@media`, para casar com o limiar de 780cqw que o resto
+   do modo estreito já usa (o componente reage ao espaço que recebeu, não à
+   janela). Perguntar em eixos diferentes daria uma faixa de larguras com o
+   funil de desktop dentro da grade de celular.
+
+   No estreito o funil vira grade de 2×2: 70% e 57% de uma coluna de 320px são
+   caixas de 224 e 182px, e o rótulo de duas linhas não cabe em nenhuma. */
+@container (max-width: 780px){
+  .bt__c[data-id="fluxo"] .bt__f:nth-child(n){
+    grid-area:auto; width:auto;
+  }
+  /* 60% de uma coluna de celular são 190px para duas caixas lado a lado. A
+     coluna e a tarja voltam a ser a largura inteira. */
+  .bt__c[data-id="fluxo"] .bt__fluxo,
+  .bt__c[data-id="fluxo"] .bt__nota--bloco{ width:auto; }
+}
+
+/* ==========================================================================
+   A FRASE DE FECHO, CENTRADA  (25/08/2026)
+
+   Ela era a última de oito num canto da grade, e ali alinhar à esquerda estava
+   certo: o bloco tinha vizinhos à direita e a borda esquerda era a régua comum
+   de todos. Sozinha embaixo do funil — que é simétrico — ela virou a única
+   coisa da lâmina fora do eixo.
+
+   Centro o CONJUNTO (o ícone anda com o texto) e não só o texto dentro da
+   caixa: com `text-align` sozinho o troféu ficaria na borda esquerda e a frase
+   flutuando no meio, que é pior que o alinhamento que havia.
+   ========================================================================== */
+.bt__c[data-id="posicao"] .bt__linha{ justify-content:center; }
+.bt__c[data-id="posicao"] .bt__t{ text-align:center; }
+.bt__f{
+  display:flex; align-items:center; gap:clamp(6px,.73cqw,14px);
+  padding:clamp(7px,.94cqw,18px);
+  border-radius:clamp(8px,.94cqw,18px);
+  border:1px solid var(--bt-line);
+  background:rgba(0,0,0,.022);
+  /* cascata dentro do card: os quatro entram um a um quando o card
+     revela, com o passo de 80ms da casa */
+  opacity:var(--acesa);
+  transform:translateY(calc((1 - var(--acesa)) * 10px));
+  transition:opacity .5s ease, transform .55s var(--bt-curva);
+  transition-delay:calc(var(--j) * 80ms);
+}
+.bt__f .bt__ic{width:clamp(22px,2.5cqw,48px); border-radius:999px}
+.bt__fv{font-size:clamp(14px,1.77cqw,34px); font-weight:500; line-height:1;
+        font-variant-numeric:tabular-nums}
+.bt__fr{font-size:clamp(7px,.73cqw,14px); color:var(--bt-ink-dim); line-height:1.25;
+        margin-top:.24em; display:block}
+
+/* ---------- selos do hero ---------- */
+.bt__selos{display:flex; gap:clamp(10px,1.35cqw,26px); margin-top:auto; align-items:center}
+.bt__selo{display:flex; align-items:center; gap:clamp(6px,.73cqw,14px)}
+.bt__selo .bt__ic{width:clamp(26px,2.92cqw,56px)}
+.bt__sk{font-size:clamp(7px,.68cqw,13px); font-weight:500; letter-spacing:.14em;
+        text-transform:uppercase; display:block}
+.bt__sv{font-size:clamp(8px,.83cqw,16px); color:var(--bt-ink-dim); display:block; margin-top:.2em}
+.bt__div{width:1px; align-self:stretch; background:var(--bt-line)}
+
+.bt__linha{display:flex; align-items:center; gap:clamp(10px,1.25cqw,24px)}
+.bt__marca{display:flex; align-items:center; gap:clamp(6px,.73cqw,14px);
+           margin-bottom:clamp(14px,2.6cqw,50px)}
+.bt__marca span{font-size:clamp(11px,1.15cqw,22px); font-weight:500; line-height:1.05}
+.bt__marca small{display:block; font-size:.6em; letter-spacing:.18em; color:var(--bt-ink-dim)}
+
+
+/* ---------- modo estreito ----------
+   CONTAINER query, não media: o componente reage ao espaço que
+   recebeu. Abaixo de 780cqw o hero de duas colunas daria 380px para
+   um título de 2,55cqw = 20px mais três blocos — e os cards de uma
+   coluna ficam com 190px, onde nem o anel de 5,2cqw cabe ao lado do
+   texto. Aqui a grade vira coluna única e a altura passa a ser do
+   conteúdo. */
+@container (max-width: 780px){
+  .bt{aspect-ratio:auto; padding-bottom:clamp(52px,14cqw,70px)}
+  .bt__grade{position:static; grid-template-columns:1fr; grid-template-rows:none;
+             padding:clamp(8px,2.4cqw,16px)}
+  .bt__c{grid-column:auto !important; grid-row:auto !important;
+         min-height:clamp(150px,42cqw,230px)}
+  .bt__fluxo{grid-template-columns:repeat(2,1fr)}
+  .bt__h1{font-size:clamp(22px,7cqw,38px)}
+  .bt__lead,.bt__p{max-width:none}
+}
+
+@media (prefers-reduced-motion: reduce){
+  /* o chasing não fica parado: parado ele vira um arco de luz num
+     canto qualquer da borda, que lê como defeito de renderização.
+     Some, e o foco volta a ser marcado pela borda tingida. */
+  .bt__aro{display:none}
+  .bt__c{border-color:color-mix(in srgb, var(--bt-line), var(--bt-line-on) calc(var(--foco) * 100%))}
+  .bt__c,.bt__f,.bt__ic,.bt__anel .arco{
+    transition-duration:.01ms !important; transition-delay:0s !important;
+  }
+}
+
+/* CANVAS DE REFERÊNCIA: 1920 × 1080. A seção é um palco fechado, não uma área de conteúdo. */
+.bt{
+  width:1920px;
+  height:1080px;
+  max-width:100vw;
+  max-height:100vh;
+  aspect-ratio:16/9;
+  margin:0 auto;
+}
+@media (max-width:1919px), (max-height:1079px){
+  .bt{
+    width:100vw;
+    height:auto;
+    min-height:100vh;
+    max-width:100vw;
+    max-height:none;
+    aspect-ratio:16/9;
+  }
+}
+
+/* --- os pontos de posição (ver a nota em js/bento.js) --- */
+.bt__pontos{
+  position:absolute; z-index:30;
+  left:50%; bottom:clamp(10px,1.4cqw,22px);
+  transform:translateX(-50%);
+  display:flex; align-items:center; gap:9px;
+  margin:0; padding:0; list-style:none;
+}
+.bt__ponto{
+  display:block; width:7px; height:7px; padding:0;
+  border-radius:50%;
+  background:rgba(51,51,51,.22);
+  border:1px solid rgba(51,51,51,.16);
+  cursor:pointer;
+  transition:all .25s var(--bt-curva);
+}
+.bt__ponto.is-ativo{
+  background:var(--bt-acc);
+  box-shadow:0 0 10px rgba(var(--bt-acc-rgb),1);
+  transform:scale(1.35);
+}
+.bt__ponto:focus-visible{ outline:2px solid var(--bt-acc); outline-offset:4px; }
+
+/* ==========================================================================
+   INTEGRAÇÃO — a peça de borda a borda em #comercial
+
+   O demo tinha `width:1920px; height:1080px; max-width:100vw` — medida fixa,
+   que numa janela menor encolhe pela largura e sobra pela altura. Aqui a
+   largura sai da ALTURA disponível, como nas outras cinco seções presas.
+
+   E O PIN. A seção 8 do PROMPT diz "a seção NÃO precisa de sticky nem de
+   altura extra: o modo apresentação captura o gesto em vez de usar pin. Isso
+   é deliberado — pin exigiria uma seção de várias telas de altura, e com oito
+   blocos isso daria uma barra de rolagem absurda."
+
+   O raciocínio está certo e a conclusão não vale aqui, por dois motivos:
+
+   · O captador de roda não funciona nesta página. É a colisão 7e do próprio
+     PROMPT, marcada como teste obrigatório: o site roda ScrollSmoother, o
+     `preventDefault` disputa o evento com ele e a inércia continua depois de
+     devolvermos o controle. O PROMPT já previa a saída — "a correção pode
+     exigir trocar o captador de wheel por pin de scroll".
+
+   · "Barra de rolagem absurda" seria verdade num site de página comum. Este
+     tem SEIS seções presas com o mesmo mecanismo, e a anatomia já usa sete
+     passos. Oito a 38svh dão 3 telas de curso — a mesma densidade da
+     anatomia (7 × 46svh = 3,2). Não é absurdo: é o ritmo da casa.
+   ========================================================================== */
+@media (min-width:1025px){
+  #comercial{ padding-block:0; --sp-folga:0; }
+
+  #comercial .bt-pin{
+    position:relative;
+    min-height:100svh;
+    display:grid; align-content:center;
+    overflow:clip;
+  }
+  /* ------------------------------------------------------------------------
+     A CENA PREENCHE O QUADRO INTEIRO  (25/08/2026)
+
+     "No modo apresentação está com a resolução diferente. Várias seções, e não
+     pode acontecer — elas devem preencher toda seção."
+
+     O DEFEITO É UM SÓ, E ESTAVA EM CINCO LUGARES. A cena era
+     `width: min(100%, --sp-livre × 16/9)`: a largura DERIVA da altura livre e
+     a proporção é preservada. Numa janela que não seja 16:9 exata — e nenhuma
+     é, porque a barra do navegador come altura — a conta devolve menos que a
+     largura da tela, e o que sobra vira faixa da página nas laterais. Medido
+     em 1915×964: cena de 1714px, **201px de página** repartidos entre os dois
+     lados.
+
+     E o número MUDA de seção para seção, porque cada uma reserva uma altura
+     diferente. É isso que lê como "resolução diferente": o deck inteiro
+     mudando de tamanho a cada slide.
+
+     A CORREÇÃO NÃO É `max()`. Cobrir e aparar preenche o quadro, mas corta —
+     e o que fica de fora é conteúdo. O que se faz aqui é ABRIR MÃO DA
+     PROPORÇÃO: a cena passa a ter a largura da tela e a altura livre, e o
+     interior se acomoda porque é elástico (grade em `fr`, imagem em
+     `object-fit:cover`, caixa absoluta em `inset`).
+
+     ISSO NÃO VALE PARA TODA CENA, e as duas que ficaram de fora estão
+     anotadas: `#rotas` e `#ecossistema` têm geometria CALIBRADA contra a
+     proporção — os 34 traços de rota vivem no viewBox do mapa, e os selos da
+     órbita são posicionados pelos dois eixos a partir da LARGURA do palco
+     (ver js/orbita.js). Esticar ali desencontra desenho e posição. */
+  /* A GRADE JÁ ERA ELÁSTICA, e é por isso que aqui não custa nada:
+     `.bt__grade` é `position:absolute; inset:...` com
+     `grid-template-rows: 276fr 210fr 274fr 198fr`. Os números vieram medidos
+     da referência, mas em `fr` — o que eles guardam é a PROPORÇÃO entre as
+     linhas, não a altura de nenhuma. A grade fecha em qualquer altura. */
+  #comercial .bt-pin .bt{
+    width:100%;
+    aspect-ratio:auto;
+    height:var(--sp-livre, 100svh);
+    max-width:none;
+    margin-inline:0;
+  }
+
+  /* --- só o modo site: o curso da rolagem ---
+     38svh por bloco. Menos que as outras seções de propósito: aqui o passo
+     não move nem troca lâmina, ele ACENDE um card que já está no lugar —
+     e um curso longo para um acendimento faz a rolagem parecer emperrada. */
+  html:not(.pmode-active) #comercial{
+    min-height:calc(100svh + var(--sp-n,8) * 38svh);
+  }
+  html:not(.pmode-active) #comercial .bt-pin{ position:sticky; top:0; }
+
+  /* o `touch-action:pan-y` do componente não pode barrar a rolagem da
+     página, que é quem manda agora */
+  #comercial .bt{ touch-action:auto; }
+}
+
+@media (max-width:1024px){
+  /* sem pin: a peça volta a ser o que o PROMPT desenhou — o gesto é dela */
+  #comercial .bt{ width:100%; max-width:none; }
+
+
+  /* ── E OS PONTOS SAEM JUNTO ────────────────────────────────────────────
+
+     O comentário abaixo dizia que no celular eles "voltam e são a única
+     navegação". Eram — enquanto a cena começava no passo 1 e havia o que
+     percorrer. Agora ela chega pronta (`prontoNoEstreito` em
+     js/secao-passos.js): as duas cartas estão na tela desde o primeiro quadro,
+     empilhadas, e não há passo a passar.
+
+     Sobrando, eles fariam o que a pinça da Villa Gávea fazia: tocar no ponto 1
+     escreveria o passo 1 e APAGARIA a segunda carta, sem nada na tela para
+     desfazer. Controle que só sabe piorar o estado não é navegação. */
+  #comercial .bt__pontos{ display:none; }
+
+  /* ── O CORPO DOS CARDS NO CELULAR  (25/08/2026) ────────────────────────
+
+     Relato do dono: "os textos dentro dos cards estão pequenos". Medido, todo
+     texto abaixo de 14px numa tela de 390:
+
+         `.bt__kicker` 7px · `.bt__nota` 8px · `.bt__fr` 9px
+
+     A causa é a de sempre, e esta é a quinta vez: o tamanho é `cqw`, e numa
+     tela de 390 a fração cai abaixo do piso do `clamp` — o que chega à tela é
+     SEMPRE o piso, que foi escrito pensando no palco grande.
+
+     E o agravante: a folha JÁ TINHA tamanhos de celular. Eles moram num bloco
+     de `@container` e perdem por especificidade para as regras `--prancha`,
+     que vêm depois com um seletor a mais. O conserto certo escrito, e sem
+     efeito nenhum. */
+  /* `#comercial` na frente, e não é enfeite: `.bt__c[data-id="fluxo"] .bt__fr`
+     vale (0,3,0) e ganharia de um `.bt__fr` solto em qualquer ordem. */
+  #comercial .bt__kicker{ font-size:clamp(11px, 2.9cqw, 13px); }
+  #comercial .bt__nota  { font-size:clamp(11px, 2.9cqw, 14px); }
+  #comercial .bt__fr    { font-size:clamp(12px, 3.2cqw, 15px); }
+}
+
+/* ==========================================================================
+   O PALCO SÓ SOLTA A ALTURA ONDE O ARRANJO ESTREITO VALE  (25/08/2026)
+
+   Esta regra nasceu num `@media (max-width:1024px)` e estava errada por 244px
+   de janela. O arranjo estreito do bento é `@container (max-width:780px)`: de
+   781 a 1024 as cartas continuam POSICIONADAS À MÃO dentro do palco, e é o
+   `min-height` que dá a caixa em que essas posições fazem sentido. Sem ele o
+   palco colapsava para zero e a tarja do INCC saía 330px por baixo do corte.
+
+   Medido depois de errar: 330px em 1024, 292 em 900, 270 em 820 — e nada em
+   720 e abaixo, que é justamente onde o `@container` casa. O limiar da altura
+   tinha de ser o mesmo limiar do arranjo.
+
+   `@media` e não `@container` pelo motivo já registrado três vezes nesta casa:
+   `container-type` está no próprio `.bt`, e elemento não é contêiner de si
+   mesmo. Abaixo de 1025 o palco tem a largura da janela, então os dois números
+   são o mesmo número. */
+@media (max-width:780px){
+  /* ── O PALCO DEIXA DE SER UMA TELA CHEIA VAZIA  (25/08/2026) ───────────
+
+     `min-height:100vh` com `aspect-ratio:16/9` (bloco lá em cima) é desenho de
+     palco: a cena ocupa a tela inteira e as duas cartas se distribuem nela.
+     Numa tela de 390 as duas cartas medem 380px juntas e o palco continua
+     pedindo 844 — sobram 464px de branco dentro do componente, mais o respiro
+     da seção.
+
+     Medido varrendo a página inteira à procura da maior faixa sem NENHUM
+     conteúdo pintado: 695px, oito décimos de uma tela, entre a última carta e
+     a lâmina de encerramento. Era o maior vazio do deck no celular, e é o tipo
+     de coisa que se lê como "a página travou" e não como respiro.
+
+     No estreito a altura volta a sair do conteúdo. */
+  #comercial .bt{ min-height:0; aspect-ratio:auto; }
+}
+
+/* ==========================================================================
+   FASE 5 — UM ABAIXO DO OUTRO, NO CELULAR E NO TABLET  (25/08/2026)
+
+   Pedido do dono: "o bento grid, em especial o do mobile e tablet, está
+   totalmente desordenado; ajuste colocando eles um abaixo do outro".
+
+   ── O QUE ELE VIU, MEDIDO A 900px ────────────────────────────────────────
+
+       card "fluxo"     881 × 807     ← ocupa quase a tela toda
+       card "posicao"   888 ×  68     ← espremido no que sobrou
+       os quatro itens  194×76 @253,319 · 194×76 @453,319
+                        275×94 @312,400 · 224×76 @338,500
+
+   Quatro caixas de larguras diferentes, em posições escalonadas, dentro de um
+   bloco de 393px encostado à direita de um card de 881. Não é bug de medida: é
+   o FUNIL do desktop — larguras decrescentes, centradas, desenhando um afunilar
+   de 100% até 60% — visto numa largura que não comporta o desenho. O funil
+   precisa de espaço lateral para ser lido como funil; sem ele vira escada
+   torta.
+
+   ── POR QUE SÓ ABAIXO DE 780 ESTAVA CONSERTADO ───────────────────────────
+
+   O componente já desfaz o funil, mas num `@container (max-width:780px)`. De
+   781 a 1024 — tablet em paisagem, o aparelho em que uma apresentação circula —
+   ninguém desfazia nada. A faixa órfã de sempre.
+
+   ── E O `min-height:100vh` ERA A OUTRA METADE ────────────────────────────
+
+   Com o palco preso à altura da tela e os cards sendo itens de grade, a sobra
+   toda ia para o primeiro: 807px para um card de quatro números e 68 para o
+   outro. Soltando a altura, cada um fica do tamanho do que tem dentro.
+
+   Uma coluna e não duas, mesmo no celular onde as duas cabiam: o pedido é
+   explícito, e quatro caixas em fila única leem como percurso — que é o que o
+   fluxo de pagamento é.
+   ========================================================================== */
+@media (max-width:1024px){
+  /* COLUNA DE VERDADE, e não a grade sem altura.
+
+     Só soltar o `min-height` não bastou: o palco é uma GRADE com fileiras em
+     `fr`, e fração de altura sem altura para fracionar dá zero. Medido depois
+     da primeira tentativa: `btH: 0` a 900px — a lâmina inteira sumiu.
+
+     Os cards saem da grade e viram itens de uma coluna. É literalmente o que o
+     dono pediu — "um abaixo do outro" —, e de quebra é o único arranjo em que
+     a altura pode vir do conteúdo. */
+  /* COLUNA DE VERDADE, e não a grade sem altura.
+
+     Duas tentativas erradas antes desta. Só soltar o `min-height` deu `btH: 0`
+     a 900px — o palco é uma grade com fileiras em `fr`, e fração de altura sem
+     altura para fracionar é zero. Depois pus a COLUNA no `.bt`, e continuou
+     zero: quem segura os cards não é o `.bt`, é o `.bt__grade`, e ele é
+     `position:absolute`.
+
+     O bloco de `@container (max-width:780px)` já resolvia os três — grade
+     estática, uma coluna, `min-height` no card. Ele só nunca chegava à faixa de
+     781 a 1024. É o mesmo conserto, na largura certa. */
+  #comercial .bt{ min-height:0; aspect-ratio:auto; padding-bottom:clamp(52px,14vw,70px); }
+  #comercial .bt__grade{
+    position:static;
+    grid-template-columns:1fr; grid-template-rows:none;
+    padding:clamp(8px,2.4vw,16px);
+  }
+  #comercial .bt__c{
+    grid-column:auto; grid-row:auto;
+    min-height:clamp(150px,42vw,230px);
+  }
+
+  #comercial .bt__c[data-id="fluxo"] .bt__f{ grid-area:auto; width:auto; }
+  #comercial .bt__c[data-id="fluxo"] .bt__fluxo,
+  #comercial .bt__c[data-id="fluxo"] .bt__nota--bloco{ width:auto; }
+  #comercial .bt__c[data-id="fluxo"] .bt__fluxo{
+    grid-template-columns:minmax(0,1fr);
+    gap:clamp(8px,2.2vw,14px);
+    /* a coluna ocupa o card. Sem isto ela herda a largura do funil — 305px
+       dentro de um card de 870 a 900px de janela, com o dobro disso de papel
+       vazio dos dois lados. */
+    max-width:none; margin-inline:0; justify-self:stretch;
+  }
+  /* e as quatro caixas ficam do mesmo tamanho: no funil a última é a mais
+     estreita de propósito (é o bico), e sem funil ela só fica desalinhada */
+  #comercial .bt__c[data-id="fluxo"] .bt__f{ max-width:none; justify-self:stretch; }
+}
+
+/* NO DESKTOP OS PONTOS SOMEM — nos dois modos, e por motivos diferentes.
+
+   No modo site quem percorre é a rolagem, e um controle clicável seria um
+   segundo dono da mesma variável: o passo aconteceria e o quadro seguinte de
+   rolagem o desfaria.
+
+   Em apresentação o passador do deck já mostra a posição, e clicar num ponto
+   daqui escreveria o passo sem o `curIdx` do js/presentation-mode.js saber —
+   o passo seguinte pularia de volta para onde o passador achava que estava.
+
+   No celular, onde não há pin nem apresentação, eles voltam e são a única
+   navegação além do dedo. */
+@media (min-width:1025px){
+  #comercial .bt__pontos{ visibility:hidden; }
+}
+
+/* ==========================================================================
+   A TARJA DO INCC (24/08/2026 — correção 31 do roteiro)
+
+   "Seguir igual referência do slide 81 da apresentação WTC 2026." Fui ver o
+   slide: o "CORREÇÃO PELO INCC" está num retângulo laranja chapado, centrado,
+   com o mesmo peso visual das quatro porcentagens acima — não é a legenda
+   discreta que este card trazia.
+
+   Texto GRAFITE sobre o laranja, e não branco: o slide original usa branco,
+   que mede 2,15:1. Sobre projetor isso some. #333333 sobre #EF9F54 dá 5,87:1
+   e mantém a mesma leitura de bloco. É a regra da casa para o laranja como
+   fundo — ver o cabeçalho de css/tokens.css.
+   ========================================================================== */
+.bt__nota--bloco{
+  margin-top:clamp(8px,1cqw,18px);
+  padding:clamp(6px,.72cqw,13px) clamp(12px,1.4cqw,26px);
+  border-radius:clamp(4px,.42cqw,9px);
+  background:var(--gold);
+  color:var(--ink-on-brand);
+  font-weight:600; letter-spacing:.06em; text-transform:uppercase;
+  text-align:center;
+  font-size:clamp(8px,.9cqw,17px);
+  align-self:center;
+}

@@ -1,0 +1,9 @@
+.git
+.github
+README.md
+README-PUBLICACAO.md
+SHA256SUMS.txt
+Dockerfile
+.dockerignore
+.gitignore
+*.zip

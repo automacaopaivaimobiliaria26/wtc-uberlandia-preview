@@ -1,0 +1,471 @@
+/* ==========================================================================
+   CARTÃO DE FILME — a oferta no canto da abertura, e o palco que ela abre
+
+   O QUE É. Um cartão no rodapé direito do hero, com o quadro do filme, o botão
+   de play e o rótulo — o padrão que o dono trouxe como referência (o card
+   "Assista ao vídeo institucional" da iGreen). Clicar abre um palco em tela
+   cheia; um segundo clique dá o play; quando o filme acaba, mais um clique
+   fecha e a apresentação segue.
+
+   POR QUE ISSO SUBSTITUIU UMA SEÇÃO INTEIRA. O filme de Uberlândia era o
+   #filme-uberlandia, uma seção de tela cheia. Duas coisas estavam erradas
+   nela:
+
+   1. Ela NÃO EXISTIA no modo apresentação. As seções são registradas à mão em
+      js/presentation-mode.js, e as três que entraram nas correções do roteiro
+      (os dois filmes e o mapa da Zona Sul) nunca foram registradas — o
+      passador de slide passava por cima delas sem parar. Ou seja: o filme
+      estava no site e não estava na apresentação, que é onde ele importa.
+
+   2. Um filme de 3min40 como SEÇÃO obriga a passar por ele. Como CARTÃO ele
+      vira oferta: quem apresenta decide na hora se abre, e o convidado que
+      abre a página sozinho vê que existe.
+
+   O ESTADO É DO PASSADOR, NÃO DO MOUSE. js/cartao-filme.js publica
+   `window.__cartaoFilme = { total:3, escreve(k) }`, o mesmo contrato que as
+   outras cenas do deck usam (ver `estadosDe` em presentation-mode.js):
+
+     0  cartão no canto, palco fechado
+     1  palco aberto, filme carregado e parado
+     2  tocando
+     3  palco fechado — e o clique seguinte já é a próxima seção
+
+   Aplicar qualquer um deles é idempotente, então voltar funciona de graça.
+
+   SÓ NO MODO BOOST. O cartão e o palco carregam `data-boost`: na versão
+   genérica eles nem entram na árvore, e `window.__cartaoFilme` não é
+   publicado — o hero volta a ser uma parada simples, sem cliques extras.
+   ========================================================================== */
+
+/* ==========================================================================
+   O CARTÃO
+   ========================================================================== */
+.cartao-filme{
+  /* MORA DENTRO DO .wrap, e é isso que resolve o encaixe: o cartão passa a se
+     alinhar pela mesma coluna do título e das marcas em qualquer largura. Um
+     `right:var(--pad-conteudo)` no #hero daria quase o mesmo número em 1440 e
+     erraria em 2560, onde a coluna trava em 1320.
+
+     `right:var(--gutter-desktop)` e não `right:0` porque o .wrap tem padding
+     lateral: a borda da CAIXA fica 48px FORA da coluna de texto, e com `0` o
+     cartão furava o alinhamento por esses 48px (medido: 1380 em vez de 1332). */
+  /* ==========================================================================
+     OS TRÊS NÚMEROS DO CARTÃO
+
+     Tokens porque existe ferramenta de autor para eles: `?palco`, aba "Cartão"
+     (js/palco-tune.js). Convenção da casa — token SEM UNIDADE, o CSS veste a
+     unidade no `calc`.
+
+     `--cf-escala` MULTIPLICA TUDO, e é o que faz o ajuste ser PROPORCIONAL: a
+     largura, o respiro, os dois arredondamentos, o corpo do rótulo e o botão de
+     play saem todos da mesma conta. Mexer só na largura deixaria um cartão
+     pequeno com padding de cartão grande — que é como um componente encolhido
+     à mão sempre denuncia que foi encolhido à mão.
+
+     A largura escalada é `clamp(232px,21vw,306px) × escala`, e não um número
+     fixo: o `clamp` continua respondendo à janela, e a escala é um fator SOBRE
+     essa resposta. Trocar o clamp por um px mataria o responsivo que o dono
+     está justamente pedindo para manter.
+
+     `--cf-play` é o único que também anda sozinho. Ele multiplica pela escala
+     como os outros — então mexer na escala mexe nele —, mas pode ser rebaixado
+     à parte, que é o pedido literal: "esse play eu consigo diminuir ele mais".
+     ========================================================================== */
+  /* MEDIDO COM ?palco EM 1710px (25/08/2026, pelo dono).
+
+     `0.56` põe o cartão em 171px de largura numa janela de 1710 — 10% da tela,
+     contra os 17,9% que ele ocupava. Ele deixa de ser um segundo assunto no
+     canto e passa a ser uma nota de rodapé clicável, que é o peso certo para
+     uma oferta ao lado de um título de abertura.
+
+     `--cf-play: 84` PARECE contradizer o encolhimento e não contradiz: o token é
+     lido ANTES da escala, então na tela ele dá 84 × 0,56 = 47px. Rebaixar a
+     escala sozinha teria deixado o botão em 29px, pequeno demais para ler como
+     convite — o dono subiu o token justamente para o play não encolher junto na
+     mesma proporção. É para isso que ele é ajustável à parte. */
+  --cf-escala: 0.56;
+  --cf-play:  84;   /* corpo do botão, px, ANTES da escala → 47px na tela */
+  --cf-raio:  25;   /* arredondamento do cartão, px, antes da escala */
+
+  /* ── A POSIÇÃO (25/08/2026) ────────────────────────────────────────────
+
+     Deslocamento em px a partir do canto onde o cartão já mora
+     (`right:var(--gutter-desktop); bottom:0`). Negativo em Y sobe; negativo em
+     X vai para a esquerda.
+
+     `translate` E NÃO `transform`: o hover do cartão usa
+     `transform:translateY(-3px)`, e as duas propriedades são independentes —
+     escrever a posição no `transform` faria o hover apagá-la. Como propriedade
+     separada, as duas se somam e nenhuma precisa saber da outra.
+
+     NÃO ESCALA COM `--cf-escala`, de propósito: o ajuste de posição é contra a
+     JANELA (onde o cartão fica em relação ao título e à borda), não contra o
+     próprio cartão. Multiplicar pela escala faria mexer no tamanho mover a
+     peça, e o autor perderia o enquadramento a cada tentativa. */
+  /* MEDIDO COM ?palco EM 1710px (25/08/2026, pelo dono).
+
+     -120 em X e -16 em Y levam o cartão de 243px para 363px da borda direita e
+     de 79px para 95px do pé. Ele sai da quina e passa a flutuar sobre a foto,
+     que é o que faz um cartão de vidro parecer sobreposto em vez de encaixado.
+
+     O X é sete vezes o Y, e a assimetria tem motivo: horizontalmente ele estava
+     colado na borda da coluna de conteúdo, e verticalmente já tinha o respiro
+     do `padding-bottom` do hero. Só faltava tirar da beirada. */
+  --cf-x: -120;
+  --cf-y: -16;
+
+  position:absolute; right:var(--gutter-desktop); bottom:0; z-index:3;
+  width:calc(clamp(232px, 21vw, 306px) * var(--cf-escala));
+  margin:0;
+  padding:calc(10px * var(--cf-escala))
+          calc(10px * var(--cf-escala))
+          calc(4px  * var(--cf-escala));
+  border-radius:calc(var(--cf-raio) * 1px * var(--cf-escala));
+  translate:calc(var(--cf-x) * 1px) calc(var(--cf-y) * 1px);
+  border:1px solid rgba(240,225,200,.16);
+  background:rgba(10,11,15,.58);
+  -webkit-backdrop-filter:blur(16px) saturate(1.05);
+          backdrop-filter:blur(16px) saturate(1.05);
+  /* SOMBRA PRETA = DISTÂNCIA; GLOW LARANJA = VIDA. Duas coisas diferentes no
+     mesmo box-shadow, e nunca uma no lugar da outra — é a mesma disciplina de
+     `.bt__c` em css/bento.css. A preta afasta o cartão do vídeo; a laranja é o
+     halo que acompanha o anel de luz e diz "isto aqui é clicável".
+
+     .20 e não mais: o cartão flutua sobre um vídeo NOTURNO da Terra, e um halo
+     forte sobre preto vira um borrão alaranjado grande sem forma. O que dá o
+     acento é o anel de 1,5px; o halo só o assenta. */
+  box-shadow:0 18px 48px rgba(0,0,0,.42),
+             0 0 26px rgba(239,159,84,.20);
+  transition:transform .4s var(--ease-standard), border-color .3s, box-shadow .3s, opacity .3s;
+}
+@media (hover:hover){
+  .cartao-filme:hover{
+    transform:translateY(-3px);
+    border-color:rgba(239,159,84,.52);
+    box-shadow:0 24px 60px rgba(0,0,0,.5),
+               0 0 34px rgba(239,159,84,.34);
+  }
+}
+
+/* ==========================================================================
+   O ANEL DE LUZ  (25/08/2026, pedido do dono: "esse efeito de glow nas bordas,
+   um glow laranja — animated chasing gradient border")
+
+   É A QUARTA VEZ QUE ESTA TÉCNICA APARECE no projeto, e de propósito ela é
+   sempre a mesma: `.bt__aro` (css/bento.css), `.wf__borda`
+   (css/epicentro-card.css) e `.orb-sat::before` (css/site.css). Quatro receitas
+   parecidas seriam quatro coisas para manter; uma repetida é uma para aprender.
+
+   TRÊS COISAS PRECISAM ESTAR CERTAS — as mesmas de sempre:
+
+   1. O QUADRADO COBRE A DIAGONAL DO CARTÃO. Ele vai de 232 a 306px de largura
+      e fecha em ~250px de altura com o rótulo: a pior diagonal é 395 num
+      cartão de 306. `200%` da largura dá 612 — sobra folga em toda a faixa.
+      Menor que a diagonal e sobraria canto sem luz durante parte da volta.
+
+   2. A MÁSCARA SUBTRAI, NÃO TAMPA. Tampar o miolo com um bloco opaco mataria o
+      vidro do cartão — que é `rgba(10,11,15,.58)` com `backdrop-filter`, ou
+      seja, existe para deixar o vídeo passar. `mask` no content-box com
+      `composite:exclude` deixa exatamente o anel. `-webkit-mask-composite:xor`
+      é o mesmo, para Safari.
+
+   3. GIRA O ELEMENTO, e não o `from` do cônico. Animar o ângulo exigiria
+      `@property`, que repinta a cada quadro e não existe no Safari até a 16.4.
+      `rotate` vai para o compositor. É a decisão já escrita em
+      css/epicentro-card.css, e ela não muda por este cartão.
+
+   1,5px E NÃO 1: os outros três anéis vivem sobre superfícies de conteúdo, com
+   o olho já parado neles. Este flutua sobre vídeo em movimento, no canto da
+   lâmina de abertura — meio pixel a mais é o que o faz sobreviver ao contraste
+   local de um planeta girando atrás.
+
+   O PICO É `--gold-light` (#FFD9A8) e não branco. Branco puro no topo da
+   varredura leria como um reflexo de vidro; o âmbar claro lê como a MESMA luz
+   laranja, mais intensa. É o token que existe justamente para isto — "só
+   sobrevive dentro do escopo de mídia", diz a linha dele em css/tokens.css, e
+   o hero é escopo de mídia.
+
+   5,4s POR VOLTA. O bento gira em 5,2s, e ali o anel marca o card EM FOCO —
+   uma resposta a um gesto, que pede ritmo. Aqui ele é um convite parado no
+   canto: mais lento seria letargia, mais rápido chamaria mais atenção que o
+   título da lâmina.
+   ========================================================================== */
+.cartao-filme__aro{
+  position:absolute; inset:0; z-index:0;
+  pointer-events:none;
+  border-radius:inherit;
+  overflow:hidden;
+  padding:1.5px;
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+          mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+          mask-composite:exclude;
+}
+.cartao-filme__aro::before{
+  content:''; position:absolute; left:50%; top:50%;
+  width:200%; aspect-ratio:1;
+  transform:translate(-50%,-50%) rotate(0deg);
+  /* a mesma repartição do bento: 56% de vazio, subida, pico, descida. O vazio
+     longo é o que faz LER como uma luz que corre, e não como um anel colorido
+     que gira — com o cônico cheio, o olho vê um aro laranja o tempo todo. */
+  background:conic-gradient(from 0deg,
+    transparent 0 56%,
+    rgba(239,159,84,.42)  68%,
+    rgba(239,159,84,1)    77%,
+    var(--gold-light)     80%,
+    rgba(239,159,84,1)    83%,
+    rgba(239,159,84,.42)  92%,
+    transparent 100%);
+  animation:cf-gira 5.4s linear infinite;
+}
+@keyframes cf-gira{ to{ transform:translate(-50%,-50%) rotate(360deg) } }
+
+/* FORA DA TELA O GIRO PARA. É a única animação infinita do hero, e animação
+   que ninguém vê ainda custa quadro — mesma regra de `.bt--pausa`. A classe é
+   escrita por js/cartao-filme.js.
+
+   `paused` é o estado de REPOUSO e `running` depende da classe, e não o
+   contrário: uma peça que ninguém está vendo começa parada. */
+.cartao-filme__aro::before{ animation-play-state:paused; }
+.cartao-filme--natela .cartao-filme__aro::before{ animation-play-state:running; }
+
+/* o conteúdo fica acima do anel: o botão inteiro é a área de clique, e o anel
+   é `pointer-events:none`, mas empilhamento é empilhamento. */
+.cartao-filme__abre{ position:relative; z-index:1; }
+/* com o palco aberto o cartão sai de cena: ele já foi usado, e deixá-lo
+   piscando atrás de um filme em tela cheia é ruído. */
+html.palco-aberto .cartao-filme{ opacity:0; pointer-events:none; }
+
+.cartao-filme__abre{
+  display:block; width:100%; padding:0; border:0; background:none;
+  color:var(--marfim); text-align:left; cursor:pointer; font:inherit;
+}
+.cartao-filme__quadro{
+  position:relative; display:block; overflow:hidden;
+  /* o quadro acompanha o cartão: 14/22 do raio externo, que é a razão que a
+     peça tinha antes de existir escala */
+  border-radius:calc(var(--cf-raio) * (14 / 22) * 1px * var(--cf-escala));
+  aspect-ratio:16/9; background:var(--grafite);
+}
+.cartao-filme__quadro img{
+  width:100%; height:100%; object-fit:cover; display:block;
+}
+.cartao-filme__play{
+  position:absolute; inset:0; margin:auto;
+  width:calc(var(--cf-play) * 1px * var(--cf-escala));
+  height:calc(var(--cf-play) * 1px * var(--cf-escala));
+  border-radius:50%;
+  display:grid; place-items:center;
+  background:rgba(10,11,15,.46);
+  border:1px solid rgba(246,241,231,.5);
+  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+  transition:background .25s, border-color .25s, transform .25s;
+}
+@media (hover:hover){
+  .cartao-filme__abre:hover .cartao-filme__play{
+    background:rgba(239,159,84,.9); border-color:rgba(239,159,84,1); transform:scale(1.06);
+  }
+}
+/* 20/52 do corpo do botão — a seta cresce e encolhe com ele, senão um play
+   pequeno fica com uma seta enorme dentro. */
+.cartao-filme__play svg{
+  width:calc(var(--cf-play) * (20 / 52) * 1px * var(--cf-escala));
+  height:calc(var(--cf-play) * (20 / 52) * 1px * var(--cf-escala));
+  fill:var(--marfim);
+  margin-left:calc(2px * var(--cf-escala));
+}
+@media (hover:hover){
+  .cartao-filme__abre:hover .cartao-filme__play svg{ fill:#0A0B0F; }
+}
+
+.cartao-filme__rotulo{
+  display:block; margin:12px 4px 0;
+  font-size:calc(clamp(14px,1.05vw,15.5px) * var(--cf-escala));
+  font-weight:500; line-height:1.25;
+  letter-spacing:-.01em; color:var(--marfim);
+  /* a margem de baixo era da duração; com ela fora, é o rótulo que fecha o
+     cartão e precisa do mesmo respiro. */
+  margin-bottom:8px;
+}
+/* A DURAÇÃO SAIU DO CARTÃO (25/08/2026, pedido do dono). "3 MIN 40 S" era
+   informação honesta e péssima oferta: o número é a primeira coisa que o olho
+   lê num cartão pequeno, e ele responde à pergunta errada — quanto isso vai me
+   custar, em vez de o que eu vou ver. A regra fica porque o elemento pode
+   voltar; hoje não há nenhum na árvore. */
+.cartao-filme__dur{
+  display:block; margin:3px 4px 8px;
+  font-size:12.5px; letter-spacing:.06em; text-transform:uppercase;
+  color:rgba(246,241,231,.6);
+}
+
+/* ==========================================================================
+   TELAS ESTREITAS — o cartão volta para o fluxo
+
+   Em absoluto ele encostaria no título: a coluna de texto vai até 780px e o
+   cartão pede 232 no mínimo. Abaixo de 1180 ele deixa de ser canto e vira uma
+   linha embaixo das marcas, no formato deitado (quadro pequeno + rótulo ao
+   lado), que é o mesmo objeto em outra proporção.
+   ========================================================================== */
+@media (max-width:1180px){
+  .cartao-filme{
+    /* o deslocamento é calibrado contra o canto de um cartão ABSOLUTO; aqui ele
+       volta ao fluxo, e mover um item de fluxo por translate deixa um buraco do
+       tamanho dele onde ele estava */
+    translate:none;
+    position:static; width:auto; max-width:420px;
+    margin-top:clamp(20px,3vh,34px);
+    padding:8px 14px 8px 8px;
+    border-radius:16px;
+  }
+  /* GRID E NÃO FLEX: os três filhos são irmãos, e em `flex` o rótulo e a
+     duração ficam lado a lado — em 375px isso quebra o "3 MIN 40 S" em duas
+     linhas ao lado do texto. No grid o quadro ocupa as duas linhas e o texto
+     empilha, que é a leitura certa (título em cima, tempo embaixo). */
+  .cartao-filme__abre{
+    display:grid; grid-template-columns:112px 1fr;
+    column-gap:14px; align-items:center;
+  }
+  .cartao-filme__quadro{ grid-row:1 / span 2; width:112px; border-radius:10px; }
+  .cartao-filme__play{ width:34px; height:34px; }
+  .cartao-filme__play svg{ width:13px; height:13px; }
+  .cartao-filme__rotulo{ margin:0; align-self:end; }
+  .cartao-filme__dur{ margin:3px 0 0; align-self:start; }
+}
+
+/* ==========================================================================
+   O PALCO — tela cheia, fora do #smooth-content
+
+   FORA DE PROPÓSITO. O ScrollSmoother aplica `transform` no #smooth-content,
+   e um `position:fixed` dentro de um ancestral transformado passa a se medir
+   por ele: o palco ficaria preso ao documento rolante em vez de à janela.
+   Por isso ele mora ao lado da navbar, que é fixa pelo mesmo motivo.
+   ========================================================================== */
+/* ==========================================================================
+   OS CINCO NÚMEROS DO PALCO
+
+   Tokens porque existe ferramenta de autor para eles: `?palco` (js/palco-tune.js)
+   escreve estes cinco e nada mais. A convenção é a da casa — token SEM UNIDADE,
+   e o CSS veste a unidade no `calc`. O painel manda `1120`, não `1120px`: um
+   cursor que produz string com unidade obriga a ferramenta a saber de CSS, e a
+   próxima que alguém escrever vai saber diferente.
+
+   `--palco-veu` e `--palco-desfoque` não medem tamanho, e mesmo assim moram
+   aqui: eles decidem quanto do deck se vê em volta, e é isso que faz o palco
+   ler como janela ou como lâmina. Ajustar largura sem poder ajustar o que
+   cerca a largura é ajustar metade do problema.
+   ========================================================================== */
+.filme-palco{
+  --palco-teto:     1120;   /* teto de largura da caixa, px */
+  --palco-raio:       14;   /* teto do arredondamento, px  */
+  --palco-play:       92;   /* teto do botão de play, px   */
+  --palco-veu:       .92;   /* alfa do fundo, 0..1         */
+  --palco-desfoque:   10;   /* desfoque do fundo, px       */
+
+  position:fixed; inset:0; z-index:960;
+  display:grid; place-items:center;
+  padding:clamp(16px,4vh,54px) clamp(16px,4vw,72px);
+  background:rgba(6,7,10,var(--palco-veu));
+  -webkit-backdrop-filter:blur(calc(var(--palco-desfoque) * 1px));
+          backdrop-filter:blur(calc(var(--palco-desfoque) * 1px));
+  opacity:0; visibility:hidden;
+  transition:opacity .38s var(--ease-standard), visibility .38s;
+}
+.filme-palco[hidden]{ display:grid; }   /* o `hidden` é semântico; quem some é a transição */
+html.palco-aberto .filme-palco{ opacity:1; visibility:visible; }
+
+/* O TETO CAIU DE 1440 PARA 1120  (25/08/2026, pedido do dono: "diminuir popup
+   do vídeo").
+
+   A 1920px o palco ocupava 1440 — 75% da largura da tela. Nesse tamanho ele
+   deixa de ler como janela SOBRE a apresentação e passa a ler como troca de
+   lâmina: a moldura some nas bordas e a pessoa perde a noção de que basta
+   fechar para voltar. 1120 dá 58% da tela, com 400px de deck escurecido em
+   volta — o bastante para o palco ter contorno.
+
+   Em área é uma redução de 39%, não de 22: os dois lados encolhem juntos,
+   porque a proporção é travada em 16:9.
+
+   `min()` COM DOIS TERMOS E NENHUM `vw`. A tentação é limitar por viewport
+   (`min(100%, 1120px, 68vw)`), e ela quebra no celular: 68vw de 390px são
+   265px, e o palco encolheria justamente onde precisa de tudo. Com dois
+   termos, quem manda em tela grande é o teto em px e em tela pequena é o
+   `100%` da caixa já com padding — cada regime governado pelo termo que faz
+   sentido nele. */
+.filme-palco__caixa{
+  position:relative; width:min(100%, calc(var(--palco-teto) * 1px)); aspect-ratio:16/9;
+  border-radius:clamp(10px, 1vw, calc(var(--palco-raio) * 1px)); overflow:hidden;
+  background:#000;
+  box-shadow:0 40px 120px rgba(0,0,0,.6);
+  transform:scale(.965); transition:transform .42s var(--ease-standard);
+}
+html.palco-aberto .filme-palco__caixa{ transform:none; }
+
+.filme-palco__video{
+  width:100%; height:100%; object-fit:contain; display:block; background:#000;
+}
+
+/* o play do palco: grande, no centro, e some enquanto o filme roda */
+.filme-palco__play{
+  position:absolute; inset:0; margin:auto;
+  /* o teto acompanhou o palco: 104px num quadro de 810 de altura eram 12,8%;
+     no quadro de 630 seriam 16,5%, e o botão passaria a competir com o filme
+     que ele existe para abrir. 92 devolve os mesmos 14,6%. */
+  width:clamp(74px, 7vw, calc(var(--palco-play) * 1px));
+  height:clamp(74px, 7vw, calc(var(--palco-play) * 1px));
+  display:grid; place-items:center; padding:0;
+  border-radius:50%; cursor:pointer;
+  border:1px solid rgba(246,241,231,.46);
+  background:rgba(10,11,15,.42);
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  transition:background .25s, border-color .25s, transform .25s, opacity .3s;
+}
+@media (hover:hover){
+  .filme-palco__play:hover{
+    background:rgba(239,159,84,.92); border-color:rgba(239,159,84,1); transform:scale(1.05);
+  }
+}
+.filme-palco__play svg{ width:clamp(26px,2.4vw,34px); height:clamp(26px,2.4vw,34px); fill:var(--marfim); margin-left:4px; }
+@media (hover:hover){
+  .filme-palco__play:hover svg{ fill:#0A0B0F; }
+}
+.filme-palco.is-tocando .filme-palco__play{ opacity:0; pointer-events:none; }
+
+/* legenda do estado: some junto com o play */
+.filme-palco__nota{
+  position:absolute; left:0; right:0; bottom:clamp(18px,4vh,42px);
+  text-align:center; font-size:13.5px; letter-spacing:.08em; text-transform:uppercase;
+  color:rgba(246,241,231,.62); pointer-events:none;
+  transition:opacity .3s;
+}
+.filme-palco.is-tocando .filme-palco__nota{ opacity:0; }
+
+.filme-palco__fecha{
+  position:absolute; top:clamp(10px,1.6vh,18px); right:clamp(10px,1.6vw,18px);
+  width:40px; height:40px; display:grid; place-items:center; padding:0;
+  border-radius:50%; cursor:pointer;
+  border:1px solid rgba(246,241,231,.28);
+  background:rgba(10,11,15,.52); color:var(--marfim);
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  transition:background .25s, border-color .25s;
+}
+@media (hover:hover){
+  .filme-palco__fecha:hover{ background:rgba(239,159,84,.9); border-color:rgba(239,159,84,1); color:#0A0B0F; }
+}
+.filme-palco__fecha svg{ width:16px; height:16px; stroke:currentColor; stroke-width:2; fill:none; }
+
+@media (prefers-reduced-motion: reduce){
+  .cartao-filme, .filme-palco, .filme-palco__caixa{ transition:none; }
+  @media (hover:hover){
+  .cartao-filme:hover{ transform:none; }
+}
+  /* o desligamento carrega a MESMA âncora que ligou — `@media` não soma
+     especificidade, e `.cartao-filme--natela .cartao-filme__aro::before`
+     venceria um `.cartao-filme__aro::before` solto aqui dentro. Foi assim que
+     o pino do mapa sumiu para quem tem movimento reduzido (25/08/2026).
+
+     O anel PARA, não some: sem giro ele vira um arco laranja parado numa quina
+     do cartão, que é enfeite estático — e enfeite estático é exatamente o que
+     esta preferência pede em vez de movimento. */
+  .cartao-filme__aro::before,
+  .cartao-filme--natela .cartao-filme__aro::before{ animation:none; }
+}

@@ -1,0 +1,1204 @@
+/* ==========================================================================
+   Plantas (#plantas) — ficha técnica, Loja 1, Loja 4 e pavimentos numa seção.
+
+   Vindo de components/gpt/secao-plantas. QUATRO SEÇÕES DO SITE VIRARAM UMA:
+   #ficha-tecnica, #loja-1, #loja-4 e #salas-comerciais são agora os quatro
+   estados internos desta. No modo apresentação continuam sendo quatro paradas
+   — o roteiro (lâminas 16 a 19) não perdeu nada.
+
+   QUATRO COISAS TIVERAM DE MUDAR ANTES DE ISTO PODER ENTRAR NA PÁGINA, e uma
+   delas teria quebrado o site inteiro:
+
+   1. O ARQUIVO REDEFINIA `.slide`.
+        .slide{ width:100%; height:100%; min-height:100svh }
+      `.slide` é a classe que TODAS as 22 seções deste site carregam. Colar
+      isso numa folha compartilhada daria 100svh de altura mínima e 100% de
+      largura a cada uma — o site inteiro viraria uma pilha de telas cheias,
+      sem um erro no console. Aqui ela se chama `.px__est`.
+
+   2. `:root` — duas vezes, com `--bg` e `--line`. Mesma história do
+      comparativo e dos nomes de peso: `--bg` é o fundo da página e `--line` é
+      a cor de toda borda. Agora os tokens vivem em `.px`.
+
+   3. `html,body{ overflow:hidden }`. No demo isso prende a experiência numa
+      tela; aqui mataria a rolagem da página inteira.
+
+   4. TODO SELETOR FOI ESCOPADO em `.px`, e os genéricos ganharam nome
+      próprio: `.eyebrow`, `.progress`, `.dot`, `.modal`, `.close`,
+      `.description`, `.metric` e `.data-card` são nomes que qualquer folha
+      compartilhada acaba tendo.
+
+   O que NÃO mudou: a composição, as medidas, a coreografia dos estados e a
+   curva `cubic-bezier(.22,1,.36,1)`, que o PROMPT nomeia explicitamente.
+   ========================================================================== */
+
+.px{
+  /* ── OS TOKENS, TRADUZIDOS ────────────────────────────────────────────
+     A régua foi css/tokens.css. O laranja do componente (#f5a04b) é vizinho
+     do dourado da marca (#F09F54), mas não é ele — e "vizinho" numa
+     apresentação projetada ao lado das outras 21 lâminas lê como erro de
+     impressão, não como variação. */
+  --px-acc:        var(--gold);          /* era #f5a04b */
+  --px-acc-rgb:    240,159,84;           /* era 245,160,75 — MESMA cor do acima */
+  --px-luz:        var(--gold-light);    /* era #ffb45e */
+  --px-ink:        var(--ink);           /* era #f4f1eb */
+  --px-dim:        var(--ink-dim);       /* segue o tom: papel ou mídia */
+  --px-fraco:      var(--ink-faint);     /* era #777 */
+  --px-bg:         var(--bg);            /* era #090a0c */
+  --px-painel:     var(--papel-2);       /* a lâmina é papel; sobre o vídeo é o .px__e1 que manda */
+  --px-linha:      var(--line-glass);    /* era rgba(255,255,255,.13) */
+  --px-linha-acc:  rgba(240,159,84,.32); /* era rgba(245,160,75,.32) */
+  font-family:var(--font-d);
+  color:var(--px-ink);
+}
+
+/* ==========================================================================
+   PLANTAS É HÍBRIDA: A FICHA TÉCNICA É MÍDIA, AS PLANTAS SÃO PAPEL (24/08/2026)
+
+   Foi a própria regra que o dono pediu — "a imagem de fundo permanece somente
+   na ficha técnica; quando passar para as lojas ele deve sair do fundo".
+
+   Por isso a SEÇÃO é papel e o escopo de mídia desce para a lâmina que fica
+   por cima do vídeo, a `.px__e1`. É o mesmo desenho do bento
+   (`:has(.bt__veu)`) e do `.lx__card`: o tom mora onde a mídia mora, não uma
+   seção acima dela.
+
+   A tentativa anterior fez o contrário — marcou a seção como mídia e tentou
+   devolver o papel no estado 02 com `data-fundo-ativo="0"`. Não funcionou, e
+   a razão é instrutiva: os tokens do componente são declarados como
+   `--px-ink: var(--ink)`, e dentro de um escopo de mídia `var(--ink)` JÁ É
+   marfim. Redefinir --px-ink não adianta quando o que está errado é o --ink
+   de onde ele lê.
+
+   E as plantas ganham com a virada: desenho de planta baixa é linha escura
+   sobre branco, que é como elas são desenhadas fora daqui.
+   ========================================================================== */
+/* --px-acc-txt: o mesmo laranja quando ele é LETRA, e não fio nem ponto.
+   Sobre papel o #EF9F54 da marca faz 2,15:1 e um <em> de 48px ainda falha na
+   barra de 3:1 de texto grande; --gold-txt resolve para #A9590F (5,09:1) no
+   papel e volta a ser o dourado cheio dentro de qualquer escopo de mídia,
+   então esta linha vale para os dois estados sem condicional. */
+.px{ --px-acc-txt: var(--gold-txt); }
+
+.px__e1{
+  /* var(--grafite) e não o #0A0B0F que estava cravado: este escopo é o mesmo
+     tom de mídia do resto do deck, e a partir de 25/08/2026 o escuro do
+     sistema é um só. */
+  --bg:        var(--grafite);
+  --ink:       var(--marfim);
+  --ink-dim:   rgba(246,241,231,.64);
+  --ink-faint: rgba(246,241,231,.36);
+  --line:      rgba(240,225,200,.12);
+  --gold-txt:  var(--gold);
+  --px-painel: #12141A;
+  /* --px-acc-txt PRECISA SER REDECLARADO AQUI, e não basta o --gold-txt acima.
+     Custom property é substituída no elemento ONDE É DECLARADA: --px-acc-txt
+     nasce no `.px` e já computa lá o dourado de papel; os descendentes herdam
+     o resultado, não a fórmula. Trocar --gold-txt aqui embaixo não reescreve
+     o que já foi resolvido acima. */
+  --px-acc-txt:var(--gold);
+  --px-ink:    var(--marfim);
+  --px-dim:    rgba(246,241,231,.70);
+  --px-fraco:  rgba(246,241,231,.36);
+  --px-linha:  rgba(255,255,255,.11);
+  color:var(--marfim);
+}
+
+/* os cartões de tipologia continuam ESCUROS mesmo sobre o papel — são os
+   blocos de grafite do folder, e o número dentro deles já estava calibrado
+   contra esse fundo. */
+.px__tipo{
+  --px-ink: var(--marfim);
+  --px-dim: rgba(246,241,231,.70);
+  --px-acc: var(--gold);
+  color:var(--marfim);
+}
+.px *{ box-sizing:border-box; }
+
+.px{
+  width:100%;
+  height:100svh;
+  min-height:620px;
+  position:relative;
+  overflow:hidden;
+  /* SEM FUNDO PROPRIO (23/08/2026). Aqui havia um degrade diagonal com um
+     halo laranja em 67%/48%. Quem pinta agora e o video da fachada, que fica
+     uma camada abaixo, no `.px-pin` — ver o bloco FUNDO EM VIDEO no fim do
+     arquivo. Opaco, este degrade tapava o video inteiro. */
+  background:transparent;
+}
+/* UMA ÚNICA SEÇÃO: os estados deslizam dentro dela */
+.px .px__pilha{
+  width:100%;
+  height:100%;
+  position:relative;
+}
+.px .px__est{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  padding:clamp(38px,5vw,90px) clamp(28px,6vw,115px);
+  display:grid;
+  opacity:0;
+  visibility:hidden;
+  transform:translate3d(8%,0,0) scale(.985);
+  transition:
+  transform .8s var(--px-mola),
+  opacity .55s var(--px-mola),
+  visibility 0s linear .8s;
+}
+.px .px__est.active{
+  opacity:1;
+  visibility:visible;
+  transform:translate3d(0,0,0) scale(1);
+  transition:
+  transform .8s var(--px-mola),
+  opacity .55s var(--px-mola),
+  visibility 0s;
+}
+.px .px__est.px--esq{
+  transform:translate3d(-8%,0,0) scale(.985);
+}
+/* E ELE CHEGA A ZERO AO ATIVAR. Sem esta linha, `px--esq` e `.active` têm o
+   mesmo peso (0,3,0) e quem vem depois no arquivo vence — o painel que entra
+   pela esquerda ficava parado a −8%. Ver a nota longa em js/plantas.js. */
+.px .px__est.px--esq.active{
+  transform:translate3d(0,0,0) scale(1);
+}
+/* ---------- FICHA TÉCNICA ---------- */
+/* UMA COLUNA (23/08/2026). Eram duas: texto a esquerda e, a direita, o render
+   da praca (`.px__tvis--foto`). O render saiu — a torre agora esta no video de
+   fundo, em movimento e do tamanho da secao, e repetir o predio numa caixa
+   menor por cima dele seria mostrar a mesma coisa duas vezes.
+   A coluna vazia da direita nao e sobra: e onde a torre do video aparece. */
+.px .px__e1{
+  grid-template-columns:minmax(0,1fr);
+  align-items:center;
+}
+.px .px__tcopy{
+  max-width:760px;
+  padding-left:clamp(0px,1vw,18px);
+}
+.px .px__eyebrow{
+  color:var(--px-acc-txt);   /* é letra: ver a nota de --px-acc-txt */
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.34em;
+  text-transform:uppercase;
+  display:flex;
+  align-items:center;
+  gap:16px;
+}
+.px .px__eyebrow:before{
+  content:"";
+  width:34px;
+  height:1px;
+  flex:0 0 auto;
+  background:var(--px-acc);
+  box-shadow:0 0 14px rgba(240,159,84,.35);
+}
+/* h2 e nao h1: a pagina ja tem um h1 (o hero), e dois numa mesma pagina
+   quebram a arvore de cabecalhos. O arquivo original era uma pagina solta e
+   podia usar h1 aqui. */
+.px .px__tcopy h2{
+  margin:24px 0 52px;
+  font-size:clamp(42px,5vw,82px);
+  line-height:.98;
+  letter-spacing:-.055em;
+  font-weight:400;
+}
+.px .px__tcopy h2 em{
+  font-style:normal;
+  color:var(--px-acc-txt);
+}
+.px .px__metricas{
+  display:grid;
+  gap:24px;
+}
+.px .px__metrica{
+  border-left:1px solid rgba(240,159,84,.3);
+  padding-left:22px;
+}
+.px .px__metrica strong{
+  display:block;
+  color:var(--px-luz);
+  font-size:clamp(34px,3.4vw,58px);
+  line-height:1;
+  letter-spacing:-.04em;
+  font-weight:650;
+}
+.px .px__metrica span{
+  display:block;
+  margin-top:9px;
+  color:var(--px-dim);
+  font-size:15px;
+}
+/* ---------- SLIDES DE PAVIMENTO ---------- */
+.px .px__e23{
+  grid-template-columns:minmax(330px,.8fr) minmax(560px,1.7fr);
+  gap:clamp(35px,6vw,100px);
+  align-items:center;
+  padding-top:clamp(70px,8vw,115px);
+  padding-bottom:clamp(60px,7vw,100px);
+}
+.px .px__painel{
+  position:relative;
+  padding:30px 0;
+  max-width:680px;
+}
+.px .px__painel h2{
+  margin:18px 0 20px;
+  font-size:clamp(34px,3.5vw,58px);
+  line-height:1;
+  letter-spacing:-.045em;
+  font-weight:400;
+}
+.px .px__painel h2 em{
+  font-style:normal;
+  color:var(--px-acc-txt);
+}
+.px .px__desc{
+  color:var(--px-dim);
+  font-size:17px;
+  line-height:1.65;
+  max-width:650px;
+}
+.px .px__dados{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+  margin-top:38px;
+}
+.px .px__dado{
+  min-height:116px;
+  padding:20px;
+  border:1px solid var(--px-linha);
+  border-radius:20px;
+  background:
+  radial-gradient(circle at 0 100%,rgba(240,159,84,.09),transparent 55%),
+  linear-gradient(145deg,#15171C,#0E1014);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+}
+.px .px__dado span{
+  color:var(--px-acc);
+  display:block;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+}
+.px .px__dado strong{
+  display:block;
+  margin-top:13px;
+  color:var(--px-luz);
+  font-size:31px;
+  line-height:1;
+  letter-spacing:-.035em;
+}
+/* Isométrico */
+.px .px__palco{
+  height:min(72vh,690px);
+  min-height:450px;
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  perspective:1600px;
+}
+.px .px__iso{
+  width:min(76%,650px);
+  height:90%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  transition:transform .65s var(--px-mola),filter .65s var(--px-mola);
+}
+.px .px__iso img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  display:block;
+  filter:drop-shadow(0 35px 40px rgba(0,0,0,.5));
+}
+@media (hover:hover){
+  .px .px__iso:hover img{
+    filter:
+    drop-shadow(0 35px 40px rgba(0,0,0,.5))
+    drop-shadow(0 0 30px rgba(240,159,84,.08));
+  }
+}
+.px .px__dica{
+  position:absolute;
+  bottom:7%;
+  left:50%;
+  transform:translateX(-50%);
+  color:var(--px-fraco);
+  font-size:8px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+/* ---------- PLANTAS: DOIS ISOMÉTRICOS NA MESMA TELA ---------- */
+.px .px__e4{
+  grid-template-columns:minmax(300px,.7fr) minmax(650px,1.8fr);
+  gap:clamp(30px,5vw,90px);
+  align-items:center;
+  padding-top:clamp(75px,9vw,120px);
+}
+.px .px__pcopy h2{
+  margin:18px 0 20px;
+  font-size:clamp(38px,4vw,62px);
+  line-height:1;
+  font-weight:400;
+  letter-spacing:-.05em;
+}
+.px .px__pcopy h2 em{
+  color:var(--px-acc-txt);
+  font-style:normal;
+}
+.px .px__pcopy p{
+  color:var(--px-dim);
+  font-size:17px;
+  line-height:1.65;
+  max-width:580px;
+}
+/* ==========================================================================
+   UMA COLUNA, E NÃO DUAS  (25/08/2026)
+
+   O DEFEITO É O RESTO DE UMA REMOÇÃO. Este bloco nasceu com DOIS isométricos
+   lado a lado — daí `grid-template-columns: 1fr 1fr`. Em 23/08 os popups
+   saíram e a segunda planta saiu junto (ver a nota no `.px__pc`), e ficou UMA
+   figura numa grade de duas colunas: ela ocupava a metade ESQUERDA e a metade
+   direita ficava vazia. Não é a imagem que estava fora do centro — é a coluna
+   fantasma ao lado dela.
+
+   A largura da figura sobe de ~420px para 560 na mesma tela: com uma coluna
+   só, limitar em `min(100%, 560px)` mantém a planta legível sem deixá-la
+   ocupar a lâmina inteira. `justify-items:center` é o que centra de verdade —
+   `margin:auto` num item de grade que já preenche a trilha não move nada.
+   ========================================================================== */
+.px .px__par{
+  width:100%;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  justify-items:center;
+  gap:clamp(12px,2vw,30px);
+  align-items:center;
+}
+.px .px__pc{ width:min(100%, 560px); }
+/* Era <button>. Virou <figure> quando os dois popups saíram (23/08/2026): sem
+   ação, o `cursor:pointer`, o levantar no hover e o anel de foco eram três
+   promessas de clique que ninguém cumpre. */
+.px .px__pc{
+  border:0;
+  background:transparent;
+  color:var(--px-ink);
+  width:100%;
+  margin:0;
+  padding:0;
+  text-align:center;
+}
+.px .px__pcimg{
+  width:100%;
+  aspect-ratio:1/1.05;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+}
+/* SEM `drop-shadow` (25/08/2026 — "retire essa borda de contorno ao redor da
+   imagem").
+
+   E o nome que o dono deu está exato: numa imagem RECORTADA, `drop-shadow` não
+   desenha uma sombra debaixo de um retângulo — ele traça a silhueta. O
+   isométrico é um WebP com alfa, então o filtro seguia cada recorte da planta e
+   devolvia um contorno escuro em volta do desenho inteiro. Sobre o papel branco
+   isso lê como uma borda, e não como profundidade.
+
+   Era um valor de tema escuro que sobreviveu à virada: contra o preto, aquele
+   halo desaparecia. */
+.px .px__pc img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  display:block;
+}
+.px .px__pc figcaption{
+  display:block;
+  margin-top:10px;
+  /* legenda é LETRA: --px-acc-txt, não --px-acc. Ver a nota do token. */
+  color:var(--px-acc-txt);
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+}
+/* ---------- POPUP ---------- */
+.px-mod{
+  position:fixed;
+  inset:0;
+  z-index:100;
+  display:grid;
+  place-items:center;
+  padding:25px;
+  background:rgba(0,0,0,.78);
+  opacity:0;
+  visibility:hidden;
+  backdrop-filter:blur(0);
+  transition:.45s var(--px-mola);
+}
+.px-mod.open{
+  opacity:1;
+  visibility:visible;
+  backdrop-filter:blur(15px);
+}
+.px-mod__card{
+  width:min(1180px,94vw);
+  max-height:92vh;
+  overflow:auto;
+  padding:18px;
+  border:1px solid rgba(240,159,84,.27);
+  border-radius:26px;
+  background:var(--px-painel);
+  box-shadow:0 45px 120px rgba(0,0,0,.7);
+  transform:translateY(28px) scale(.96);
+  transition:.6s var(--px-mola);
+}
+.px-mod.open .px-mod__card{
+  transform:none
+}
+.px-mod__fechar{
+  position:absolute;
+  top:25px;
+  right:30px;
+  width:42px;
+  height:42px;
+  border-radius:50%;
+  border:1px solid rgba(255,255,255,.16);
+  background:rgba(0,0,0,.6);
+  color:white;
+  cursor:pointer;
+  z-index:10;
+}
+.px-mod__titulo{
+  padding:10px 8px 20px
+}
+.px-mod__titulo .px__eyebrow{
+  font-size:9px
+}
+.px-mod__titulo h4{
+  margin:12px 0 0;
+  font-size:26px;
+  font-weight:400;
+}
+.px-mod__midia{
+  width:100%;
+  min-height:580px;
+  border-radius:18px;
+  background:var(--px-acc);
+  overflow:hidden;
+  display:grid;
+  place-items:center;
+}
+.px-mod__midia img{
+  width:100%;
+  height:auto;
+  max-height:75vh;
+  object-fit:contain;
+  display:block;
+}
+@media(max-width:1050px){
+  .px .px__e1, .px .px__e23, .px .px__e4{
+    grid-template-columns:1fr;
+    overflow-y:auto;
+    padding:clamp(64px,16vw,90px) clamp(18px,5vw,28px) clamp(32px,8vw,70px);
+  }
+  /* h2 e nao h1: a pagina ja tem um h1 (o hero), e dois numa mesma pagina
+   quebram a arvore de cabecalhos. O arquivo original era uma pagina solta e
+   podia usar h1 aqui. */
+.px .px__tcopy h2{
+    margin-bottom:35px
+  }
+  .px .px__e23 .px__painel{
+    padding-top:10px
+  }
+  .px .px__palco{
+    height:460px
+  }
+  .px .px__pcopy{
+    max-width:700px
+  }
+}
+/* ==========================================================================
+   FASE 4 — A TIPOGRAFIA DESTA LÂMINA NÃO ERA RESPONSIVA  (25/08/2026)
+
+   Relato do dono: "a tipografia não está responsiva". Era literal — os
+   tamanhos deste bloco são PIXEL CRAVADO, herdados da página avulsa de onde a
+   peça veio, onde o celular era uma largura só. Não havia nada para escalar.
+
+   Medido a 390px, o que chegava à tela:
+
+        9px   rótulo do dado ("Metragem total")
+        7px   legenda da planta          ← escrito na folha; ilegível
+       10px   a mesma legenda, renderizada
+       13px   rótulo da métrica
+       14px   corpo do texto
+       15px   número do dado no estado 4
+       23px   número do dado nos estados 2 e 3
+       35px   número da métrica
+       40px   título                     ← numa tela de 390
+
+   Dois extremos ao mesmo tempo: rótulo de 9px que ninguém lê e título de 40px
+   que quebra em quatro linhas. E o mesmo dado — um número em m² — aparecendo a
+   15px numa tela e a 35 na outra, porque cada estado tinha o seu número fixo.
+
+   Todos viraram `clamp(piso, vw, teto)`, com o teto igual ao valor antigo: a
+   539px e acima nada muda, e daí para baixo tudo encolhe junto. Os pisos são o
+   mínimo legível — 11px para rótulo em caixa alta, 13 para corpo.
+   ========================================================================== */
+@media(max-width:650px){
+  .px{
+    min-height:620px
+  }
+  .px .px__est{
+    padding-left:18px;padding-right:18px
+  }
+  /* h2 e nao h1: a pagina ja tem um h1 (o hero), e dois numa mesma pagina
+   quebram a arvore de cabecalhos. O arquivo original era uma pagina solta e
+   podia usar h1 aqui. */
+.px .px__tcopy h2{
+    font-size:clamp(28px,7.4vw,40px);
+    margin-top:clamp(12px,3vw,18px);
+  }
+  .px .px__metrica strong{
+    font-size:clamp(26px,6.6vw,35px)
+  }
+  .px .px__metrica span{
+    font-size:clamp(12px,3.2vw,14px)
+  }
+  .px .px__painel h2{
+    font-size:clamp(26px,6.8vw,36px)
+  }
+  .px .px__desc{
+    font-size:clamp(14px,3.6vw,16px)
+  }
+  .px .px__dados{
+    gap:9px;margin-top:25px
+  }
+  .px .px__dado{
+    min-height:92px;padding:14px;border-radius:15px
+  }
+  .px .px__dado strong{
+    font-size:clamp(19px,5vw,24px)
+  }
+  .px .px__dado span{
+    font-size:clamp(11px,2.9vw,13px)
+  }
+  .px .px__palco{
+    height:390px;min-height:330px
+  }
+  .px .px__iso{
+    width:96%;height:88%
+  }
+  .px .px__e4{
+    gap:12px;
+    padding-top:70px;
+  }
+  .px .px__pcopy h2{
+    font-size:clamp(26px,6.6vw,35px)
+  }
+  .px .px__pcopy p{
+    font-size:clamp(13px,3.4vw,15px)
+  }
+  .px .px__par{
+    gap:4px
+  }
+  .px .px__pc figcaption{
+    font-size:clamp(11px,2.9vw,13px)
+  }
+  .px .px__dots{
+    bottom:17px
+  }
+  .px-mod__card{
+    padding:10px
+  }
+  .px-mod__midia{
+    min-height:45vh
+  }
+}
+.px{
+  width:100%;
+  min-height:100svh;
+  height:100svh;
+  aspect-ratio:16/9;
+  overflow:hidden;
+}
+/* `min-height:100svh` SAIU daqui: o estado é `position:absolute; inset:0`
+   dentro de um palco que já tem a altura da tela, então o mínimo não
+   acrescentava nada no desktop — e no celular, onde o palco passa a crescer
+   com o conteúdo, ele travava a altura em uma tela e cortava o isométrico. */
+.px .px__est{
+  width:100%;
+  height:100%;
+}
+@media (min-width: 1920px) and (min-height:1080px){
+  .px{
+    width:100vw;
+    height:100vh;
+    min-height:1080px;
+  }
+}
+@media (max-width: 900px){
+  .px{
+    aspect-ratio:auto;
+    min-height:100svh;
+    height:100svh;
+  }
+}
+
+/* ==========================================================================
+   OS PONTOS DE PROGRESSO — não vinham estilizados
+
+   A marcação traz `<div class="progress">` com quatro `<button class="dot">`,
+   e o `@media(max-width:650px)` do arquivo já mexia em `.progress`. Mas a
+   regra base nunca existiu: os quatro botões apareciam como botões nativos,
+   cinza, empilhados no canto. Aqui eles seguem o `.dotnav` da casa — mesmo
+   tamanho, mesma cor, mesmo halo no ativo.
+   ========================================================================== */
+.px__dots{
+  position:absolute; z-index:20;
+  left:50%; bottom:clamp(18px,2.6vh,34px);
+  transform:translateX(-50%);
+  display:flex; align-items:center; gap:11px;
+}
+.px__dot{
+  width:8px; height:8px; padding:0;
+  border-radius:50%;
+  background:rgba(255,255,255,.18);
+  border:1px solid rgba(255,255,255,.14);
+  cursor:pointer;
+  transition:all .25s var(--ease-standard);
+}
+.px__dot.active{
+  background:var(--px-acc);
+  box-shadow:0 0 10px rgba(var(--px-acc-rgb),.6);
+  transform:scale(1.35);
+}
+.px__dot:focus-visible{ outline:2px solid var(--px-acc); outline-offset:4px; }
+
+/* A ÁREA VISUAL DA FICHA TÉCNICA — HISTÓRICO (23/08/2026)
+
+   O PROMPT pedia "uma área visual reservada para a imagem principal da ficha
+   técnica", e ela existiu em três versões: primeiro o placeholder do arquivo
+   original, depois a lâmina `doc-ficha-tecnica.png` do deck (que repetia,
+   dentro da imagem, os mesmos três números que a coluna da esquerda já mostra
+   em corpo grande), e por fim o render da praça.
+
+   Hoje a área visual é a SEÇÃO INTEIRA: o vídeo da fachada. Todas as regras
+   de `.px__tvis` saíram daqui junto com o elemento — inclusive o teto de
+   altura que ela precisou (`max-height` derivado de `--sp-livre`), porque
+   `height:100%` num pai de altura automática resolve para `auto` e a imagem
+   vazava pelas duas pontas de uma tela de 1080. */
+
+/* ==========================================================================
+   OS QUATRO TIPOS DE SALA
+
+   Não estavam no PROMPT, mas estão na seção #salas-comerciais que esta
+   substitui, e vieram do deck. Apagá-los seria perder conteúdo verificado —
+   "não inventar" não é o mesmo que "descartar o que já estava certo".
+   ========================================================================== */
+.px__tipos{
+  display:grid; grid-template-columns:repeat(4,1fr);
+  gap:clamp(8px,.8vw,14px);
+  margin-top:clamp(14px,2vh,26px);
+}
+.px__tipo{
+  padding:clamp(10px,1vw,16px) clamp(12px,1.1vw,18px);
+  border:1px solid var(--px-linha); border-radius:var(--r-md);
+  background:linear-gradient(145deg,#15171C,#0E1014);
+}
+.px__tipo span{
+  display:block;
+  font-size:clamp(9px,.62vw,12px); letter-spacing:.16em; text-transform:uppercase;
+  color:var(--px-acc); font-weight:600;
+}
+.px__tipo strong{
+  display:block; margin-top:5px;
+  font-size:clamp(15px,1.15vw,22px); font-weight:500; letter-spacing:-.01em;
+}
+
+/* ==========================================================================
+   INTEGRAÇÃO — a peça de borda a borda em #plantas
+
+   O `.px` do demo era `height:100svh` com `aspect-ratio:16/9` ao mesmo tempo
+   — duas alturas concorrentes. Aqui quem manda é o pin: a cena tem a altura
+   da tela e a largura sai dela.
+   ========================================================================== */
+.px{ position:relative; width:100%; z-index:1; }
+
+/* ==========================================================================
+   FUNDO EM VIDEO — a fachada ao por do sol (23/08/2026)
+
+   O `assets/video/fachada.mp4` entrou no lugar do render da praca que ficava
+   na coluna da direita da ficha tecnica. Ele fica no `.px-pin`, e nao no
+   `.px`, porque o `.px` e uma caixa 16:9 centrada: numa tela larga e baixa
+   ela e mais estreita que a secao, e o vidro do video apareceria com duas
+   tarjas pretas nas laterais em vez de pegar tudo.
+
+   TRES COISAS FORAM FEITAS NO ARQUIVO, ANTES DO CSS:
+
+   1. LACO VAI-E-VOLTA. O original tem 6s e nao fecha: o quadro 179 esta a
+      39,5/255 de distancia media do quadro 0, e o corte do laco piscava a
+      cada seis segundos. O arquivo publicado e ida + volta (358 quadros,
+      11,93s), que emenda sozinho e le como um movimento de camera lento.
+
+   2. GRADACAO. Este e o unico render do deck feito em luz alta: luminancia
+      relativa MEDIANA 0,513 contra 0,003 do legado, 0,075 do secao-mobilidade
+      e 0,000 do fundo-localizacao. Cru, ele nao era um fundo — era uma
+      lampada acesa atras do texto, com o clarao do sol exatamente onde fica a
+      coluna da esquerda.
+      A correcao nao foi escurecer por cima (isso vira lama cinza): foi uma
+      curva sobre a luz linear, L -> 0,334 * L^2,573, aplicada igual nos tres
+      canais, o que preserva o matiz. Mediana 0,513 -> 0,067 e P99 0,959 ->
+      0,301. De quebra ela DEVOLVEU desenho as nuvens, que no original estavam
+      estouradas.
+
+   3. TAMANHO. 7,17 MB a 9,5 Mbps (com uma trilha de audio de 2 kbps que nao
+      servia para nada num fundo mudo) -> 2,20 MB. Em 1080p nativo e nao 720p:
+      medido na resolucao em que o visitante ve, 1080p/CRF30 da 36,9 dB contra
+      34,6 dB do 720p/CRF28 esticado, e a torre aqui e o assunto, nao papel de
+      parede. Sem banda no ceu: 156 niveis distintos contra 154 da fonte.
+
+   A CORTINA e' o assunto do bloco `.px__midia`, mais abaixo. */
+.px-pin{
+  position:relative;
+
+  /* A CURVA MORA AQUI, E NÃO NO `.px`. Ela é a do PROMPT, nomeada lá em
+     letra, e vale para a peça inteira — inclusive para o `.px__midia`, que é
+     IRMÃO do `.px` e não descendente. Declarada no `.px`, ela não chegava ao
+     vídeo: `transition:opacity .7s var(--px-mola)` ficava sem a função de
+     tempo, a declaração inteira virava inválida no cálculo e a duração caía
+     para 0s — o fundo aparecia e sumia num piscar, sem erro no console.
+     Mesma armadilha do `var(--px-bg)` logo abaixo, no mesmo dia. */
+  --px-mola: cubic-bezier(.22,1,.36,1);
+
+  /* O FUNDO DA CASA VOLTOU PARA CÁ. Ele estava no `.px` (um degradê diagonal
+     com um halo laranja em 67%/48%) e saiu de lá porque, opaco, tapava o
+     vídeo. Mas ele não era supérfluo: dos quatro estados, três não têm mais
+     vídeo nenhum atrás — e sem isto ficariam no cinza chapado da página. Aqui
+     embaixo do vídeo, ele é o que aparece quando o vídeo se retira.
+
+     `var(--bg)` e NÃO `var(--px-bg)`, que é como estava no `.px`. O token
+     traduzido mora em `.px`, e `.px-pin` é o PAI dele — herança de custom
+     property desce, não sobe. Colado aqui, `var(--px-bg)` fica sem valor, o
+     `background` inteiro vira inválido no momento do cálculo e a propriedade
+     volta ao inicial: `none`. Sem erro no console, sem aviso — o degradê
+     simplesmente não aparecia. Os dois apontam para a mesma cor. */
+  /* FUNDO PRÓPRIO REMOVIDO (23/08/2026): a página já é este preto. Ver a
+     nota "UM PRETO SÓ" em css/site.css. */
+}
+
+/* ==========================================================================
+   A CORTINA — quatro paradas e um ângulo
+
+   É o primitivo da casa, os mesmos `--sc-*` do hero, das assinaturas e do
+   rooftop, e é isso que dá a ferramenta de ajuste de graça: abra a página com
+   `?ajuste`, escolha "Plantas — cortina (ficha técnica)" e mexa nos sliders
+   com o contraste do pior pixel medido ao vivo ao lado.
+
+   ── O ÂNGULO É 65, E ELE É O QUE FAZ A PEÇA FUNCIONAR ────────────────────
+
+   A primeira versão era 90 — rampa horizontal, densa à esquerda, abrindo para
+   a direita, porque é lá que a copy mora. Passava (o eyebrow dava 5,96), mas
+   escurecia uma FAIXA INTEIRA: a esquerda ficava fechada de cima a baixo,
+   inclusive o céu no alto, que não tem texto nenhum.
+
+   Em 65° a linha do gradiente sobe da esquerda para a direita, e o preto
+   sólido cobre exatamente o CANTO INFERIOR ESQUERDO — que é o formato da
+   coluna de texto, não de uma faixa. O canto superior direito, onde estão o
+   céu e o topo da torre, fica com .48 e continua sendo imagem.
+
+   Medido pixel a pixel sobre 60 quadros do vídeo já gradado, dentro do
+   retângulo real de cada linha de texto (pior 1% dos pixels), com a cor
+   efetiva de cada uma — o rótulo é `rgba(...,.7)` e foi composto contra o
+   fundo local, não tratado como opaco:
+
+                                    90° (antes)   65° (esta)   pede
+     eyebrow    12px/700              5,96          7,97       4,5
+     h2         82px                 10,71         11,54       3,0
+     número     58px/650              9,47         12,69       3,0
+     rótulo     15px/300              6,42          8,74       4,5
+
+   Todas as linhas subiram, e a que manda — o eyebrow dourado, 12px, o único
+   texto pequeno em cor de marca — ganhou 2 pontos de folga.
+
+   No telefone estes valores não valem: lá o recorte é outro e a cortina é
+   plana. Ver o bloco `@media (max-width:1024px)` no fim do arquivo.
+   ========================================================================== */
+/* ── A CORTINA CLAREOU 78%  (25/08/2026, pedido do dono) ──────────────────
+
+   "Ficou muito escuro, clarear mais o background video."
+
+   E ELE ESTAVA CERTO POR UM MOTIVO ESPECÍFICO: o primeiro alfa era 1,00. Alfa
+   um não é uma cortina densa, é uma cortina OPACA — abaixo dos 24% do eixo do
+   gradiente não havia vídeo nenhum, havia um retângulo `#08090C`. E é
+   justamente ali que mora a coluna de texto inteira: projetando a posição de
+   cada linha no eixo de 65°, o eyebrow cai em 23,4% e os números em 13,5%.
+   Metade da cena era uma chapa preta com letras por cima.
+
+   AS QUATRO PARADAS DESCERAM, mantendo a forma da curva:
+
+     1,00 → ,80    ,86 → ,66    ,52 → ,38    ,48 → ,34
+
+   O ÂNGULO DE 65° NÃO MUDA, e o bloco acima explica por quê — ele é o que faz
+   o preto cobrir o CANTO INFERIOR ESQUERDO, no formato da coluna de texto, em
+   vez de uma faixa vertical inteira.
+
+   MEDIDO DE NOVO, e não estimado: 48 quadros extraídos do arquivo a 4 fps, o
+   gradiente de 65° reconstruído sobre cada um, e o pior 1% dos pixels dentro
+   do retângulo real de cada linha de texto.
+
+                                 antes    agora    pede
+     eyebrow    12px/700          7,39     5,22     4,5
+     h2         82px              8,21     5,85     3,0
+     número     58px/650         13,47     9,46     3,0
+     rótulo     15px/300          8,74     7,32     4,5
+
+     luminância média da cena    0,0114   0,0203    (+78%)
+
+   QUEM SEGURA A CORTINA É O EYEBROW, e é ele que decide o quanto dá para
+   clarear. Ele é o único texto PEQUENO em cor de marca — 12px de dourado, que
+   pede 4,5:1 —, e todo o resto tem folga de sobra. Testei descer mais: em
+   ,74/,60/,34/,30 ele cai para 4,6 e em ,68/,55/,30/,26 para 4,2, ou seja,
+   abaixo da barra. Os ,80 param onde ainda há 0,7 de margem.
+   ──────────────────────────────────────────────────────────────────────── */
+.px__midia{
+  z-index:0;
+  /* MEDIDO PELO DONO NA FERRAMENTA (25/08/2026), junto com a luz do vídeo.
+
+     O ÂNGULO FOI DE 65° PARA 86°, e isso muda a natureza da cortina: em 65 ela
+     cobria o CANTO inferior esquerdo, no formato da coluna de texto; em 86 ela
+     é praticamente uma faixa vertical, densa à esquerda e abrindo para a
+     direita. É o que o bloco acima chamava de "a primeira versão" e descartava
+     por escurecer o céu no alto — a diferença é que agora o vídeo entra com
+     2,2× de luz, e o que era escurecer demais virou o contrapeso dela.
+
+     E o `--sc-a0` voltou a 1,00. Ele tem um segundo emprego desde este ajuste:
+     é ele que tapa os 258px que o deslocamento do vídeo abre na borda
+     esquerda. O `background` da caixa, logo acima, é a rede para o dia em que
+     alguém baixar este número. */
+  --sc-ang:  86;  /* ° */
+  --sc-a0:   1.00;
+  --sc-p0:   17;  /* % */
+  --sc-a1:   0.90;
+  --sc-p1:   29;  /* % */
+  --sc-a2:   0.38;
+  --sc-p2:   60;  /* % */
+  --sc-a3:   0.34;
+  --sc-p3:   100;  /* % */
+}
+.px__midia::after{
+  background:linear-gradient(calc(var(--sc-ang) * 1deg),
+    rgba(8,9,12,var(--sc-a0)) calc(var(--sc-p0) * 1%),
+    rgba(8,9,12,var(--sc-a1)) calc(var(--sc-p1) * 1%),
+    rgba(8,9,12,var(--sc-a2)) calc(var(--sc-p2) * 1%),
+    rgba(8,9,12,var(--sc-a3)) calc(var(--sc-p3) * 1%));
+}
+/* ==========================================================================
+   O ENQUADRAMENTO E A LUZ DO VÍDEO  (25/08/2026)
+
+   "Quero uma ferramenta onde eu consiga posicionar o vídeo e colocar um
+   gradiente opacity nele definindo qual posição, deixa ele com a luz padrão ou
+   mais sem luz etc. Ele está muito apagado."
+
+   A cortina já era ajustável por `?ajuste` — as quatro paradas e o ângulo. O
+   que faltava eram as outras duas metades do pedido: ONDE o vídeo está e QUANTA
+   LUZ ele tem. Estes seis tokens são elas, e a ferramenta passa a escrevê-los
+   no mesmo painel.
+
+   `translate` E NÃO `object-position`, e a razão é a ferramenta. Com
+   `object-fit:cover`, `object-position` em % desloca o EXCEDENTE — o mesmo
+   valor move distâncias diferentes conforme a proporção do vídeo contra a da
+   caixa, e o canvas que mede o contraste teria de refazer essa conta para não
+   medir o quadro no lugar errado. Deslocamento em pixel é a mesma coisa nos
+   dois lados.
+
+   A LUZ É `filter`, e ela vale sobre a MÍDIA — nunca sobre marca. É a mesma
+   distinção que este projeto já registrou duas vezes: recolorir a logomarca de
+   outra empresa com filtro é proibido; corrigir a exposição de um render é o
+   trabalho normal de quem monta a lâmina.
+
+   `overflow:hidden` no contêiner porque a escala transborda: sem ele, um zoom
+   de 110% pinta 10% de vídeo por fora da seção, por cima da vizinha.
+   ========================================================================== */
+/* NÚMERO PURO, SEM UNIDADE — é a convenção da ferramenta, e não uma escolha
+   deste arquivo. O `?ajuste` escreve o valor cru do slider (`--mid-x: 12`) e
+   quem veste a unidade é o CSS (`calc(var(--mid-x) * 1px)`). É o mesmo idioma
+   do `--vgi-*` da Villa Gávea e do `--sc-*` das cortinas; declarar `0px` aqui
+   faria o painel gravar `12` sobre um token que a folha usa como comprimento,
+   e a declaração inteira viraria inválida — sem erro no console. */
+.px__midia{
+  /* MEDIDO PELO DONO NA FERRAMENTA (25/08/2026). Ver a tabela de estouro e de
+     contraste no DESIGN.md; o resumo é que os quatro textos passam com folga
+     (o mais apertado é o h2 em 3,99 contra a barra de 3,0) e que a luz em 2,20
+     é o TETO do controle — foi escolha, não acaso. */
+  --mid-x: 258;        /* horizontal, px: + empurra para a direita */
+  --mid-y: 0;          /* vertical, px                             */
+  --mid-esc: 100;      /* tamanho, %: >100 aproxima e recorta       */
+  --mid-luz: 2.20;     /* brilho: 1 = como o arquivo veio           */
+  --mid-contraste: 0.92;
+  --mid-cor: 1.00;     /* saturação                                 */
+  overflow:hidden;
+
+  /* O CHÃO DA CAIXA, E ELE É NECESSÁRIO POR CAUSA DO DESLOCAMENTO.
+
+     Com `object-fit:cover` e escala 100, o vídeo preenche a caixa EXATAMENTE.
+     Empurrá-lo 258px para a direita abre 258px sem vídeo na borda esquerda —
+     o `cover` não tem excedente para ceder num dos eixos quando a escala é 1.
+
+     Hoje esse vão não aparece: a cortina em 86° é opaca (`--sc-a0: 1,00`) até
+     17% do eixo, o que dá de 301 a 375px conforme o canto, e engole os 258 com
+     ~43px de sobra no pior deles. É uma dependência escondida entre dois
+     controles independentes: clarear a cortina um dia faria surgir uma faixa
+     preta à esquerda, e ninguém ligaria uma coisa à outra.
+
+     `#08090C` é a MESMA cor da cortina. Com ela no chão da caixa, o vão deixa
+     de existir como conceito — o que ele mostra é o que a cortina mostraria
+     por cima dele. A alternativa (crescer a caixa para o vídeo poder viajar)
+     mudaria o enquadramento que acabou de ser ajustado. */
+  background:#08090C;
+}
+.px__midia video{
+  width:100%; height:100%; object-fit:cover; display:block;
+  translate:calc(var(--mid-x) * 1px) calc(var(--mid-y) * 1px);
+  scale:calc(var(--mid-esc) / 100);
+  filter:brightness(var(--mid-luz)) contrast(var(--mid-contraste)) saturate(var(--mid-cor));
+}
+
+/* ── O VÍDEO É DA FICHA TÉCNICA, E SÓ DELA (23/08/2026) ───────────────────
+   Ele entrou no lugar do render da praça, que era um elemento do PRIMEIRO
+   estado — e é lá que ele continua pertencendo. Nas lojas e nas plantas o
+   assunto é o isométrico, um desenho claro que precisa da lâmina inteira: uma
+   torre em movimento atrás dele é a segunda coisa querendo atenção.
+
+   O idioma é o da casa: o js/plantas.js escreve UMA propriedade e o CSS
+   deriva o resto. `--px-passo` é 0 na ficha técnica e 1, 2 ou 3 nos outros —
+   o `clamp` transforma qualquer valor acima de zero em 1, e a opacidade cai. */
+.px__midia{
+  opacity:calc(1 - clamp(0, var(--px-passo, 0), 1));
+  transition:opacity .7s var(--px-mola);
+}
+
+@media (min-width:1025px){
+  #plantas{ padding-block:0; --sp-folga:0; }
+
+  /* O TOM DESTA SEÇÃO TROCA COM O PASSO (ver o bloco `fundo()` em
+     js/plantas.js), e com ele troca o fundo: grafite no estado 01, papel do 02
+     em diante. Sem transição a troca é um corte branco no meio de uma
+     dissolução de 0,7s. O número é o mesmo da cortina do vídeo. */
+  #plantas{ transition:background .7s var(--px-mola, ease); }
+
+  #plantas .px-pin{
+    position:relative;
+    min-height:100svh;
+    display:grid; align-content:center;
+    overflow:clip;
+  }
+  /* LARGURA CHEIA (25/08/2026 — ver o bloco "A CENA PREENCHE O QUADRO
+     INTEIRO" em css/bento.css). A altura já vinha de `--sp-livre`; o
+     `min(100%, altura × 16/9)` da largura era o que sobrava da proporção, e
+     era ele que deixava a lâmina mais estreita que a seção.
+
+     O vídeo de fundo NÃO muda de dono: ele continua no `.px-pin`, e a nota
+     acima explica por quê. O que muda é que agora as duas caixas têm a mesma
+     largura, então a razão de ele estar lá deixou de ser visível — e é bom que
+     seja assim. */
+  #plantas .px-pin .px{
+    width:100%;
+    height:var(--sp-livre, 100svh);
+    margin-inline:0;
+  }
+
+  /* --- só o modo site: o curso da rolagem ---
+     4 estados = 3 transições, e 64svh cada. Mais folgado que as outras
+     seções porque cada troca aqui é uma LÂMINA inteira entrando e saindo,
+     não um card acendendo: com curso curto, dois estados passam num gesto
+     e o do meio não chega a ser lido. */
+  html:not(.pmode-active) #plantas{
+    min-height:calc(100svh + var(--sp-n,3) * 64svh);
+  }
+  html:not(.pmode-active) #plantas .px-pin{ position:sticky; top:0; }
+}
+
+@media (max-width:1024px){
+  /* sem pin, a seção é uma tela e o dedo troca de estado (o swipe do
+     componente continua de pé abaixo de 1025px) */
+  #plantas .px{ height:100svh; min-height:560px; }
+  /* o `padding:var(--sec-y) 0` de `.section` deixaria duas faixas de fundo da
+     página em cima e embaixo, e o vídeo pararia antes das bordas da seção */
+  #plantas{ padding-block:0; }
+
+  /* A CORTINA VIRA PLANA NO TELEFONE, e o motivo é o recorte. A rampa
+     horizontal existe porque no desktop a copy mora sempre à esquerda e a
+     torre nasce no centro-direita. Numa tela em pé o `object-fit:cover` corta
+     o 16:9 para uma fatia central — medido em 375×688, sobra a faixa
+     34,7%–65,3% da fonte, que é justamente a TORRE, a parte mais clara do
+     quadro — e o texto passa a ocupar a largura inteira, inclusive a ponta
+     onde a rampa já tinha aberto para .46. Medido ali, o eyebrow dourado dava
+     4,38:1: reprovado.
+     Plano em .64 dá 5,22–5,36 nas três alturas que os quatro estados
+     produzem (688, ~960 e ~1320px), a mesma folga do desktop.
+     Plano nos mesmos tokens: as quatro paradas com a mesma opacidade. */
+  .px__midia{
+    --sc-a0: .64;  --sc-p0: 0;
+    --sc-a1: .64;  --sc-p1: 100;
+    --sc-a2: .64;  --sc-p2: 100;
+    --sc-a3: .64;  --sc-p3: 100;
+  }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .px .px__est, .px .px__iso img, .px-mod, .px-mod__card{ transition:none; }
+}
+
+/* ==========================================================================
+   OS DOIS PAVIMENTOS PRECISAVAM LER COMO DOIS (23/08/2026)
+
+   Medido em 1920: os dois cards saíam com 561px cada e 30 de vão. Como as
+   duas plantas são do MESMO edifício e têm silhueta parecida, lado a lado e
+   quase encostadas elas se fundiam numa só — a leitura era "uma planta
+   enorme", e as duas legendas embaixo pareciam duas metades da mesma coisa.
+   Era exatamente o que o PROMPT tentava evitar ao dizer "cada um deve ser
+   clicável individualmente".
+
+   A separação não veio de caixa em volta (o PROMPT proíbe: "não colocar
+   caixas desnecessárias"), veio de VÃO e de ESCALA: o vão triplica e cada
+   planta encolhe o bastante para sobrar ar entre elas. E a legenda cresce,
+   porque é ela que identifica qual é qual.
+   ========================================================================== */
+.px .px__par{
+  gap:clamp(28px,4.4vw,86px);
+}
+.px .px__pcimg{
+  width:min(100%, 420px);
+  margin-inline:auto;
+  aspect-ratio:1/1;
+}
+.px .px__pc figcaption{
+  margin-top:16px;
+  font-size:clamp(10px,.72vw,14px);
+  letter-spacing:.16em;
+}
+
+/* a coluna de texto estava em 448px e o título quebrava em quatro linhas */
+.px .px__e4{
+  grid-template-columns:minmax(340px,.85fr) minmax(600px,1.55fr);
+}
+
+/* ==========================================================================
+   O QUARTO ESTADO TINHA DOIS NÚMEROS FORA DA ESCALA  (25/08/2026 — fase 4)
+
+   Os outros três estados foram corrigidos no bloco de `max-width:650px`, e
+   este ficou para trás porque as regras dele moram AQUI, depois daquele bloco,
+   e vencem por ordem. Medido a 390 depois da primeira passada:
+
+       9px   `.px__tipo span`   ("Tipo 1")   ← os outros rótulos já em 11,3
+      15px   `.px__tipo strong` ("172,14 m²") ← o mesmo dado a 19,5 nos outros
+      10px   `.px__pc figcaption`             ← `clamp(10px,.72vw,14px)`, e
+                                                `.72vw` em 390 dá 2,8: piso.
+
+   É a mesma métrica — metragem em m² — aparecendo a 15px numa tela e a 19,5 na
+   vizinha, porque cada estado carregava o seu número cravado. Aqui os três
+   passam a acompanhar a largura, com os mesmos pisos dos outros. */
+@media (max-width:650px){
+  .px .px__tipo span{ font-size:clamp(11px,2.9vw,13px); }
+  .px .px__tipo strong{ font-size:clamp(19px,5vw,24px); }
+  .px .px__pc figcaption{ font-size:clamp(11px,2.9vw,14px); margin-top:clamp(8px,2.4vw,16px); }
+}
+
+/* ==========================================================================
+   CELULAR (≤1024px) — O ESTADO ATIVO ENTRA NO FLUXO
+
+   No desktop os quatro estados ficam empilhados em `position:absolute` e a
+   troca é uma lâmina entrando por cima da outra. No celular isso não fecha:
+   o conteúdo de cada estado (título, descrição, quatro cartões e o
+   isométrico) é mais alto que uma tela, e com os estados presos a
+   `inset:0` o isométrico simplesmente sumia embaixo do corte — medido em
+   375×812, ele começava fora da tela.
+
+   Aqui o ativo passa a ser um bloco normal e os outros saem do DOM visual.
+   Perde-se o cruzamento das duas lâminas — o que entra ainda anima, o que
+   sai não. É a troca certa: no telefone, ver o conteúdo inteiro vale mais
+   que ver a transição.
+   ========================================================================== */
+@media (max-width:1024px){
+  /* `aspect-ratio:auto` JUNTO COM `height:auto`, e a falta dele abria um buraco
+     de uma faixa só (25/08/2026).
+
+     `height:auto` sozinho não solta nada quando existe `aspect-ratio:16/9`: a
+     altura passa a sair da LARGURA dividida pela proporção. Medido em 1024px de
+     janela: a cena ficava com 576px (1024 x 9/16) para um conteúdo de 921 —
+     385px cortados, com os pontos do passador entre eles.
+
+     E só nessa faixa, o que explica não ter aparecido antes: abaixo de 901px o
+     bloco `@media (max-width:900px)` já solta a proporção, e acima de 1024 a
+     cena é pinada e tem altura própria. Sobrava a janela de 901 a 1024 — tablet
+     em paisagem, que é exatamente o aparelho em que uma apresentação circula. */
+  #plantas .px{ height:auto; min-height:0; aspect-ratio:auto; }
+  #plantas .px .px__pilha{ height:auto; }
+  #plantas .px .px__est{
+    position:relative; inset:auto;
+    height:auto; min-height:0;
+    display:none;
+  }
+  #plantas .px .px__est.active{ display:grid; }
+
+  /* UMA COLUNA, E COM `minmax(0,1fr)` — 25/08/2026.
+
+     O DEFEITO, medido: em 390px de janela o quarto estado montava uma grade de
+     940px (`minmax(340px,.85fr) minmax(600px,1.55fr)`, linha 1061) e o par de
+     plantas nascia em x=370 com 600 de largura. Ou seja: 96% da peça fora da
+     tela, cortada pelo `overflow:clip` da seção. Quem abrisse a apresentação no
+     celular via um pedaço da margem esquerda de uma planta.
+
+     E O CONSERTO JÁ EXISTIA, sem efeito. O bloco `@media(max-width:1050px)` da
+     linha 503 declara `.px .px__e1, .px .px__e23, .px .px__e4{
+     grid-template-columns:1fr }` — e perde, porque a regra da 1061 tem o mesmo
+     peso (0,2,0) e vem DEPOIS no arquivo. Media query não soma especificidade;
+     é a mesma armadilha que acabou de aparecer na matriz, e a terceira vez
+     neste projeto.
+
+     O ID leva a regra a (1,2,0) e encerra a discussão. `minmax(0,1fr)` e não
+     `1fr` porque `1fr` é `minmax(auto,1fr)`: o `auto` é o tamanho mínimo do
+     conteúdo, e basta uma imagem larga ou uma palavra comprida para a coluna
+     voltar a estourar a tela — é assim que uma grade de uma coluna só
+     consegue transbordar. */
+  #plantas .px .px__est{ grid-template-columns:minmax(0,1fr); }
+
+  /* ── O DESLOCAMENTO DO VÍDEO É DE UM QUADRO DE 1920, E NÃO VIAJA ───────
+
+     `--mid-x: 258` foi medido pelo dono na ferramenta, numa tela larga: 258px
+     de 1920 são 13% do quadro, um ajuste fino de enquadramento da fachada.
+
+     Os mesmos 258px numa tela de 360 são 72% do quadro. Sobram 102px de vídeo
+     e o resto é a cortina — a peça deixa de ser "a fachada atrás do texto" e
+     vira uma tarja escura com uma tira de imagem na direita. Medido em todas
+     as larguras da escada: o excedente era 258px em todas, porque ele é
+     absoluto e a tela é que muda.
+
+     Zero, e não uma versão proporcional em `vw`, porque a razão do
+     deslocamento é desktop: afastar a torre da coluna de texto, que no celular
+     não existe mais — lá o texto vem DEPOIS do vídeo, empilhado. Sem coluna ao
+     lado, não há de que afastar, e o enquadramento certo é o do arquivo.
+
+     Os outros controles do `?ajuste` ficam como estão: luz, contraste e
+     saturação são propriedades da imagem, não do quadro. */
+  #plantas .px__midia{ --mid-x: 0; }
+  /* os pontos saem do canto e viram uma linha depois do conteúdo */
+  #plantas .px .px__dots{
+    position:static; transform:none;
+    justify-content:center;
+    padding:26px 0 6px;
+  }
+}
