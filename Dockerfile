@@ -1,5 +1,5 @@
 FROM nginx:stable-alpine3.24
-RUN apk upgrade --no-cache
+RUN apk update && apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY . /usr/share/nginx/html/wtc-uberlandia-preview/
 EXPOSE 80
